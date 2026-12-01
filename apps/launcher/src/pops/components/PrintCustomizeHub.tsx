@@ -63,6 +63,12 @@ function subsForSystem(systemId: string): SubDef[] {
       { id: "paper", label: "Paper & preview", hint: "Width, margins, test", Icon: IconPalette },
     ];
   }
+  if (systemId === "taqreeb") {
+    return [
+      { id: "receipt", label: "Booking / invoice", hint: "Event invoice & booking slip", Icon: IconReceipt },
+      { id: "paper", label: "Paper & preview", hint: "Width, margins, test", Icon: IconPalette },
+    ];
+  }
   return [
     { id: "receipt", label: "Invoice / slip", hint: "Document layout", Icon: IconReceipt },
     { id: "paper", label: "Paper & preview", hint: "Width, margins, test", Icon: IconPalette },
@@ -83,6 +89,8 @@ function hubBlurb(systemId: string): string {
       return "Distribution only — A4 report / wholesale invoice design (not thermal restaurant slips).";
     case "education":
       return "Education only — fee receipt. No restaurant print options.";
+    case "taqreeb":
+      return "Taqreeb only — booking / invoice slips. No restaurant kitchen options.";
     default:
       return "Print layout for this business system only.";
   }

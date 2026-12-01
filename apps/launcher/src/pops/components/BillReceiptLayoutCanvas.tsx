@@ -53,6 +53,7 @@ function liveSample(blockId: BillSystemBlockId, systemId?: string | null): strin
       if (sys === "pharmacy") return "RX-SAMPLE · Counter";
       if (sys === "general-store") return "SALE-SAMPLE · Walk-in · Till 1";
       if (sys === "education") return "FEE-SAMPLE · Tuition";
+      if (sys === "taqreeb") return "BK-SAMPLE · Booking · Grand Ballroom";
       if (sys === "ice-cream-bar") return "IC-SAMPLE · Takeaway · Station 2";
       return "ORD-SAMPLE · Dine-in · T5";
     case "notes":
@@ -60,6 +61,7 @@ function liveSample(blockId: BillSystemBlockId, systemId?: string | null): strin
       if (sys === "pharmacy") return "Customer: Walk-in";
       if (sys === "general-store") return "Customer: Walk-in";
       if (sys === "education") return "Student: Ali Khan · Class 8-A";
+      if (sys === "taqreeb") return "Customer: Ahmed Khan · Seed Wedding";
       if (sys === "ice-cream-bar") return "Extra toppings";
       return "Extra spicy • no onions";
     case "timestamp":

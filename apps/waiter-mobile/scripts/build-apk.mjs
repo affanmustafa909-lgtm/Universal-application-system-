@@ -670,6 +670,23 @@ function patchAndroidWindowBackground(androidDirPath) {
   console.log(`[build-apk] AppTheme windowBackground → ${windowBg}`);
 }
 
+/** Expo splash plugin can reference @drawable/splashscreen_logo with no image in app.json. */
+function ensureSplashLogoDrawable(androidDirPath) {
+  const drawDir = join(androidDirPath, "app", "src", "main", "res", "drawable");
+  const logoPath = join(drawDir, "splashscreen_logo.xml");
+  if (existsSync(logoPath)) return;
+  mkdirSync(drawDir, { recursive: true });
+  const color = variantArg === "mobizone" ? "#0C1524" : "#0B1220";
+  writeFileSync(
+    logoPath,
+    `<?xml version="1.0" encoding="utf-8"?>\n` +
+      `<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n` +
+      `  <solid android:color="${color}" />\n` +
+      `</shape>\n`,
+  );
+  console.log(`[build-apk] Created drawable/splashscreen_logo.xml (${color})`);
+}
+
 function applyAndroidPatches(buildPaths) {
   const buildGradle = join(buildPaths.androidDir, "app", "build.gradle");
   patchAndroidBuildGradle(buildGradle, buildPaths.appRoot);
@@ -682,6 +699,7 @@ function applyAndroidPatches(buildPaths) {
   writeLocalProperties(buildPaths.androidDir);
   patchAndroidCleartextTraffic(buildPaths.androidDir);
   patchAndroidWindowBackground(buildPaths.androidDir);
+  ensureSplashLogoDrawable(buildPaths.androidDir);
 }
 
 /**

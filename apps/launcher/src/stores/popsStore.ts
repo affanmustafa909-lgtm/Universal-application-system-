@@ -16,7 +16,14 @@ export type PopsRole =
   | "manager"
   | "accountant"
   | "hr"
-  | "rider";
+  | "rider"
+  | "teacher"
+  | "student"
+  | "parent"
+  | "digitizer"
+  | "machine_operator"
+  | "qc"
+  | "production_manager";
 
 export type PopsSessionState = {
   branch: PopsBranch | null;

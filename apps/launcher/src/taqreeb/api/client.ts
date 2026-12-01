@@ -14,7 +14,9 @@ import type {
   UpdateTaqreebBooking,
   UpdateTaqreebCustomer,
   UpdateTaqreebEmployee,
+  UpdateTaqreebExpense,
   UpdateTaqreebHall,
+  UpdateTaqreebPayment,
 } from "@platform/contracts";
 import { authFetch } from "../../lib/authFetch";
 
@@ -57,6 +59,12 @@ async function patchJson(path: string, body: unknown, fallback: string): Promise
   const res = await authFetch(path, { method: "PATCH", body: JSON.stringify(body) });
   if (!res.ok) await parseError(res, fallback);
   return res.json();
+}
+
+async function deleteJson(path: string, fallback: string): Promise<unknown> {
+  const res = await authFetch(path, { method: "DELETE" });
+  if (!res.ok) await parseError(res, fallback);
+  return res.json().catch(() => ({ deleted: true }));
 }
 
 export type TaqreebHall = {
@@ -130,6 +138,7 @@ export type TaqreebEmployee = {
   phone?: string | null;
   salaryPkr: number | string;
   active: boolean;
+  notes?: string | null;
 };
 
 export type TaqreebScheduleSlot = {
@@ -141,22 +150,28 @@ export type TaqreebScheduleSlot = {
 export type TaqreebDashboard = {
   hallCount?: number;
   activeHalls?: number;
+  halls?: number | TaqreebHall[];
+  hallsList?: TaqreebHall[];
   bookingCount?: number;
+  bookingsTotal?: number;
   confirmedCount?: number;
+  bookingsConfirmed?: number;
   upcomingCount?: number;
   revenuePkr?: number;
+  paymentsPkr?: number;
   collectedPkr?: number;
   pendingPkr?: number;
   expensePkr?: number;
+  expensesPkr?: number;
+  profitPkr?: number;
   recentBookings?: TaqreebBooking[];
-  halls?: TaqreebHall[];
 };
 
 function asArray<T>(json: unknown): T[] {
   return Array.isArray(json) ? (json as T[]) : [];
 }
 
-function num(v: number | string | undefined | null): number {
+export function num(v: number | string | undefined | null): number {
   if (v == null) return 0;
   const n = typeof v === "number" ? v : Number(v);
   return Number.isFinite(n) ? n : 0;
@@ -187,6 +202,10 @@ export async function updateTaqreebHallApi(id: string, body: UpdateTaqreebHall):
   return (await patchJson(`/v1/taqreeb/halls/${id}`, body, "Failed to update hall")) as TaqreebHall;
 }
 
+export async function deleteTaqreebHallApi(id: string): Promise<unknown> {
+  return deleteJson(`/v1/taqreeb/halls/${id}`, "Failed to delete hall");
+}
+
 export async function fetchTaqreebCustomers(): Promise<TaqreebCustomer[]> {
   return asArray(await getJson("/v1/taqreeb/customers", "Failed to load customers"));
 }
@@ -200,6 +219,10 @@ export async function updateTaqreebCustomerApi(
   body: UpdateTaqreebCustomer,
 ): Promise<TaqreebCustomer> {
   return (await patchJson(`/v1/taqreeb/customers/${id}`, body, "Failed to update customer")) as TaqreebCustomer;
+}
+
+export async function deleteTaqreebCustomerApi(id: string): Promise<unknown> {
+  return deleteJson(`/v1/taqreeb/customers/${id}`, "Failed to delete customer");
 }
 
 export async function fetchTaqreebBookings(opts?: {
@@ -227,6 +250,10 @@ export async function createTaqreebBookingApi(body: CreateTaqreebBooking): Promi
   return (await postJson("/v1/taqreeb/bookings", body, "Failed to create booking")) as TaqreebBooking;
 }
 
+export async function fetchTaqreebBooking(id: string): Promise<TaqreebBooking> {
+  return (await getJson(`/v1/taqreeb/bookings/${id}`, "Failed to load booking")) as TaqreebBooking;
+}
+
 export async function updateTaqreebBookingApi(id: string, body: UpdateTaqreebBooking): Promise<TaqreebBooking> {
   return (await patchJson(`/v1/taqreeb/bookings/${id}`, body, "Failed to update booking")) as TaqreebBooking;
 }
@@ -236,7 +263,81 @@ export async function fetchTaqreebSchedule(from: string, to: string, hallId?: st
     `/v1/taqreeb/schedule${qs({ from, to, hallId })}`,
     "Failed to load schedule",
   );
-  return asArray(json);
+  const rows = asArray<Record<string, unknown>>(json);
+  // Prefer hall-slot shape { hallId, bookings[] }; also accept flat booking arrays.
+  if (rows.length > 0 && Array.isArray(rows[0]?.bookings)) {
+    return rows as unknown as TaqreebScheduleSlot[];
+  }
+  if (rows.length > 0 && typeof rows[0]?.startsAt === "string") {
+    const byHall = new Map<string, TaqreebBooking[]>();
+    for (const raw of rows) {
+      const b = raw as unknown as TaqreebBooking;
+      const list = byHall.get(b.hallId) ?? [];
+      list.push(b);
+      byHall.set(b.hallId, list);
+    }
+    return [...byHall.entries()].map(([id, bookings]) => ({
+      hallId: id,
+      hallName: bookings[0]?.hallName,
+      bookings,
+    }));
+  }
+  return rows as unknown as TaqreebScheduleSlot[];
+}
+
+export type TaqreebDayMarkKind = "blocked" | "hold" | "payment_due" | "paid";
+
+export type TaqreebDayMark = {
+  id: string;
+  branchId?: string | null;
+  hallId?: string | null;
+  markDate: string;
+  kind: TaqreebDayMarkKind | string;
+  note?: string | null;
+  createdAt?: string | null;
+};
+
+export async function fetchTaqreebDayMarks(opts: {
+  from?: string;
+  to?: string;
+  hallId?: string;
+  branchId?: string | null;
+}): Promise<TaqreebDayMark[]> {
+  return asArray(
+    await getJson(
+      `/v1/taqreeb/day-marks${qs({
+        from: opts.from,
+        to: opts.to,
+        hallId: opts.hallId,
+        branchId: opts.branchId ?? undefined,
+      })}`,
+      "Failed to load day marks",
+    ),
+  );
+}
+
+export async function createTaqreebDayMarkApi(body: {
+  markDate: string;
+  kind: TaqreebDayMarkKind;
+  hallId?: string | null;
+  branchId?: string | null;
+  note?: string | null;
+}): Promise<TaqreebDayMark> {
+  return (await postJson("/v1/taqreeb/day-marks", body, "Failed to mark day")) as TaqreebDayMark;
+}
+
+export async function deleteTaqreebDayMarkApi(id: string): Promise<unknown> {
+  const res = await authFetch(`/v1/taqreeb/day-marks/${id}`, { method: "DELETE" });
+  if (!res.ok) await parseError(res, "Failed to unmark day");
+  return res.json().catch(() => ({ deleted: true }));
+}
+
+export async function unmarkTaqreebDayApi(body: {
+  markDate: string;
+  kind?: string;
+  hallId?: string | null;
+}): Promise<unknown> {
+  return postJson("/v1/taqreeb/day-marks/unmark", body, "Failed to unmark day");
 }
 
 export async function fetchTaqreebPayments(bookingId?: string): Promise<TaqreebPayment[]> {
@@ -247,6 +348,13 @@ export async function fetchTaqreebPayments(bookingId?: string): Promise<TaqreebP
 
 export async function createTaqreebPaymentApi(body: CreateTaqreebPayment): Promise<TaqreebPayment> {
   return (await postJson("/v1/taqreeb/payments", body, "Failed to record payment")) as TaqreebPayment;
+}
+
+export async function updateTaqreebPaymentApi(
+  id: string,
+  body: UpdateTaqreebPayment,
+): Promise<TaqreebPayment> {
+  return (await patchJson(`/v1/taqreeb/payments/${id}`, body, "Failed to update payment")) as TaqreebPayment;
 }
 
 export async function fetchTaqreebExpenses(opts?: {
@@ -266,6 +374,13 @@ export async function fetchTaqreebExpenses(opts?: {
 
 export async function createTaqreebExpenseApi(body: CreateTaqreebExpense): Promise<TaqreebExpense> {
   return (await postJson("/v1/taqreeb/expenses", body, "Failed to create expense")) as TaqreebExpense;
+}
+
+export async function updateTaqreebExpenseApi(
+  id: string,
+  body: UpdateTaqreebExpense,
+): Promise<TaqreebExpense> {
+  return (await patchJson(`/v1/taqreeb/expenses/${id}`, body, "Failed to update expense")) as TaqreebExpense;
 }
 
 export async function fetchTaqreebInvoices(bookingId?: string): Promise<TaqreebInvoice[]> {
@@ -307,6 +422,13 @@ export async function fetchTaqreebEmployees(branchId?: string | null): Promise<T
 
 export async function createTaqreebEmployeeApi(body: CreateTaqreebEmployee): Promise<TaqreebEmployee> {
   return (await postJson("/v1/taqreeb/employees", body, "Failed to create employee")) as TaqreebEmployee;
+}
+
+export async function updateTaqreebEmployeeApi(
+  id: string,
+  body: UpdateTaqreebEmployee,
+): Promise<TaqreebEmployee> {
+  return (await patchJson(`/v1/taqreeb/employees/${id}`, body, "Failed to update employee")) as TaqreebEmployee;
 }
 
 export async function createTaqreebAttendanceApi(body: CreateTaqreebAttendance): Promise<unknown> {
@@ -373,6 +495,34 @@ export async function sendTaqreebNotificationApi(body: {
   return postJson("/v1/taqreeb/notifications/send", body, "Failed to send notification");
 }
 
+export type TaqreebNotificationRow = {
+  id: string;
+  channel?: string;
+  templateKey?: string;
+  recipient?: string | null;
+  status?: string;
+  createdAt?: string;
+};
+
+export async function fetchTaqreebNotifications(opts?: {
+  branchId?: string | null;
+  limit?: string;
+}): Promise<TaqreebNotificationRow[]> {
+  return asArray(
+    await getJson(
+      `/v1/taqreeb/notifications${qs({
+        branchId: opts?.branchId ?? undefined,
+        limit: opts?.limit,
+      })}`,
+      "Failed to load notifications",
+    ),
+  );
+}
+
+export async function scheduleTaqreebRemindersApi(body?: { branchId?: string | null }): Promise<unknown> {
+  return postJson("/v1/taqreeb/notifications/schedule-reminders", body ?? {}, "Failed to schedule reminders");
+}
+
 export async function createTaqreebCommunicationApi(
   customerId: string,
   body: CreateTaqreebCommunication,
@@ -401,4 +551,171 @@ export type TaqreebAiQueryResponse = {
 
 export async function taqreebAiQueryApi(body: { question: string }): Promise<TaqreebAiQueryResponse> {
   return (await postJson("/v1/taqreeb/ai/query", body, "AI query failed")) as TaqreebAiQueryResponse;
+}
+
+export type TaqreebPosItem = {
+  id: string;
+  name: string;
+  category: string;
+  pricePkr: number | string;
+  kitchenFlag: boolean;
+  active: boolean;
+  sortOrder?: number;
+};
+
+export type TaqreebPosSaleLine = {
+  id?: string;
+  itemId?: string | null;
+  label: string;
+  qty: number;
+  unitPricePkr: number | string;
+  kitchenFlag?: boolean;
+  lineTotalPkr?: number;
+};
+
+export type TaqreebPosSale = {
+  id: string;
+  hallId: string;
+  hallName?: string | null;
+  bookingId?: string | null;
+  customerName?: string | null;
+  totalPkr: number | string;
+  status: string;
+  note?: string | null;
+  lines: TaqreebPosSaleLine[];
+  paymentId?: string | null;
+  kitchenTicket?: TaqreebKitchenTicket | null;
+  createdAt?: string | null;
+};
+
+export type TaqreebKitchenTicketStatus = "queued" | "preparing" | "ready" | "served";
+
+export type TaqreebKitchenTicket = {
+  id: string;
+  hallId: string;
+  hallName?: string | null;
+  bookingId?: string | null;
+  saleId?: string | null;
+  title: string;
+  notes?: string | null;
+  status: TaqreebKitchenTicketStatus | string;
+  items: Array<{ label: string; qty: number }>;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+};
+
+export async function fetchTaqreebPosItems(branchId?: string | null): Promise<TaqreebPosItem[]> {
+  return asArray(
+    await getJson(`/v1/taqreeb/pos/items${qs({ branchId: branchId ?? undefined })}`, "Failed to load POS items"),
+  );
+}
+
+export async function createTaqreebPosItemApi(body: {
+  name: string;
+  category?: string;
+  pricePkr?: number;
+  kitchenFlag?: boolean;
+  active?: boolean;
+  sortOrder?: number;
+  branchId?: string | null;
+}): Promise<TaqreebPosItem> {
+  return (await postJson("/v1/taqreeb/pos/items", body, "Failed to create POS item")) as TaqreebPosItem;
+}
+
+export async function updateTaqreebPosItemApi(
+  id: string,
+  body: Partial<{
+    name: string;
+    category: string;
+    pricePkr: number;
+    kitchenFlag: boolean;
+    active: boolean;
+    sortOrder: number;
+  }>,
+): Promise<TaqreebPosItem> {
+  return (await patchJson(`/v1/taqreeb/pos/items/${id}`, body, "Failed to update POS item")) as TaqreebPosItem;
+}
+
+export async function fetchTaqreebPosSales(opts?: {
+  hallId?: string;
+  bookingId?: string;
+  branchId?: string | null;
+}): Promise<TaqreebPosSale[]> {
+  return asArray(
+    await getJson(
+      `/v1/taqreeb/pos/sales${qs({
+        hallId: opts?.hallId,
+        bookingId: opts?.bookingId,
+        branchId: opts?.branchId ?? undefined,
+      })}`,
+      "Failed to load POS sales",
+    ),
+  );
+}
+
+export async function createTaqreebPosSaleApi(body: {
+  hallId: string;
+  bookingId?: string | null;
+  customerName?: string | null;
+  note?: string | null;
+  branchId?: string | null;
+  recordPayment?: boolean;
+  sendToKitchen?: boolean;
+  lines: Array<{
+    itemId?: string | null;
+    label: string;
+    qty: number;
+    unitPricePkr: number;
+    kitchenFlag?: boolean;
+  }>;
+}): Promise<TaqreebPosSale> {
+  return (await postJson("/v1/taqreeb/pos/sales", body, "Failed to create POS sale")) as TaqreebPosSale;
+}
+
+export async function fetchTaqreebKitchenTickets(opts?: {
+  hallId?: string;
+  status?: string;
+  from?: string;
+  to?: string;
+  branchId?: string | null;
+}): Promise<TaqreebKitchenTicket[]> {
+  return asArray(
+    await getJson(
+      `/v1/taqreeb/kitchen/tickets${qs({
+        hallId: opts?.hallId,
+        status: opts?.status,
+        from: opts?.from,
+        to: opts?.to,
+        branchId: opts?.branchId ?? undefined,
+      })}`,
+      "Failed to load kitchen tickets",
+    ),
+  );
+}
+
+export async function createTaqreebKitchenTicketApi(body: {
+  hallId: string;
+  bookingId?: string | null;
+  saleId?: string | null;
+  title: string;
+  notes?: string | null;
+  branchId?: string | null;
+  items: Array<{ label: string; qty: number }>;
+}): Promise<TaqreebKitchenTicket> {
+  return (await postJson(
+    "/v1/taqreeb/kitchen/tickets",
+    body,
+    "Failed to create kitchen ticket",
+  )) as TaqreebKitchenTicket;
+}
+
+export async function updateTaqreebKitchenTicketApi(
+  id: string,
+  body: { status?: TaqreebKitchenTicketStatus; notes?: string | null },
+): Promise<TaqreebKitchenTicket> {
+  return (await patchJson(
+    `/v1/taqreeb/kitchen/tickets/${id}`,
+    body,
+    "Failed to update kitchen ticket",
+  )) as TaqreebKitchenTicket;
 }

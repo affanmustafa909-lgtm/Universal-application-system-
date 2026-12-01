@@ -40,11 +40,12 @@ export function LoginPage(): React.JSX.Element {
 
   return (
     <main>
+      <p className="eyebrow">Zivra</p>
       <p className="brand">MobiZone</p>
-      <p className="tag">iPhone / Safari web app — same Railway users as Android & EXE.</p>
+      <p className="tag">iPhone Safari shop app — syncs with Android APK & desktop.</p>
       <form className="card" onSubmit={onSubmit}>
         <p style={{ margin: 0, fontWeight: 800 }}>Sign in</p>
-        <p className="muted">Email & password — fields stay empty (no admin autofill).</p>
+        <p className="muted">Use your shop login. Fields stay empty — no autofill.</p>
         <div className="field">
           <label htmlFor="email">Email</label>
           <input

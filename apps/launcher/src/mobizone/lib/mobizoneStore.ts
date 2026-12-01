@@ -50,12 +50,16 @@ export function registerMobizoneLedgerSyncHooks(hooks: LedgerSyncHooks): void {
   Object.assign(ledgerSyncHooks, hooks);
 }
 
+function normalizeBranchCode(branchCode: string): string {
+  return (branchCode || "MAIN").trim().toUpperCase() || "MAIN";
+}
+
 function storageKey(branchCode: string): string {
-  return `mobizone-db-v2:${branchCode}`;
+  return `mobizone-db-v2:${normalizeBranchCode(branchCode)}`;
 }
 
 function legacyKey(branchCode: string): string {
-  return `mobizone-db-v1:${branchCode}`;
+  return `mobizone-db-v1:${normalizeBranchCode(branchCode)}`;
 }
 
 function emptyDb(): MobizoneDb {
@@ -77,11 +81,14 @@ function emptyDb(): MobizoneDb {
 /** In-memory cache so sync reads stay fast after IndexedDB hydrate. */
 const memoryDb = new Map<string, MobizoneDb>();
 const hydrateState = new Map<string, "pending" | "done">();
+/** In-flight hydrate promises — concurrent callers must await the same load. */
+const hydratePromises = new Map<string, Promise<MobizoneDb>>();
 
 /** Test helper — clears module cache between vitest cases. */
 export function resetMobizoneMemoryCache(): void {
   memoryDb.clear();
   hydrateState.clear();
+  hydratePromises.clear();
 }
 
 function cloneDb(db: MobizoneDb): MobizoneDb {
@@ -294,22 +301,23 @@ function scrubDataUrlsInJson(raw: string): string {
 }
 
 export function loadMobizoneDb(branchCode: string): MobizoneDb {
-  const cached = memoryDb.get(branchCode);
+  const code = normalizeBranchCode(branchCode);
+  const cached = memoryDb.get(code);
   if (cached) return cloneDb(cached);
   try {
-    const raw = localStorage.getItem(storageKey(branchCode));
+    const raw = localStorage.getItem(storageKey(code));
     if (raw) {
       const parsed = parseDbJson(raw);
       if (parsed) {
-        memoryDb.set(branchCode, parsed);
+        memoryDb.set(code, parsed);
         return cloneDb(parsed);
       }
     }
-    const legacy = localStorage.getItem(legacyKey(branchCode));
+    const legacy = localStorage.getItem(legacyKey(code));
     if (legacy) {
       const parsed = parseDbJson(legacy);
       if (parsed) {
-        saveMobizoneDb(branchCode, parsed);
+        saveMobizoneDb(code, parsed);
         return cloneDb(parsed);
       }
     }
@@ -324,58 +332,114 @@ export function loadMobizoneDb(branchCode: string): MobizoneDb {
  * Call on Mobizone screen mount so reopen after hours keeps data.
  */
 export async function hydrateMobizoneDb(branchCode: string): Promise<MobizoneDb> {
-  if (!branchCode) return emptyDb();
-  if (hydrateState.get(branchCode) === "pending") {
-    return loadMobizoneDb(branchCode);
-  }
-  hydrateState.set(branchCode, "pending");
-  try {
-    const fromIdb = await idbGetMobizoneJson(branchCode);
-    if (fromIdb) {
-      const parsed = parseDbJson(fromIdb);
-      if (parsed) {
-        memoryDb.set(branchCode, parsed);
-        writeLocalMirror(branchCode, JSON.stringify(parsed));
-        hydrateState.set(branchCode, "done");
-        return cloneDb(parsed);
-      }
-    }
-    // Migrate legacy localStorage → IndexedDB once.
-    const existing = loadMobizoneDb(branchCode);
-    const raw = JSON.stringify(existing);
+  const code = normalizeBranchCode(branchCode);
+  if (!code) return emptyDb();
+  const inflight = hydratePromises.get(code);
+  if (inflight) return inflight;
+
+  const work = (async (): Promise<MobizoneDb> => {
+    hydrateState.set(code, "pending");
     try {
-      await idbPutMobizoneJson(branchCode, raw);
+      const fromIdb = await idbGetMobizoneJson(code);
+      if (fromIdb) {
+        const parsed = parseDbJson(fromIdb);
+        if (parsed) {
+          memoryDb.set(code, parsed);
+          writeLocalMirror(code, JSON.stringify(parsed));
+          hydrateState.set(code, "done");
+          return cloneDb(parsed);
+        }
+      }
+      // Migrate legacy localStorage → IndexedDB once.
+      const existing = loadMobizoneDb(code);
+      const raw = JSON.stringify(existing);
+      try {
+        await idbPutMobizoneJson(code, raw);
+      } catch {
+        /* keep working from memory/LS */
+      }
+      hydrateState.set(code, "done");
+      return existing;
     } catch {
-      /* keep working from memory/LS */
+      hydrateState.set(code, "done");
+      return loadMobizoneDb(code);
+    } finally {
+      hydratePromises.delete(code);
     }
-    hydrateState.set(branchCode, "done");
-    return existing;
-  } catch {
-    hydrateState.set(branchCode, "done");
-    return loadMobizoneDb(branchCode);
-  }
+  })();
+
+  hydratePromises.set(code, work);
+  return work;
 }
 
 export function saveMobizoneDb(branchCode: string, db: MobizoneDb): void {
+  const code = normalizeBranchCode(branchCode);
   const snapshot = cloneDb(db);
-  memoryDb.set(branchCode, snapshot);
+  memoryDb.set(code, snapshot);
   const raw = JSON.stringify(snapshot);
-  writeLocalMirror(branchCode, raw);
-  void idbPutMobizoneJson(branchCode, raw).catch(() => {
+  writeLocalMirror(code, raw);
+  void idbPutMobizoneJson(code, raw).catch(() => {
     /* mirror already written — surface on next hydrate if needed */
   });
   const revisedAt = new Date().toISOString();
-  ledgerSyncHooks.setRevisedAt?.(branchCode, revisedAt);
-  ledgerSyncHooks.onLocalSave?.(branchCode);
+  ledgerSyncHooks.setRevisedAt?.(code, revisedAt);
+  ledgerSyncHooks.onLocalSave?.(code);
 }
 
 /** Apply a cloud ledger snapshot (used by laptop ↔ mobile sync). */
 export function replaceMobizoneDbFromCloud(branchCode: string, db: MobizoneDb): void {
+  const code = normalizeBranchCode(branchCode);
   const snapshot = cloneDb(parseDbJson(JSON.stringify(db)) ?? db);
-  memoryDb.set(branchCode, snapshot);
+  memoryDb.set(code, snapshot);
   const raw = JSON.stringify(snapshot);
-  writeLocalMirror(branchCode, raw);
-  void idbPutMobizoneJson(branchCode, raw).catch(() => undefined);
+  writeLocalMirror(code, raw);
+  void idbPutMobizoneJson(code, raw).catch(() => undefined);
+}
+
+function recordMergeTimestamp(record: Record<string, unknown>): string {
+  const keys = ["updatedAt", "deletedAt", "returnedAt", "createdAt"] as const;
+  let max = "";
+  for (const key of keys) {
+    const v = record[key];
+    if (typeof v === "string" && v && v > max) max = v;
+  }
+  return max;
+}
+
+function mergeIdCollection<T extends { id: string }>(local: T[], remote: T[]): T[] {
+  const byId = new Map<string, T>();
+  for (const row of local) byId.set(row.id, row);
+  for (const row of remote) {
+    const existing = byId.get(row.id);
+    if (!existing) {
+      byId.set(row.id, row);
+      continue;
+    }
+    const pickRemote = recordMergeTimestamp(row as Record<string, unknown>) >=
+      recordMergeTimestamp(existing as Record<string, unknown>);
+    byId.set(row.id, pickRemote ? row : existing);
+  }
+  return [...byId.values()];
+}
+
+/** Union local + remote ledger rows; per-id last-writer-wins by timestamp fields. */
+export function mergeMobizoneDb(local: MobizoneDb, remote: MobizoneDb): MobizoneDb {
+  return {
+    customers: mergeIdCollection(local.customers, remote.customers),
+    devices: mergeIdCollection(local.devices, remote.devices),
+    sales: mergeIdCollection(local.sales, remote.sales),
+    purchases: mergeIdCollection(local.purchases, remote.purchases),
+    bankAccounts: mergeIdCollection(local.bankAccounts, remote.bankAccounts),
+    shopkeepers: mergeIdCollection(local.shopkeepers, remote.shopkeepers),
+    ledger: mergeIdCollection(local.ledger, remote.ledger),
+    expenses: mergeIdCollection(local.expenses, remote.expenses),
+    expenseAccounts: mergeIdCollection(local.expenseAccounts, remote.expenseAccounts),
+    vouchers: mergeIdCollection(local.vouchers, remote.vouchers),
+    cashOpeningBalancePkr: Math.max(
+      Number(local.cashOpeningBalancePkr) || 0,
+      Number(remote.cashOpeningBalancePkr) || 0,
+    ),
+  };
 }
 
 export function formatPkr(n: number): string {

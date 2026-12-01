@@ -2,13 +2,14 @@
   "expo": {
     "name": "POPS Waiter",
     "slug": "pops-waiter",
-    "version": "1.0.6",
+    "version": "1.1.0",
     "orientation": "portrait",
     "scheme": "pops-waiter",
     "userInterfaceStyle": "dark",
     "newArchEnabled": false,
     "splash": {
-      "backgroundColor": "#0f172a"
+      "backgroundColor": "#0C1524",
+      "resizeMode": "contain"
     },
     "ios": {
       "supportsTablet": true,
@@ -16,10 +17,10 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0f172a"
+        "backgroundColor": "#0C1524"
       },
       "package": "com.platform.pops.waiter",
-      "versionCode": 10006,
+      "versionCode": 10010,
       "permissions": [
         "INTERNET",
         "ACCESS_NETWORK_STATE",

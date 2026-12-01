@@ -26,15 +26,35 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
+function normalizeBranchCode(branchCode: string): string {
+  return (branchCode || "MAIN").trim().toUpperCase() || "MAIN";
+}
+
 export async function idbGetMobizoneJson(branchCode: string): Promise<string | null> {
+  const code = normalizeBranchCode(branchCode);
   try {
     const db = await openDb();
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, "readonly");
-      const req = tx.objectStore(STORE).get(branchCode);
+      const store = tx.objectStore(STORE);
+      const req = store.get(code);
       req.onsuccess = () => {
         const row = req.result as { branchCode: string; json: string } | undefined;
-        resolve(row?.json ?? null);
+        if (row?.json) {
+          resolve(row.json);
+          return;
+        }
+        // Legacy keys before uppercase normalize.
+        if (branchCode && branchCode !== code) {
+          const legacy = store.get(branchCode);
+          legacy.onsuccess = () => {
+            const legacyRow = legacy.result as { branchCode: string; json: string } | undefined;
+            resolve(legacyRow?.json ?? null);
+          };
+          legacy.onerror = () => resolve(null);
+          return;
+        }
+        resolve(null);
       };
       req.onerror = () => reject(req.error);
     });
@@ -44,11 +64,12 @@ export async function idbGetMobizoneJson(branchCode: string): Promise<string | n
 }
 
 export async function idbPutMobizoneJson(branchCode: string, json: string): Promise<void> {
+  const code = normalizeBranchCode(branchCode);
   const db = await openDb();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE, "readwrite");
     tx.objectStore(STORE).put({
-      branchCode,
+      branchCode: code,
       json,
       updatedAt: new Date().toISOString(),
     });

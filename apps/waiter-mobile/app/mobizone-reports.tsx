@@ -6,7 +6,6 @@ import { MzShell } from "../src/mobizone/MzShell";
 import {
   formatPkr,
   getBusinessReport,
-  monthStartDateInput,
   todayDateInput,
 } from "../src/mobizone/storeCore";
 import { useMz, useMzLayout } from "../src/mobizone/theme";
@@ -22,8 +21,9 @@ export default function MobizoneReportsScreen(): React.JSX.Element {
   const { pad, gap, tileW } = useMzLayout();
   const accessToken = useSessionStore((s) => s.accessToken);
   const { branchCode } = useMobizoneDb();
-  const [from, setFrom] = useState(monthStartDateInput);
-  const [to, setTo] = useState(todayDateInput);
+  // Default All — month filter made purchase/pay totals look empty.
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
 
   const report = useMemo(
     () => getBusinessReport(branchCode, from || "1970-01-01", to || todayDateInput()),

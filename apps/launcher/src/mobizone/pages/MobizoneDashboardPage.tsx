@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMobizoneBranchCode, useMobizoneDb } from "../hooks/useMobizone";
 import { syncMobizoneLedgerNow } from "../lib/mobizoneLedgerSync";
 import {
@@ -11,7 +11,6 @@ import {
   getTotalPosition,
   isLivePurchase,
   isLiveSale,
-  seedFriendlyDefaults,
   type PositionMoneyLine,
 } from "../lib/mobizoneStore";
 import {
@@ -23,8 +22,12 @@ import {
 
 export function MobizoneDashboardPage(): JSX.Element {
   const branchCode = useMobizoneBranchCode();
-  const { db, refresh, ready } = useMobizoneDb();
-  const m = branchCode ? getMobizoneDashboard(branchCode) : null;
+  const { db, refresh, ready, syncing: autoSyncing, lastSync } = useMobizoneDb();
+  // Always derive from the same `db` snapshot the UI is rendering (avoids stale zeros).
+  const m = useMemo(
+    () => (branchCode ? getMobizoneDashboard(branchCode) : null),
+    [branchCode, db],
+  );
   const money = useMemo(() => getCashBankBalances(db), [db]);
   const position = useMemo(() => getTotalPosition(db), [db]);
   const moneyLines = useMemo(() => getPositionMoneyHistory(db, 60), [db]);
@@ -72,12 +75,6 @@ export function MobizoneDashboardPage(): JSX.Element {
     });
   }, [moneyLines, txFilter]);
 
-  useEffect(() => {
-    if (!branchCode) return;
-    seedFriendlyDefaults(branchCode);
-    refresh();
-  }, [branchCode, refresh]);
-
   async function onSyncCloud(): Promise<void> {
     if (!branchCode || syncing) return;
     setSyncing(true);
@@ -104,15 +101,28 @@ export function MobizoneDashboardPage(): JSX.Element {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <MzSecondaryButton onClick={() => void onSyncCloud()} disabled={syncing || !branchCode}>
-          {syncing ? "Syncing…" : "Sync laptop ↔ mobile"}
+        <MzSecondaryButton
+          onClick={() => void onSyncCloud()}
+          disabled={syncing || autoSyncing || !branchCode}
+        >
+          {syncing || autoSyncing ? "Syncing…" : "Sync laptop ↔ mobile"}
         </MzSecondaryButton>
+        {lastSync ? (
+          <p className="text-xs text-[var(--mz-muted,#64748b)]">
+            Last sync {new Date(lastSync).toLocaleTimeString()}
+          </p>
+        ) : null}
         {syncMsg ? <p className="text-xs text-[var(--mz-muted,#64748b)]">{syncMsg}</p> : null}
       </div>
+      {!ready ? (
+        <p className="rounded-lg border border-sky-300/60 bg-sky-50 px-3 py-2 text-sm text-sky-950 dark:border-sky-500/30 dark:bg-sky-950/40 dark:text-sky-100">
+          Loading ledger from this PC + cloud…
+        </p>
+      ) : null}
       {looksEmpty ? (
         <p className="rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-100">
           Dashboard is Rs 0 because this device has no ledger yet. Tap <strong>Sync laptop ↔ mobile</strong> after
-          saving data on the other device, or add a purchase/sale here.
+          saving data on the other device (same branch code), or add a purchase/sale here.
         </p>
       ) : null}
 

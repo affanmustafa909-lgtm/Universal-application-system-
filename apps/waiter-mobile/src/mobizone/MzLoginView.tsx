@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -13,6 +12,11 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMzLayout } from "./theme";
 import { MzThemeToggle } from "./ui";
+
+/** Avoid hard crash if vector-icon font fails to load on some OEMs. */
+function IconText({ label, color, size = 16 }: { label: string; color: string; size?: number }) {
+  return <Text style={{ color, fontSize: size, fontWeight: "700" }}>{label}</Text>;
+}
 
 type Props = {
   email: string;
@@ -78,7 +82,7 @@ export function MzLoginView({
             <View style={styles.fieldGap}>
               <Text style={styles.label}>Email</Text>
               <View style={styles.inputWrap}>
-                <Ionicons name="mail-outline" size={17} color="rgba(233,238,243,0.45)" />
+                <IconText label="@" color="rgba(233,238,243,0.45)" size={17} />
                 <TextInput
                   style={styles.input}
                   autoCapitalize="none"
@@ -97,7 +101,7 @@ export function MzLoginView({
             <View style={styles.fieldGap}>
               <Text style={styles.label}>Password</Text>
               <View style={styles.inputWrap}>
-                <Ionicons name="lock-closed-outline" size={17} color="rgba(233,238,243,0.45)" />
+                <IconText label="*" color="rgba(233,238,243,0.45)" size={17} />
                 <TextInput
                   style={styles.input}
                   placeholder="Password"
@@ -114,7 +118,7 @@ export function MzLoginView({
 
             {error ? (
               <View style={styles.errorBox}>
-                <Ionicons name="alert-circle" size={16} color="#FECDD3" />
+                <IconText label="!" color="#FECDD3" size={16} />
                 <Text style={styles.errorText}>{error}</Text>
               </View>
             ) : null}
@@ -132,7 +136,7 @@ export function MzLoginView({
               ) : (
                 <>
                   <Text style={styles.submitText}>Continue</Text>
-                  <Ionicons name="arrow-forward" size={18} color="#fff" />
+                  <IconText label="→" color="#fff" size={18} />
                 </>
               )}
             </Pressable>

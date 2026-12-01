@@ -95,6 +95,21 @@ function sampleForSystem(systemId: string): SystemSample {
           { label: "Lab fee", qty: 1, unitPrice: 1200 },
         ],
       };
+    case "taqreeb":
+      return {
+        modeLabel: "Booking",
+        tableLabel: "Grand Ballroom",
+        waiterName: "Front desk",
+        orderRef: "BK-SAMPLE",
+        billRef: "TQ-INV-1501",
+        notes: "Customer: Ahmed Khan · Seed Wedding",
+        fingerprintItem: "Royal Package",
+        lines: [
+          { label: "Royal Package — Grand Ballroom", qty: 1, unitPrice: 350000 },
+          { label: "Stage & décor add-on", qty: 1, unitPrice: 45000 },
+          { label: "Advance received", qty: 1, unitPrice: -100000 },
+        ],
+      };
     case "ice-cream-bar":
       return {
         modeLabel: billChannelLabel("Takeaway"),

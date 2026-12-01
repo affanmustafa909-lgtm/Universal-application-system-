@@ -8,11 +8,11 @@ import { getApiBaseUrl } from "../lib/apiBase";
 import { useSystemReady } from "../hooks/useSystemReady";
 import {
   assignedSystemAllows,
-  businessSystemIdFromSystemType,
   getBusinessSystem,
   getErpEntryPath,
   isBusinessSystemId,
 } from "../lib/businessSystems";
+import { resolveAssignedBusinessSystemId } from "../lib/assignedSystem";
 import {
   clearDeviceInstall,
   getEffectiveSystemLock,
@@ -185,7 +185,9 @@ export function LoginPage(): JSX.Element {
       );
     }
 
-    const assignedSystemId = businessSystemIdFromSystemType(claims.systemType);
+    const assignedSystemId = resolveAssignedBusinessSystemId(claims, {
+      preferred: systemId ?? getInstalledSystemId(),
+    });
     if (assignedSystemId && systemId && !assignedSystemAllows(assignedSystemId, systemId)) {
       clearSession();
       throw new Error(
@@ -200,7 +202,10 @@ export function LoginPage(): JSX.Element {
         : (assignedSystemId ?? systemId!);
     // Provision this device for the account's system: after logout the app
     // returns here instead of the picker or the Super Admin login.
-    recordDeviceInstall(claims.systemType ?? lockedId, lockedId);
+    recordDeviceInstall(
+      lockedId === "embroidery" ? "embroidery" : (claims.systemType ?? lockedId),
+      lockedId,
+    );
     setSystem(lockedId);
     setTokens(accessToken, refreshToken, claims, loginEmail, {
       offline,

@@ -2,9 +2,10 @@ import { Button } from "@platform/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { businessSystemIdFromSystemType, getBusinessSystem } from "../../lib/businessSystems";
+import { getBusinessSystem } from "../../lib/businessSystems";
+import { resolveAssignedBusinessSystemId } from "../../lib/assignedSystem";
 import { businessLogoLetter } from "../../lib/businessLogoLetter";
-import { getEffectiveSystemLock } from "../../lib/deviceInstall";
+import { getEffectiveSystemLock, getInstalledSystemId } from "../../lib/deviceInstall";
 import { roleSelectPath } from "../../lib/loginRoles";
 import { SOFTWARE_VENDOR_NAME } from "../../lib/productBrand";
 import {
@@ -90,7 +91,9 @@ export function PopsShell(): JSX.Element {
     !online || offlineSession || connectionMode === "local_only";
   const systemId = useActiveSystemId();
   const system = getBusinessSystem(systemId);
-  const assignedSystemId = businessSystemIdFromSystemType(claims?.systemType);
+  const assignedSystemId = resolveAssignedBusinessSystemId(claims, {
+    preferred: systemId ?? getInstalledSystemId(),
+  });
   const systemLocked =
     assignedSystemId != null
       ? assignedSystemId !== "restaurant"
@@ -188,7 +191,7 @@ export function PopsShell(): JSX.Element {
       <BranchAutoConnect />
       <BranchPrintBootstrap />
       {sidebarOpen ? (
-        <aside className="hidden h-full min-h-0 w-60 shrink-0 flex-col overflow-hidden border-r border-[color:var(--sidebar-line,var(--line))] bg-[var(--sidebar,#ffffff)] text-[color:var(--sidebar-fg,var(--ink))] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 md:flex">
+        <aside className="hidden h-full min-h-0 w-60 shrink-0 flex-col overflow-hidden border-r border-[color:var(--sidebar-line,var(--line))] bg-[var(--sidebar,#ffffff)] text-[color:var(--sidebar-fg,var(--ink))] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:flex">
           <div className="shrink-0 border-b border-[color:var(--sidebar-line,var(--line))] bg-[var(--sidebar,#ffffff)] px-4 py-4 dark:border-slate-800 dark:bg-slate-800">
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 items-center gap-3">
@@ -222,7 +225,10 @@ export function PopsShell(): JSX.Element {
               </button>
             </div>
           </div>
-          <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
+          <nav
+            className="pops-sidebar-scroll min-h-0 flex-1 overflow-y-scroll overscroll-contain px-3 py-3"
+            aria-label="Module navigation"
+          >
             <PopsSidebarNav />
           </nav>
           <div className="shrink-0 border-t border-[color:var(--sidebar-line,var(--line))] bg-[var(--sidebar,#ffffff)] px-4 py-3 dark:border-slate-800 dark:bg-slate-800">
@@ -267,7 +273,7 @@ export function PopsShell(): JSX.Element {
               {!sidebarOpen ? (
                 <button
                   type="button"
-                  className="hidden rounded-lg border border-[color:var(--line)] bg-white p-2 text-[color:var(--muted)] transition hover:border-[color:var(--brand)] hover:bg-[var(--bg)] hover:text-[color:var(--ink)] dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-white md:inline-flex"
+                  className="hidden rounded-lg border border-[color:var(--line)] bg-white p-2 text-[color:var(--muted)] transition hover:border-[color:var(--brand)] hover:bg-[var(--bg)] hover:text-[color:var(--ink)] dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-white sm:inline-flex"
                   aria-label="Open sidebar"
                   title="Open sidebar"
                   onClick={() => setSidebarOpen(true)}
@@ -320,7 +326,7 @@ export function PopsShell(): JSX.Element {
           <LicencePaymentAlertBanner />
         </div>
 
-        <div className="shrink-0 border-b border-[color:var(--line)] bg-[var(--bg)] px-2 py-2 md:hidden dark:border-slate-800 dark:bg-slate-900/50">
+        <div className="shrink-0 border-b border-[color:var(--line)] bg-[var(--bg)] px-2 py-2 sm:hidden dark:border-slate-800 dark:bg-slate-900/50">
           <div className="flex gap-1 overflow-x-auto pb-1">
             <PopsMobileNav />
           </div>
@@ -333,8 +339,10 @@ export function PopsShell(): JSX.Element {
               : "flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-4 md:px-6 md:py-5"
           }
         >
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
-            <SystemRouteGuard />
+          <div className="pops-main-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+            <div className="pops-main-scroll-inner flex min-h-0 min-w-0 flex-1 flex-col">
+              <SystemRouteGuard />
+            </div>
           </div>
         </main>
       </div>

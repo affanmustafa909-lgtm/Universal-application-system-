@@ -1,6 +1,7 @@
 import { authFetch } from "../lib/authFetch";
 import {
   loadMobizoneDb,
+  mergeMobizoneDb,
   replaceMobizoneDbFromCloud,
   type MobizoneDb,
 } from "./storeCore";
@@ -53,25 +54,49 @@ function isDbEmpty(db: MobizoneDb | null | undefined): boolean {
   );
 }
 
-function countRows(db: MobizoneDb | null | undefined): number {
-  if (!db) return 0;
-  return (
-    db.devices.length +
-    db.sales.length +
-    db.purchases.length +
-    db.customers.length +
-    db.ledger.length +
-    db.expenses.length +
-    db.vouchers.length
-  );
+function sortedIds(rows: { id: string }[]): string {
+  return rows
+    .map((r) => r.id)
+    .sort()
+    .join(",");
+}
+
+function mobizoneDbSyncFingerprint(db: MobizoneDb): string {
+  return JSON.stringify({
+    customers: sortedIds(db.customers),
+    devices: sortedIds(db.devices),
+    sales: sortedIds(db.sales),
+    purchases: sortedIds(db.purchases),
+    bankAccounts: sortedIds(db.bankAccounts),
+    shopkeepers: sortedIds(db.shopkeepers),
+    ledger: sortedIds(db.ledger),
+    expenses: sortedIds(db.expenses),
+    expenseAccounts: sortedIds(db.expenseAccounts),
+    vouchers: sortedIds(db.vouchers),
+    cashOpeningBalancePkr: db.cashOpeningBalancePkr,
+  });
+}
+
+function maxIso(...candidates: (string | null | undefined)[]): string {
+  const now = new Date().toISOString();
+  let max = now;
+  for (const c of candidates) {
+    if (c && c > max) max = c;
+  }
+  return max;
+}
+
+function normalizeBranchCode(branchCode: string): string {
+  return (branchCode || "MAIN").trim().toUpperCase() || "MAIN";
 }
 
 export async function fetchCloudMobizoneLedger(
   branchCode: string,
 ): Promise<MobizoneLedgerCloudPayload | null> {
-  const code = encodeURIComponent((branchCode || "MAIN").trim());
+  const code = encodeURIComponent(normalizeBranchCode(branchCode));
   const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => ctrl.abort(), 12_000) : null;
+  // Large shop ledgers need more than 12s on mobile networks.
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 45_000) : null;
   try {
     const res = await authFetch(
       `/v1/operations/mobizone-ledger?branchCode=${code}`,
@@ -86,18 +111,22 @@ export async function fetchCloudMobizoneLedger(
   }
 }
 
-export async function pushMobizoneLedgerToCloud(branchCode: string): Promise<boolean> {
-  if (!branchCode || syncing) return false;
-  const local = loadMobizoneDb(branchCode);
+export async function pushMobizoneLedgerToCloud(
+  branchCode: string,
+  opts?: { allowWhileSyncing?: boolean },
+): Promise<boolean> {
+  if (!branchCode || (syncing && !opts?.allowWhileSyncing)) return false;
+  const code = normalizeBranchCode(branchCode);
+  const local = loadMobizoneDb(code);
   if (isDbEmpty(local)) return false;
-  const revisedAt = getLocalLedgerRevisedAt(branchCode) || new Date().toISOString();
-  setLocalLedgerRevisedAt(branchCode, revisedAt);
+  const revisedAt = getLocalLedgerRevisedAt(code) || new Date().toISOString();
+  setLocalLedgerRevisedAt(code, revisedAt);
   try {
     const res = await authFetch("/v1/operations/mobizone-ledger", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        branchCode,
+        branchCode: code,
         revisedAt,
         db: scrubDbForCloud(local),
       }),
@@ -132,20 +161,28 @@ export async function pullMobizoneLedgerFromCloud(branchCode: string): Promise<b
     const localAt = getLocalLedgerRevisedAt(branchCode);
     const cloudAt = cloud.revisedAt || cloud.updatedAt || null;
 
-    const preferCloud =
-      isDbEmpty(local) ||
-      countRows(cloud.db) > countRows(local) * 1.05 ||
-      (cloudAt && localAt && cloudAt > localAt) ||
-      (cloudAt && !localAt);
-
-    if (!preferCloud) {
-      if (!isDbEmpty(local)) void pushMobizoneLedgerToCloud(branchCode);
-      return false;
+    if (isDbEmpty(local)) {
+      replaceMobizoneDbFromCloud(branchCode, cloud.db);
+      setLocalLedgerRevisedAt(branchCode, maxIso(cloudAt));
+      return true;
     }
 
-    replaceMobizoneDbFromCloud(branchCode, cloud.db);
-    if (cloudAt) setLocalLedgerRevisedAt(branchCode, cloudAt);
-    return true;
+    const merged = mergeMobizoneDb(local, cloud.db);
+    const localFp = mobizoneDbSyncFingerprint(local);
+    const mergedFp = mobizoneDbSyncFingerprint(merged);
+    const cloudFp = mobizoneDbSyncFingerprint(cloud.db);
+    const localChanged = mergedFp !== localFp;
+
+    if (localChanged) {
+      replaceMobizoneDbFromCloud(branchCode, merged);
+      setLocalLedgerRevisedAt(branchCode, maxIso(localAt, cloudAt));
+    }
+
+    if (mergedFp !== cloudFp) {
+      await pushMobizoneLedgerToCloud(branchCode, { allowWhileSyncing: true });
+    }
+
+    return localChanged;
   } finally {
     syncing = false;
   }
@@ -156,8 +193,8 @@ export async function syncMobizoneLedgerNow(
 ): Promise<"pulled" | "pushed" | "ok" | "offline"> {
   if (!branchCode) return "offline";
   const pulled = await pullMobizoneLedgerFromCloud(branchCode);
-  if (pulled) return "pulled";
   const pushed = await pushMobizoneLedgerToCloud(branchCode);
+  if (pulled) return "pulled";
   if (pushed) return "pushed";
   const cloud = await fetchCloudMobizoneLedger(branchCode);
   return cloud ? "ok" : "offline";

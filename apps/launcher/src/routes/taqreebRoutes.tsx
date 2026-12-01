@@ -28,6 +28,12 @@ const TaqreebAiPage = lazy(() =>
 const TaqreebSettingsPage = lazy(() =>
   import("../taqreeb/pages/TaqreebSettingsPage").then((m) => ({ default: m.TaqreebSettingsPage })),
 );
+const TaqreebPosPage = lazy(() =>
+  import("../taqreeb/pages/TaqreebPosPage").then((m) => ({ default: m.TaqreebPosPage })),
+);
+const TaqreebKitchenPage = lazy(() =>
+  import("../taqreeb/pages/TaqreebKitchenPage").then((m) => ({ default: m.TaqreebKitchenPage })),
+);
 
 export function taqreebRoutes(): JSX.Element {
   return (
@@ -37,6 +43,8 @@ export function taqreebRoutes(): JSX.Element {
       <Route path="taqreeb/bookings" element={<TaqreebBookingsPage />} />
       <Route path="taqreeb/calendar" element={<TaqreebCalendarPage />} />
       <Route path="taqreeb/schedule" element={<TaqreebCalendarPage />} />
+      <Route path="taqreeb/pos" element={<TaqreebPosPage />} />
+      <Route path="taqreeb/kitchen" element={<TaqreebKitchenPage />} />
       <Route path="taqreeb/customers" element={<TaqreebCustomersPage />} />
       <Route path="taqreeb/finance" element={<TaqreebFinancePage />} />
       <Route path="taqreeb/hr" element={<TaqreebHrPage />} />

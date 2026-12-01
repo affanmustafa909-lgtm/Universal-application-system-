@@ -84,13 +84,25 @@ export type ReceiptDialect =
   | "pharmacy"
   | "general-store"
   | "distribution"
-  | "education";
+  | "education"
+  | "taqreeb";
 
 export function receiptDialectForSystem(
   systemId?: string | null | undefined,
 ): ReceiptDialect {
   const sys = resolvePrintSystemId(systemId);
-  return sys;
+  if (sys === "taqreeb") return "taqreeb";
+  if (
+    sys === "restaurant" ||
+    sys === "ice-cream-bar" ||
+    sys === "pharmacy" ||
+    sys === "general-store" ||
+    sys === "distribution" ||
+    sys === "education"
+  ) {
+    return sys;
+  }
+  return "restaurant";
 }
 
 export type ReceiptMetaLabels = {
@@ -142,6 +154,15 @@ export function receiptMetaLabelsFor(
         bill: "Fee receipt",
         staff: "Staff",
         dialogTitle: "Education Print",
+      };
+    case "taqreeb":
+      return {
+        order: "Booking",
+        type: "Doc type",
+        station: "Front desk",
+        bill: "Invoice",
+        staff: "Staff",
+        dialogTitle: "Taqreeb Print",
       };
     case "ice-cream-bar":
       return {

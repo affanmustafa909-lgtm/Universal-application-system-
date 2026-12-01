@@ -10,13 +10,11 @@ import {
   buildWhatsAppSaleText,
   filterByDateRange,
   formatPkr,
-  monthStartDateInput,
   openWhatsApp,
   printPurchaseReceipt,
   printSaleReceipt,
   returnPurchase,
   returnSale,
-  todayDateInput,
   updatePurchase,
   updateSale,
   voidPurchase,
@@ -415,8 +413,9 @@ function PurchaseEditForm({
 export function MobizoneSalesHistoryPage(): JSX.Element {
   const { branchCode, db, refresh } = useMobizoneDb();
   const [editing, setEditing] = useState<MobizoneSale | null>(null);
-  const [fromDate, setFromDate] = useState(monthStartDateInput);
-  const [toDate, setToDate] = useState(todayDateInput);
+  // Default: all history (month filter was hiding older bills → looked like "data missing").
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [showDeleted, setShowDeleted] = useState(false);
   const sales = useMemo(
     () =>
@@ -627,8 +626,9 @@ export function MobizoneSalesHistoryPage(): JSX.Element {
 export function MobizonePurchasesHistoryPage(): JSX.Element {
   const { branchCode, db, refresh } = useMobizoneDb();
   const [editing, setEditing] = useState<MobizonePurchase | null>(null);
-  const [fromDate, setFromDate] = useState(monthStartDateInput);
-  const [toDate, setToDate] = useState(todayDateInput);
+  // Default: all history (same as sales — month-only hid older purchases).
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [showDeleted, setShowDeleted] = useState(false);
   const purchases = useMemo(
     () =>

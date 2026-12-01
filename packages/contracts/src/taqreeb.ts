@@ -63,6 +63,13 @@ export const createTaqreebPaymentSchema = z.object({
 });
 export type CreateTaqreebPayment = z.infer<typeof createTaqreebPaymentSchema>;
 
+export const updateTaqreebPaymentSchema = z.object({
+  amountPkr: z.number().positive().optional(),
+  status: taqreebPaymentStatusSchema.optional(),
+  note: z.string().max(1000).optional().nullable(),
+});
+export type UpdateTaqreebPayment = z.infer<typeof updateTaqreebPaymentSchema>;
+
 export const createTaqreebExpenseSchema = z.object({
   bookingId: z.string().uuid().optional().nullable(),
   category: z.string().min(1).max(120),
@@ -73,6 +80,13 @@ export const createTaqreebExpenseSchema = z.object({
   branchId: z.string().uuid().optional().nullable(),
 });
 export type CreateTaqreebExpense = z.infer<typeof createTaqreebExpenseSchema>;
+
+export const updateTaqreebExpenseSchema = z.object({
+  category: z.string().min(1).max(120).optional(),
+  amountPkr: z.number().positive().optional(),
+  note: z.string().max(2000).optional().nullable(),
+});
+export type UpdateTaqreebExpense = z.infer<typeof updateTaqreebExpenseSchema>;
 
 export const createTaqreebInvoiceSchema = z.object({
   bookingId: z.string().uuid(),
@@ -133,6 +147,18 @@ export const sendTaqreebNotificationSchema = z.object({
   payloadJson: z.string().max(8000).optional().nullable(),
 });
 
+export const taqreebDayMarkKinds = ["blocked", "hold", "payment_due", "paid"] as const;
+export const taqreebDayMarkKindSchema = z.enum(taqreebDayMarkKinds);
+
+export const createTaqreebDayMarkSchema = z.object({
+  markDate: z.string().min(8).max(32),
+  kind: taqreebDayMarkKindSchema.default("blocked"),
+  hallId: z.string().uuid().optional().nullable(),
+  branchId: z.string().uuid().optional().nullable(),
+  note: z.string().max(1000).optional().nullable(),
+});
+export type CreateTaqreebDayMark = z.infer<typeof createTaqreebDayMarkSchema>;
+
 export const updateTaqreebHallSchema = createTaqreebHallSchema.partial();
 export type UpdateTaqreebHall = z.infer<typeof updateTaqreebHallSchema>;
 
@@ -141,6 +167,68 @@ export type UpdateTaqreebCustomer = z.infer<typeof updateTaqreebCustomerSchema>;
 
 export const updateTaqreebEmployeeSchema = createTaqreebEmployeeSchema.partial();
 export type UpdateTaqreebEmployee = z.infer<typeof updateTaqreebEmployeeSchema>;
+
+export const taqreebKitchenTicketStatuses = ["queued", "preparing", "ready", "served"] as const;
+export const taqreebKitchenTicketStatusSchema = z.enum(taqreebKitchenTicketStatuses);
+export type TaqreebKitchenTicketStatus = z.infer<typeof taqreebKitchenTicketStatusSchema>;
+
+export const createTaqreebPosItemSchema = z.object({
+  name: z.string().min(1).max(200),
+  category: z.string().min(1).max(80).default("extras"),
+  pricePkr: z.number().min(0).default(0),
+  kitchenFlag: z.boolean().default(false),
+  active: z.boolean().default(true),
+  sortOrder: z.number().int().default(0),
+  branchId: z.string().uuid().optional().nullable(),
+});
+export type CreateTaqreebPosItem = z.infer<typeof createTaqreebPosItemSchema>;
+export const updateTaqreebPosItemSchema = createTaqreebPosItemSchema.partial();
+export type UpdateTaqreebPosItem = z.infer<typeof updateTaqreebPosItemSchema>;
+
+export const createTaqreebPosSaleLineSchema = z.object({
+  itemId: z.string().uuid().optional().nullable(),
+  label: z.string().min(1).max(300),
+  qty: z.number().int().min(1).default(1),
+  unitPricePkr: z.number().min(0),
+  kitchenFlag: z.boolean().default(false),
+});
+
+export const createTaqreebPosSaleSchema = z.object({
+  hallId: z.string().uuid(),
+  bookingId: z.string().uuid().optional().nullable(),
+  customerName: z.string().max(200).optional().nullable(),
+  note: z.string().max(2000).optional().nullable(),
+  branchId: z.string().uuid().optional().nullable(),
+  recordPayment: z.boolean().default(true),
+  sendToKitchen: z.boolean().default(true),
+  lines: z.array(createTaqreebPosSaleLineSchema).min(1),
+});
+export type CreateTaqreebPosSale = z.infer<typeof createTaqreebPosSaleSchema>;
+
+export const createTaqreebKitchenTicketSchema = z.object({
+  hallId: z.string().uuid(),
+  bookingId: z.string().uuid().optional().nullable(),
+  saleId: z.string().uuid().optional().nullable(),
+  title: z.string().min(1).max(300),
+  notes: z.string().max(2000).optional().nullable(),
+  branchId: z.string().uuid().optional().nullable(),
+  items: z
+    .array(
+      z.object({
+        label: z.string().min(1).max(300),
+        qty: z.number().int().min(1).default(1),
+      }),
+    )
+    .min(1),
+});
+export type CreateTaqreebKitchenTicket = z.infer<typeof createTaqreebKitchenTicketSchema>;
+
+export const updateTaqreebKitchenTicketSchema = z.object({
+  status: taqreebKitchenTicketStatusSchema.optional(),
+  notes: z.string().max(2000).optional().nullable(),
+});
+export type UpdateTaqreebKitchenTicket = z.infer<typeof updateTaqreebKitchenTicketSchema>;
+
 
 export type UpdateTaqreebBooking = z.infer<typeof updateTaqreebBookingSchema>;
 

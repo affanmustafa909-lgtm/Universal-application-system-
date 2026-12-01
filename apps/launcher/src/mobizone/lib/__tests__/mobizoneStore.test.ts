@@ -6,6 +6,7 @@ import {
   getCashBankBalances,
   getMobizoneDashboard,
   loadMobizoneDb,
+  mergeMobizoneDb,
   recordContraVoucher,
   recordExpense,
   recordGeneralVoucher,
@@ -361,5 +362,65 @@ describe("mobizoneStore", () => {
     expect(searchByCnic(BRANCH, "35202-1234567-1")?.name).toBe("Shop One");
     expect(loadMobizoneDb(BRANCH).customers).toHaveLength(1);
     expect(shopkeeperBalance(BRANCH, sk.id)).toBe(30000);
+  });
+
+  it("mergeMobizoneDb unions collections and picks latest timestamp per id", () => {
+    const empty = {
+      customers: [],
+      devices: [],
+      sales: [],
+      purchases: [],
+      bankAccounts: [],
+      shopkeepers: [],
+      ledger: [],
+      expenses: [],
+      expenseAccounts: [],
+      vouchers: [],
+      cashOpeningBalancePkr: 0,
+    };
+  const saleLocal = {
+    id: "sale-1",
+    deviceId: "d1",
+    customerId: "c1",
+    shopkeeperId: null,
+    customerName: "A",
+    customerPhone: null,
+    customerAddress: null,
+    customerCnic: null,
+    customerPhotoDataUrl: null,
+    otherPhotoDataUrl: null,
+    cnicFrontDataUrl: null,
+    cnicBackDataUrl: null,
+    note: null,
+    imei: "111",
+    brand: "B",
+    model: "M",
+    colour: null,
+    storage: null,
+    pricePkr: 100,
+    receivedPkr: 100,
+    remainingPkr: 0,
+    dueDate: null,
+    warrantyDays: 0,
+    returnedAt: null,
+    deletedAt: null,
+    deletedReason: null,
+    payment: { cashPkr: 100, bankPkr: 0, bankLabel: null, bank: undefined },
+    costPkr: 50,
+    profitPkr: 50,
+    createdAt: "2026-01-01T00:00:00.000Z",
+  };
+  const saleRemoteOnly = { ...saleLocal, id: "sale-mobile", imei: "222", createdAt: "2026-01-02T00:00:00.000Z" };
+  const saleRemoteNewer = {
+    ...saleLocal,
+    pricePkr: 120,
+    createdAt: "2026-01-03T00:00:00.000Z",
+  };
+  const local = { ...empty, sales: [saleLocal], cashOpeningBalancePkr: 5000 };
+  const remote = { ...empty, sales: [saleRemoteNewer, saleRemoteOnly], cashOpeningBalancePkr: 8000 };
+  const merged = mergeMobizoneDb(local, remote);
+  expect(merged.sales.map((s) => s.id).sort()).toEqual(["sale-1", "sale-mobile"]);
+  expect(merged.sales.find((s) => s.id === "sale-1")?.pricePkr).toBe(120);
+  expect(merged.cashOpeningBalancePkr).toBe(8000);
   });
 });

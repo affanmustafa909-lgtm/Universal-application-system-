@@ -267,6 +267,52 @@ export function replaceMobizoneDbFromCloud(branchCode: string, db: MobizoneDb): 
   mzStorageSet(storageKey(branchCode), JSON.stringify(snapshot));
 }
 
+function recordMergeTimestamp(record: Record<string, unknown>): string {
+  const keys = ["updatedAt", "deletedAt", "returnedAt", "createdAt"] as const;
+  let max = "";
+  for (const key of keys) {
+    const v = record[key];
+    if (typeof v === "string" && v && v > max) max = v;
+  }
+  return max;
+}
+
+function mergeIdCollection<T extends { id: string }>(local: T[], remote: T[]): T[] {
+  const byId = new Map<string, T>();
+  for (const row of local) byId.set(row.id, row);
+  for (const row of remote) {
+    const existing = byId.get(row.id);
+    if (!existing) {
+      byId.set(row.id, row);
+      continue;
+    }
+    const pickRemote = recordMergeTimestamp(row as Record<string, unknown>) >=
+      recordMergeTimestamp(existing as Record<string, unknown>);
+    byId.set(row.id, pickRemote ? row : existing);
+  }
+  return [...byId.values()];
+}
+
+/** Union local + remote ledger rows; per-id last-writer-wins by timestamp fields. */
+export function mergeMobizoneDb(local: MobizoneDb, remote: MobizoneDb): MobizoneDb {
+  return {
+    customers: mergeIdCollection(local.customers, remote.customers),
+    devices: mergeIdCollection(local.devices, remote.devices),
+    sales: mergeIdCollection(local.sales, remote.sales),
+    purchases: mergeIdCollection(local.purchases, remote.purchases),
+    bankAccounts: mergeIdCollection(local.bankAccounts, remote.bankAccounts),
+    shopkeepers: mergeIdCollection(local.shopkeepers, remote.shopkeepers),
+    ledger: mergeIdCollection(local.ledger, remote.ledger),
+    expenses: mergeIdCollection(local.expenses, remote.expenses),
+    expenseAccounts: mergeIdCollection(local.expenseAccounts, remote.expenseAccounts),
+    vouchers: mergeIdCollection(local.vouchers, remote.vouchers),
+    cashOpeningBalancePkr: Math.max(
+      Number(local.cashOpeningBalancePkr) || 0,
+      Number(remote.cashOpeningBalancePkr) || 0,
+    ),
+  };
+}
+
 export function formatPkr(n: number): string {
   return `Rs ${Math.round(n).toLocaleString("en-PK")}`;
 }

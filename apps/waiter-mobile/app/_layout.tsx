@@ -1,8 +1,10 @@
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, usePathname, useRouter } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { Component, useEffect, type ErrorInfo, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { bootstrapSession, SessionExpiredError } from "../src/lib/authFetch";
 import { OfflineBanner } from "../src/components/OfflineBanner";
 import { MobileUpdateBanner } from "../src/components/MobileUpdateBanner";
@@ -12,6 +14,8 @@ import { warmApiConnection } from "../src/lib/warmApi";
 import { useBranchStore } from "../src/stores/branchStore";
 import { useSessionStore } from "../src/stores/sessionStore";
 import { useThemeStore } from "../src/stores/themeStore";
+
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 class RootErrorBoundary extends Component<
   { children: ReactNode },
@@ -199,13 +203,23 @@ export default function RootLayout() {
     void bootstrapSession();
   }, [sessionHydrated]);
 
+  useEffect(() => {
+    // Always drop native splash once JS mounts — never leave a permanent navy blank.
+    const t = setTimeout(() => {
+      void SplashScreen.hideAsync().catch(() => undefined);
+    }, 50);
+    return () => clearTimeout(t);
+  }, []);
+
   // Never return null from root layout — Expo Router + Light AppTheme leaves a
   // permanent white native window. Always mount the Stack; screens wait on hydrate.
   return (
-    <RootErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <ThemedStack />
-      </QueryClientProvider>
-    </RootErrorBoundary>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#0C1524" }}>
+      <RootErrorBoundary>
+        <QueryClientProvider client={queryClient}>
+          <ThemedStack />
+        </QueryClientProvider>
+      </RootErrorBoundary>
+    </GestureHandlerRootView>
   );
 }

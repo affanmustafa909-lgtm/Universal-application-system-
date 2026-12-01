@@ -147,6 +147,19 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     if (withExt) return { type: "sourceFile", filePath: withExt };
   }
 
+  // TypeScript ESM often imports "./foo.js" while source is "./foo.ts" — Metro needs a remap.
+  if (
+    moduleName.startsWith(".") &&
+    moduleName.endsWith(".js") &&
+    context.originModulePath
+  ) {
+    const absNoExt = path.resolve(path.dirname(context.originModulePath), moduleName.slice(0, -3));
+    const hit = [`${absNoExt}.ts`, `${absNoExt}.tsx`, `${absNoExt}.js`, path.join(absNoExt, "index.ts")].find(
+      (p) => fs.existsSync(p),
+    );
+    if (hit) return { type: "sourceFile", filePath: hit };
+  }
+
   if (defaultResolve) return defaultResolve(context, moduleName, platform);
   return context.resolveRequest(context, moduleName, platform);
 };

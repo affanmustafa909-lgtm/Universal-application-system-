@@ -243,6 +243,24 @@ export function defaultBillPrintSettingsFor(
           documentTitle: true,
         },
       });
+    case "taqreeb":
+      return clone({
+        documentTitle: "BOOKING INVOICE",
+        footerText: "Thank you for choosing Taqreeb Hall",
+        footerSecondaryText: "Advance & balance terms as per booking contract",
+        layout: "standard",
+        fields: {
+          ...DEFAULT_BILL_RECEIPT_FIELDS,
+          tableLabel: true,
+          waiterName: true,
+          service: false,
+          delivery: false,
+          discount: true,
+          tax: false,
+          orderType: true,
+          documentTitle: true,
+        },
+      });
     case "ice-cream-bar":
       return clone({
         documentTitle: "RECEIPT",
@@ -415,6 +433,9 @@ export function billFieldGroupsForSystem(
         (key) => key !== "tableLabel" && key !== "orderType" && key !== "delivery" && key !== "service",
       );
     }
+    if (sys === "taqreeb") {
+      keys = keys.filter((key) => key !== "delivery" && key !== "service");
+    }
     if (sys === "distribution") {
       keys = keys.filter((key) => key !== "tableLabel" && key !== "delivery" && key !== "service");
     }
@@ -495,6 +516,16 @@ export function billFieldLabelsForSystem(
       tableLabel: "Counter",
       billRef: "Fee receipt #",
       waiterName: "Staff",
+    };
+  }
+  if (sys === "taqreeb") {
+    return {
+      ...base,
+      orderRef: "Booking #",
+      orderType: "Doc type",
+      tableLabel: "Hall",
+      billRef: "Invoice #",
+      waiterName: "Front desk / staff",
     };
   }
   if (sys === "ice-cream-bar") {

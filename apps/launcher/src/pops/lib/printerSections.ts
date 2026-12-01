@@ -66,7 +66,18 @@ export type PrinterSectionPreset =
   | "distribution"
   | "pharmacy"
   | "ice-cream-bar"
-  | "education";
+  | "education"
+  | "taqreeb";
+
+/** Taqreeb banquet — booking / POS / kitchen ticket / payroll. */
+export const DEFAULT_TAQREEB_PRINTER_SECTIONS: PrinterSection[] = [
+  { id: "receipt", name: "Booking / invoice", icon: "🧾", color: "#c6a15b", enabled: true, isSystem: true, sortOrder: 0 },
+  { id: "counter", name: "Hall POS slip", icon: "🖥️", color: "#0b6b4a", enabled: true, isSystem: true, sortOrder: 1 },
+  { id: "catering", name: "Kitchen ticket", icon: "👨‍🍳", color: "#c47a2c", enabled: true, isSystem: true, sortOrder: 2 },
+  { id: "label", name: "Event schedule", icon: "📅", color: "#38bdf8", enabled: true, isSystem: true, sortOrder: 3 },
+  { id: "returns", name: "Payroll slip", icon: "👥", color: "#f472b6", enabled: true, isSystem: true, sortOrder: 4 },
+  { id: "back-office", name: "Back office", icon: "🖨️", color: "#94a3b8", enabled: true, isSystem: true, sortOrder: 5 },
+];
 
 /** Ice cream parlour stations — scoop / counter, not grill/bar restaurant defaults. */
 export const DEFAULT_ICE_CREAM_PRINTER_SECTIONS: PrinterSection[] = [
@@ -104,6 +115,7 @@ export function defaultPrinterSectionsFor(preset: PrinterSectionPreset = "restau
   if (preset === "pharmacy") return DEFAULT_PHARMACY_PRINTER_SECTIONS;
   if (preset === "ice-cream-bar") return DEFAULT_ICE_CREAM_PRINTER_SECTIONS;
   if (preset === "education") return DEFAULT_EDUCATION_PRINTER_SECTIONS;
+  if (preset === "taqreeb") return DEFAULT_TAQREEB_PRINTER_SECTIONS;
   return DEFAULT_PRINTER_SECTIONS;
 }
 
@@ -115,6 +127,7 @@ export function printerSectionPresetForSystem(
   if (systemId === "pharmacy") return "pharmacy";
   if (systemId === "ice-cream-bar") return "ice-cream-bar";
   if (systemId === "education") return "education";
+  if (systemId === "taqreeb") return "taqreeb";
   return "restaurant";
 }
 
