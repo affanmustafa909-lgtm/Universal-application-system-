@@ -661,6 +661,8 @@ export async function createTaqreebPosSaleApi(body: {
   branchId?: string | null;
   recordPayment?: boolean;
   sendToKitchen?: boolean;
+  paymentMethod?: "cash" | "bank" | "card" | "other";
+  cashReceivedPkr?: number | null;
   lines: Array<{
     itemId?: string | null;
     label: string;

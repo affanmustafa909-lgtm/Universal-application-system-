@@ -1345,8 +1345,24 @@
 
 /* ── Hall POS desk ─────────────────────────────────────── */
 
+.taq-pos-shell .taq-page-header {
+  padding-bottom: 0.65rem;
+}
+
 .taq-pos-shell .taq-page-title {
   letter-spacing: -0.02em;
+}
+
+.taq-pos-shell .taq-page-subtitle {
+  margin-top: 0.35rem;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 1100px) {
+  .taq-pos-shell .taq-page-subtitle {
+    display: none;
+  }
 }
 
 .taq-pos-statusbar {
@@ -1389,8 +1405,21 @@
 .taq-pos-layout {
   display: grid;
   gap: 1rem;
-  grid-template-columns: minmax(15rem, 0.95fr) minmax(18rem, 1.35fr) minmax(16rem, 0.95fr);
+  grid-template-columns: minmax(14rem, 0.9fr) minmax(17rem, 1.35fr) minmax(16rem, 0.95fr);
+  grid-template-areas: "rail catalog checkout";
   align-items: start;
+}
+
+.taq-pos-rail--left {
+  grid-area: rail;
+}
+
+.taq-pos-panel--catalog {
+  grid-area: catalog;
+}
+
+.taq-pos-checkout {
+  grid-area: checkout;
 }
 
 .taq-pos-rail {
@@ -1400,7 +1429,7 @@
 }
 
 .taq-pos-panel {
-  overflow: hidden;
+  overflow: visible;
 }
 
 .taq-pos-hall-grid {
@@ -1681,6 +1710,109 @@
   background: #fff;
   box-shadow: var(--taq-shadow);
   animation: taq-fade-in 0.4s ease both;
+  align-self: start;
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
+}
+
+.taq-pos-dock {
+  display: none;
+}
+
+.taq-pos-pay-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(8, 24, 18, 0.72);
+}
+
+.taq-pos-pay-card {
+  width: min(26rem, 100%);
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(198, 161, 91, 0.45);
+  background: #fffefb;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.35);
+}
+
+.taq-pos-pay-card__head {
+  padding: 1.1rem 1.15rem 0.95rem;
+  background: linear-gradient(135deg, #0b3d2e, #145c46);
+  color: #fff;
+}
+
+.taq-pos-pay-card__eyebrow {
+  margin: 0;
+  font-size: 0.65rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(198, 161, 91, 0.95);
+  font-weight: 700;
+}
+
+.taq-pos-pay-card__head h2 {
+  margin: 0.2rem 0 0.25rem;
+  font-family: var(--taq-font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.taq-pos-pay-card__head p {
+  margin: 0;
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+
+.taq-pos-pay-card__body {
+  padding: 1rem 1.15rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.taq-pos-pay-due {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--taq-radius-sm);
+  background: rgba(11, 61, 46, 0.06);
+  border: 1px solid rgba(11, 61, 46, 0.08);
+}
+
+.taq-pos-pay-due span {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--taq-muted);
+  font-weight: 700;
+}
+
+.taq-pos-pay-due strong {
+  font-family: var(--taq-font-display);
+  font-size: 1.45rem;
+  color: var(--taq-emerald);
+}
+
+.taq-pos-pay-change {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--taq-muted);
+}
+
+.taq-pos-pay-change strong {
+  color: var(--taq-emerald);
+}
+
+.taq-pos-pay-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  margin-top: 0.25rem;
 }
 
 .taq-pos-checkout__hero {
@@ -1815,7 +1947,21 @@
 
 @media (max-width: 1100px) {
   .taq-pos-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 17rem);
+    grid-template-areas:
+      "rail rail"
+      "catalog checkout";
+  }
+
+  .taq-pos-rail--left {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+    gap: 0.85rem;
+    align-items: start;
+  }
+
+  .taq-pos-hall-grid {
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
   }
 
   .taq-pos-statusbar {
@@ -1823,11 +1969,67 @@
   }
 
   .taq-pos-checkout {
-    position: static;
+    position: sticky;
+    top: 0.5rem;
   }
 
   .taq-pos-custom-grid {
     grid-template-columns: 1fr;
+  }
+
+  .taq-pos-empty {
+    padding: 0.75rem 0.65rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .taq-pos-layout {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "rail"
+      "catalog"
+      "checkout";
+    padding-bottom: 5.5rem;
+  }
+
+  .taq-pos-checkout {
+    position: static;
+    max-height: none;
+  }
+
+  .taq-pos-dock {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    position: sticky;
+    bottom: 0.65rem;
+    z-index: 30;
+    margin-top: 0.5rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: var(--taq-radius);
+    border: 1px solid rgba(198, 161, 91, 0.35);
+    background:
+      linear-gradient(120deg, rgba(11, 61, 46, 0.97), rgba(20, 92, 70, 0.94));
+    color: #fff;
+    box-shadow: 0 14px 36px rgba(11, 61, 46, 0.28);
+  }
+
+  .taq-pos-dock__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    min-width: 0;
+  }
+
+  .taq-pos-dock__meta strong {
+    font-family: var(--taq-font-display);
+    font-size: 1rem;
+  }
+
+  .taq-pos-dock__meta span {
+    font-size: 0.75rem;
+    opacity: 0.8;
   }
 }
 

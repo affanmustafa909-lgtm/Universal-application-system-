@@ -1,6 +1,12 @@
+import type { BillPayment } from "@platform/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
+import { printTicketAsync } from "../../pops/lib/printTicket";
+import { getPrintersForSection, resolveReceiptPrinter } from "../../pops/lib/printerRouting";
+import { usePopsStore } from "../../stores/popsStore";
+import { useSessionStore } from "../../stores/sessionStore";
 import {
   createTaqreebPosSaleApi,
   fetchTaqreebBookings,
@@ -21,6 +27,7 @@ import {
   TaqNotice,
   TaqPageShell,
   TaqPanel,
+  TaqSelect,
 } from "../ui/TaqUi";
 
 type CartLine = {
@@ -31,6 +38,8 @@ type CartLine = {
   unitPricePkr: number;
   kitchenFlag: boolean;
 };
+
+type TaqPayMethod = "cash" | "bank" | "card" | "other";
 
 function ymd(d: Date): string {
   const y = d.getFullYear();
@@ -46,28 +55,58 @@ function bookingLocalYmd(startsAt?: string | null): string {
   return ymd(d);
 }
 
-function printPosSlip(sale: TaqreebPosSale, hallName: string): void {
-  const lines = (sale.lines ?? [])
-    .map(
-      (l) =>
-        `<tr><td>${l.qty}× ${l.label}</td><td style="text-align:right">${formatPkr(l.lineTotalPkr ?? num(l.unitPricePkr) * l.qty)}</td></tr>`,
-    )
-    .join("");
-  const html = `<!doctype html><html><head><title>POS ${sale.id.slice(0, 8)}</title>
-    <style>body{font-family:Georgia,serif;padding:24px;color:#1a2822;background:linear-gradient(180deg,#faf8f4,#fff)}
-    h1{font-size:1.5rem;margin:0 0 4px;color:#0b3d2e}.gold{color:#c6a15b;letter-spacing:.12em;text-transform:uppercase;font-size:.7rem}
-    table{width:100%;border-collapse:collapse;margin-top:14px}td{padding:8px 0;border-bottom:1px solid #e8e0d4;font-size:0.9rem}
-    .muted{color:#5c6b64;font-size:0.8rem}.total{margin-top:18px;font-size:1.2rem;font-weight:700;color:#0b3d2e}</style></head><body>
-    <p class="gold">Taqreeb Hall</p>
-    <h1>Front desk slip</h1>
-    <p class="muted">${hallName} · ${sale.customerName ?? "Walk-in"} · ${sale.createdAt?.slice(0, 16)?.replace("T", " ") ?? ""}</p>
-    <table>${lines}</table>
-    <p class="total">Total ${formatPkr(sale.totalPkr)}</p>
-    <script>window.onload=function(){window.print()}<\/script></body></html>`;
-  const w = window.open("", "_blank", "noopener,noreferrer,width=480,height=640");
-  if (!w) return;
-  w.document.write(html);
-  w.document.close();
+async function printPosSlip(
+  sale: TaqreebPosSale,
+  hallName: string,
+  opts?: { payments?: BillPayment[]; cashReceived?: number },
+): Promise<{ ok: boolean; error?: string }> {
+  const branch = usePopsStore.getState().branch;
+  const userId = useSessionStore.getState().claims?.sub ?? null;
+  const branchCode = branch?.code ?? "TQ";
+  const printer =
+    resolveReceiptPrinter(branchCode, userId) ??
+    getPrintersForSection(branchCode, "counter")[0] ??
+    null;
+  const lines = (sale.lines ?? []).map((l) => ({
+    label: l.label,
+    qty: l.qty,
+    unitPrice: num(l.unitPricePkr),
+  }));
+  if (lines.length === 0) return { ok: false, error: "Sale has no lines to print." };
+  const total = num(sale.totalPkr);
+  try {
+    const ok = await printTicketAsync({
+      kind: "receipt",
+      systemId: "taqreeb",
+      branchName: branch?.name ?? "Taqreeb Hall",
+      branchCode,
+      orderRef: sale.id.slice(0, 8).toUpperCase(),
+      billRef: `POS-${sale.id.slice(0, 8).toUpperCase()}`,
+      modeLabel: "Hall POS",
+      tableLabel: hallName,
+      waiterName: "Front desk",
+      customerName: sale.customerName ?? "Walk-in",
+      notes: sale.note ?? undefined,
+      printerName: printer?.name ?? "Hall POS slip",
+      systemPrinterName: printer?.systemPrinterName,
+      copies: printer?.copies ?? 1,
+      paperSize: printer?.paperSize,
+      textScale: printer?.textScale,
+      lines,
+      subtotal: total,
+      discount: 0,
+      service: 0,
+      tax: 0,
+      total,
+      servicePct: 0,
+      discountPct: 0,
+      payments: opts?.payments,
+      cashReceived: opts?.cashReceived,
+    });
+    return ok ? { ok: true } : { ok: false, error: "Print dialog did not open." };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Print failed" };
+  }
 }
 
 export function TaqreebPosPage(): JSX.Element {
@@ -83,17 +122,25 @@ export function TaqreebPosPage(): JSX.Element {
   const [customPrice, setCustomPrice] = useState("0");
   const [customKitchen, setCustomKitchen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [noticeTone, setNoticeTone] = useState<"success" | "error">("success");
   const [lastSale, setLastSale] = useState<TaqreebPosSale | null>(null);
+  const [lastPayMeta, setLastPayMeta] = useState<{
+    payments: BillPayment[];
+    cashReceived?: number;
+  } | null>(null);
+  const [payOpen, setPayOpen] = useState(false);
+  const [pendingSendKitchen, setPendingSendKitchen] = useState(true);
+  const [printBusy, setPrintBusy] = useState(false);
+  const [payMethod, setPayMethod] = useState<TaqPayMethod>("cash");
+  const [cashTendered, setCashTendered] = useState("");
 
   const hallsQuery = useQuery({
     queryKey: ["taqreeb", "halls", branchId],
-    enabled: Boolean(branchId),
     queryFn: () => fetchTaqreebHalls(branchId),
   });
 
   const itemsQuery = useQuery({
     queryKey: ["taqreeb", "pos-items", branchId],
-    enabled: Boolean(branchId),
     queryFn: () => fetchTaqreebPosItems(branchId),
   });
 
@@ -101,7 +148,6 @@ export function TaqreebPosPage(): JSX.Element {
   const dayEnd = new Date(`${today}T23:59:59`);
   const bookingsQuery = useQuery({
     queryKey: ["taqreeb", "bookings", "pos-today", branchId, hallId, today],
-    enabled: Boolean(branchId),
     queryFn: () =>
       fetchTaqreebBookings({
         branchId,
@@ -113,6 +159,22 @@ export function TaqreebPosPage(): JSX.Element {
 
   const halls = hallsQuery.data ?? [];
   const items = (itemsQuery.data ?? []).filter((i) => i.active !== false);
+
+  useEffect(() => {
+    if (hallId) return;
+    const first = halls.find((h) => h.active !== false) ?? halls[0];
+    if (first?.id) setHallId(first.id);
+  }, [halls, hallId]);
+
+  useEffect(() => {
+    if (!hallId) return;
+    const catalog = document.querySelector(".taq-pos-panel--catalog");
+    if (!(catalog instanceof HTMLElement)) return;
+    const rect = catalog.getBoundingClientRect();
+    if (rect.top > window.innerHeight * 0.62) {
+      catalog.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }, [hallId]);
   const todayBookings = useMemo(() => {
     const list = bookingsQuery.data ?? [];
     return list.filter((b) => bookingLocalYmd(b.startsAt) === today && b.status !== "cancelled");
@@ -185,7 +247,13 @@ export function TaqreebPosPage(): JSX.Element {
   }
 
   const checkout = useMutation({
-    mutationFn: (opts: { sendToKitchen: boolean; recordPayment: boolean }) => {
+    mutationFn: (opts: {
+      sendToKitchen: boolean;
+      recordPayment: boolean;
+      paymentMethod: TaqPayMethod;
+      cashReceivedPkr?: number;
+      payments: BillPayment[];
+    }) => {
       if (!hallId) throw new Error("Select a hall first");
       if (cart.length === 0) throw new Error("Cart is empty");
       return createTaqreebPosSaleApi({
@@ -196,6 +264,8 @@ export function TaqreebPosPage(): JSX.Element {
         branchId,
         recordPayment: opts.recordPayment,
         sendToKitchen: opts.sendToKitchen,
+        paymentMethod: opts.paymentMethod,
+        cashReceivedPkr: opts.cashReceivedPkr ?? null,
         lines: cart.map((l) => ({
           itemId: l.itemId ?? null,
           label: l.label,
@@ -203,17 +273,79 @@ export function TaqreebPosPage(): JSX.Element {
           unitPricePkr: l.unitPricePkr,
           kitchenFlag: l.kitchenFlag,
         })),
-      });
+      }).then((sale) => ({ sale, payMeta: { payments: opts.payments, cashReceived: opts.cashReceivedPkr } }));
     },
-    onSuccess: (sale) => {
+    onSuccess: async ({ sale, payMeta }) => {
       setLastSale(sale);
+      setLastPayMeta(payMeta);
       setCart([]);
       setNote("");
+      setPayOpen(false);
       invalidate(["pos-sales", "kitchen", "payments", "bookings"]);
       const kt = sale.kitchenTicket ? " · kitchen ticket sent" : "";
+      setNoticeTone("success");
       setNotice(`Sale ${formatPkr(sale.totalPkr)} recorded${kt}`);
+      setPrintBusy(true);
+      const printed = await printPosSlip(sale, selectedHall?.name ?? sale.hallName ?? "Hall", payMeta);
+      setPrintBusy(false);
+      if (!printed.ok) {
+        setNoticeTone("error");
+        setNotice(`Sale saved, but print failed: ${printed.error ?? "unknown error"}`);
+      }
     },
   });
+
+  function openPayment(sendToKitchen: boolean): void {
+    if (!hallId) {
+      setNoticeTone("error");
+      setNotice("Select a hall first");
+      return;
+    }
+    if (cart.length === 0) {
+      setNoticeTone("error");
+      setNotice("Cart is empty");
+      return;
+    }
+    setPendingSendKitchen(sendToKitchen);
+    setPayMethod("cash");
+    setCashTendered(String(total || ""));
+    setPayOpen(true);
+  }
+
+  function confirmPayment(): void {
+    const tendered = payMethod === "cash" ? Number(cashTendered) || total : total;
+    if (payMethod === "cash" && tendered + 0.0001 < total) {
+      setNoticeTone("error");
+      setNotice(`Cash received (${formatPkr(tendered)}) is less than due (${formatPkr(total)})`);
+      return;
+    }
+    const payments: BillPayment[] = [{ method: payMethod === "other" ? "wallet" : payMethod, amount: total }];
+    checkout.mutate({
+      sendToKitchen: pendingSendKitchen,
+      recordPayment: Boolean(bookingId),
+      paymentMethod: payMethod,
+      cashReceivedPkr: payMethod === "cash" ? tendered : undefined,
+      payments,
+    });
+  }
+
+  async function handlePrintSlip(): Promise<void> {
+    if (!lastSale) return;
+    setPrintBusy(true);
+    const printed = await printPosSlip(
+      lastSale,
+      selectedHall?.name ?? lastSale.hallName ?? "Hall",
+      lastPayMeta ?? undefined,
+    );
+    setPrintBusy(false);
+    if (!printed.ok) {
+      setNoticeTone("error");
+      setNotice(printed.error ?? "Print failed");
+      return;
+    }
+    setNoticeTone("success");
+    setNotice("Print dialog opened");
+  }
 
   return (
     <TaqPageShell
@@ -221,7 +353,11 @@ export function TaqreebPosPage(): JSX.Element {
       eyebrow="Front desk"
       title="Hall POS"
       subtitle="Banquet extras desk — pick a hall, attach today’s event or walk-in, charge and feed the kitchen."
-      error={checkout.error instanceof Error ? checkout.error.message : null}
+      error={
+        (checkout.error instanceof Error ? checkout.error.message : null) ??
+        (hallsQuery.error instanceof Error ? hallsQuery.error.message : null) ??
+        (itemsQuery.error instanceof Error ? itemsQuery.error.message : null)
+      }
       actions={
         <Link className="taq-btn taq-btn--gold" to="/pops/taqreeb/kitchen">
           Kitchen board →
@@ -229,20 +365,32 @@ export function TaqreebPosPage(): JSX.Element {
       }
     >
       {notice ? (
-        <TaqNotice variant="success">
+        <TaqNotice variant={noticeTone}>
           {notice}{" "}
           {lastSale ? (
-            <TaqButton
-              variant="ghost"
-              className="text-xs"
-              onClick={() => printPosSlip(lastSale, selectedHall?.name ?? lastSale.hallName ?? "Hall")}
-            >
-              Print slip
+            <TaqButton variant="ghost" className="text-xs" disabled={printBusy} onClick={() => void handlePrintSlip()}>
+              {printBusy ? "Printing…" : "Print slip"}
             </TaqButton>
           ) : null}
           <button type="button" className="taq-btn taq-btn--ghost" style={{ marginLeft: 8 }} onClick={() => setNotice(null)}>
             Dismiss
           </button>
+        </TaqNotice>
+      ) : null}
+
+      {hallsQuery.isLoading || itemsQuery.isLoading ? (
+        <TaqNotice>Loading halls and extras catalog…</TaqNotice>
+      ) : null}
+
+      {!hallsQuery.isLoading && halls.length === 0 ? (
+        <TaqNotice variant="error">
+          No halls found. Add a hall in Settings before using Hall POS.
+        </TaqNotice>
+      ) : null}
+
+      {hallId && !itemsQuery.isLoading && items.length === 0 ? (
+        <TaqNotice variant="error">
+          Extras catalog is empty. Refresh the page or re-seed the demo catalog.
         </TaqNotice>
       ) : null}
 
@@ -313,7 +461,7 @@ export function TaqreebPosPage(): JSX.Element {
                   >
                     <span className="taq-pos-booking__eyebrow">Mode</span>
                     <strong>Walk-in guest</strong>
-                    <small>No booking payment link</small>
+                    <small>Pay at desk — no booking ledger link</small>
                   </button>
                 </li>
                 {todayBookings.map((b) => (
@@ -461,31 +609,105 @@ export function TaqreebPosPage(): JSX.Element {
               <TaqButton
                 variant="gold"
                 disabled={!canManage || checkout.isPending || !hallId || cart.length === 0}
-                onClick={() => checkout.mutate({ sendToKitchen: true, recordPayment: Boolean(bookingId) })}
+                onClick={() => openPayment(kitchenCount > 0)}
               >
-                {checkout.isPending ? "Saving…" : `Charge ${formatPkr(total)}`}
+                {checkout.isPending
+                  ? "Saving…"
+                  : kitchenCount > 0
+                    ? `Pay + kitchen ${formatPkr(total)}`
+                    : `Pay ${formatPkr(total)}`}
               </TaqButton>
-              <TaqButton
-                variant="primary"
-                disabled={!canManage || checkout.isPending || !hallId || kitchenCount === 0}
-                onClick={() => checkout.mutate({ sendToKitchen: true, recordPayment: Boolean(bookingId) })}
-              >
-                Charge + kitchen ({kitchenCount})
-              </TaqButton>
-              <TaqButton
-                variant="ghost"
-                disabled={!canManage || checkout.isPending || !hallId || cart.length === 0}
-                onClick={() => checkout.mutate({ sendToKitchen: false, recordPayment: Boolean(bookingId) })}
-              >
-                Desk only — skip kitchen
-              </TaqButton>
+              {kitchenCount > 0 ? (
+                <TaqButton
+                  variant="ghost"
+                  disabled={!canManage || checkout.isPending || !hallId || cart.length === 0}
+                  onClick={() => openPayment(false)}
+                >
+                  Pay desk only — skip kitchen
+                </TaqButton>
+              ) : null}
             </div>
             <p className="taq-pos-hint">
-              {bookingId ? "Payment posts to the selected booking." : "Walk-in sale — no booking payment link."}
+              {bookingId
+                ? "Opens payment — amount posts to the selected booking."
+                : "Opens payment — walk-in sale is marked paid at the desk."}
             </p>
           </div>
         </aside>
       </div>
+
+      {cart.length > 0 ? (
+        <div className="taq-pos-dock">
+          <div className="taq-pos-dock__meta">
+            <strong>{selectedHall?.name ?? "Hall"}</strong>
+            <span>
+              {itemCount} item{itemCount === 1 ? "" : "s"} · {formatPkr(total)}
+              {kitchenCount > 0 ? ` · ${kitchenCount} kitchen` : ""}
+            </span>
+          </div>
+          <TaqButton
+            variant="gold"
+            disabled={!canManage || checkout.isPending || !hallId}
+            onClick={() => openPayment(kitchenCount > 0)}
+          >
+            {checkout.isPending ? "Saving…" : `Pay ${formatPkr(total)}`}
+          </TaqButton>
+        </div>
+      ) : null}
+
+      {payOpen
+        ? createPortal(
+            <div className="taq-root taq-pos-pay-overlay" role="dialog" aria-modal="true" aria-labelledby="taq-pos-pay-title">
+              <div className="taq-pos-pay-card">
+                <div className="taq-pos-pay-card__head">
+                  <p className="taq-pos-pay-card__eyebrow">Payment</p>
+                  <h2 id="taq-pos-pay-title">Complete Hall POS payment</h2>
+                  <p>
+                    {selectedHall?.name ?? "Hall"} · {bookingId ? selectedBooking?.title ?? "Booking" : "Walk-in"}
+                  </p>
+                </div>
+                <div className="taq-pos-pay-card__body">
+                  <div className="taq-pos-pay-due">
+                    <span>Due now</span>
+                    <strong>{formatPkr(total)}</strong>
+                  </div>
+                  <TaqField label="Method">
+                    <TaqSelect value={payMethod} onChange={(e) => setPayMethod(e.target.value as TaqPayMethod)}>
+                      <option value="cash">Cash</option>
+                      <option value="card">Card</option>
+                      <option value="bank">Bank / Online</option>
+                      <option value="other">Other</option>
+                    </TaqSelect>
+                  </TaqField>
+                  {payMethod === "cash" ? (
+                    <TaqField label="Cash received (PKR)">
+                      <TaqInput
+                        type="number"
+                        min={0}
+                        value={cashTendered}
+                        onChange={(e) => setCashTendered(e.target.value)}
+                      />
+                    </TaqField>
+                  ) : null}
+                  {payMethod === "cash" && Number(cashTendered) > total ? (
+                    <p className="taq-pos-pay-change">
+                      Change due <strong>{formatPkr(Number(cashTendered) - total)}</strong>
+                    </p>
+                  ) : null}
+                  <div className="taq-pos-pay-actions">
+                    <TaqButton variant="ghost" disabled={checkout.isPending} onClick={() => setPayOpen(false)}>
+                      Cancel
+                    </TaqButton>
+                    <TaqButton variant="gold" disabled={checkout.isPending} onClick={() => confirmPayment()}>
+                      {checkout.isPending ? "Saving…" : `Confirm ${formatPkr(total)}`}
+                    </TaqButton>
+                  </div>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </TaqPageShell>
   );
 }
