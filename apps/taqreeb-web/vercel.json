@@ -1,7 +1,6 @@
 {
-  "buildCommand": "pnpm run build",
+  "installCommand": "echo skip-install",
+  "buildCommand": "node -e \"require('fs').accessSync('dist/index.html'); console.log('using prebuilt dist')\"",
   "outputDirectory": "dist",
-  "installCommand": "cd ../.. && pnpm install --frozen-lockfile=false",
-  "framework": null,
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }

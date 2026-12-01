@@ -1,22 +1,32 @@
 /**
  * Bake launcher web UI as Taqreeb edition into apps/taqreeb-web/dist for Vercel.
+ * Avoids shell path-splitting on directories that contain spaces (e.g. "My POS SYSTEMS").
  */
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { existsSync, rmSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const webRoot = join(__dirname, "..");
-const launcherRoot = join(webRoot, "..", "launcher");
-const outDir = join(webRoot, "dist");
+const webRoot = resolve(join(__dirname, ".."));
+const launcherRoot = resolve(join(webRoot, "..", "launcher"));
+const outDir = resolve(join(webRoot, "dist"));
 const apiBase =
   process.env.VITE_API_BASE_URL?.trim() ||
   "https://backend-system-production-28a3.up.railway.app";
 
+if (!existsSync(join(launcherRoot, "index.html"))) {
+  console.error("Launcher index.html missing at", launcherRoot);
+  process.exit(1);
+}
+
 if (existsSync(outDir)) {
   rmSync(outDir, { recursive: true, force: true });
 }
+
+const requireFromLauncher = createRequire(join(launcherRoot, "package.json"));
+const viteBin = requireFromLauncher.resolve("vite/bin/vite.js");
 
 const env = {
   ...process.env,
@@ -24,20 +34,27 @@ const env = {
   VITE_API_BASE_URL: apiBase,
 };
 
+console.log("Building from", launcherRoot);
+console.log("Output", outDir);
+
 const result = spawnSync(
-  process.platform === "win32" ? "pnpm.cmd" : "pnpm",
-  ["exec", "vite", "build", "--outDir", outDir, "--emptyOutDir"],
+  process.execPath,
+  [viteBin, "build", "--outDir", outDir, "--emptyOutDir"],
   {
     cwd: launcherRoot,
     env,
     stdio: "inherit",
-    shell: process.platform === "win32",
   },
 );
 
 if (result.status !== 0) {
   console.error("taqreeb-web build failed");
   process.exit(result.status ?? 1);
+}
+
+if (!existsSync(join(outDir, "index.html"))) {
+  console.error("Build finished but dist/index.html missing");
+  process.exit(1);
 }
 
 console.log("taqreeb-web dist ready at", outDir);
