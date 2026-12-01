@@ -21,13 +21,17 @@ const POPS_ROLES: readonly PopsRole[] = [
   "teacher",
   "student",
   "parent",
+  "digitizer",
+  "machine_operator",
+  "qc",
+  "production_manager",
 ];
 
 function isPopsRole(value: string | undefined | null): value is PopsRole {
   return Boolean(value && (POPS_ROLES as readonly string[]).includes(value));
 }
 
-const STAFF_DESCRIPTIONS: Record<Exclude<PopsRole, "admin">, string> = {
+const STAFF_DESCRIPTIONS: Partial<Record<Exclude<PopsRole, "admin">, string>> = {
   manager: "Branch operations, inventory, and floor oversight",
   cashier: "POS checkout, payments, and cash drawer",
   waiter: "Table service and kitchen tickets",
@@ -38,6 +42,10 @@ const STAFF_DESCRIPTIONS: Record<Exclude<PopsRole, "admin">, string> = {
   teacher: "Classes, attendance, assignments, and marks",
   student: "Own timetable, attendance, fees, and results",
   parent: "Linked children attendance, fees, and results",
+  digitizer: "Design digitizing and file prep",
+  machine_operator: "Machine operation and job progress",
+  qc: "QC, materials, and floor operations",
+  production_manager: "Jobs, machines, and production board oversight",
 };
 
 const DEMO_EMAIL: Partial<Record<PopsRole, string>> = {
@@ -69,6 +77,8 @@ const DEMO_ADMIN_EMAIL_BY_SYSTEM: Record<BusinessSystemId, string> = {
   "general-store": "admin.store@pops.demo",
   education: "admin.education@pops.demo",
   mobizone: "admin.mobizone@pops.demo",
+  embroidery: "admin.embroidery@factory.demo",
+  taqreeb: "admin.taqreeb@hall.demo",
 };
 
 function restaurantStaff(): LoginRoleOption[] {
@@ -80,7 +90,7 @@ function restaurantStaff(): LoginRoleOption[] {
     (id) => ({
       id,
       label: id === "kitchen" ? "Pending orders" : (byId[id] ?? id),
-      description: STAFF_DESCRIPTIONS[id],
+      description: STAFF_DESCRIPTIONS[id] ?? `${id} access`,
       demoEmail: DEMO_EMAIL[id],
     }),
   );
@@ -296,6 +306,93 @@ export function loginRolesForSystem(systemId: BusinessSystemId): {
           demoEmail: DEMO_EMAIL.accountant,
         },
       ],
+    };
+  }
+
+  if (systemId === "taqreeb") {
+    return {
+      admin: {
+        id: "admin",
+        label: "Admin",
+        description: "Full Taqreeb hall control",
+        demoEmail: DEMO_ADMIN_EMAIL_BY_SYSTEM.taqreeb,
+      },
+      staff: [
+        {
+          id: "manager",
+          label: "Events manager",
+          description: "Calendar, bookings, and hall operations",
+          demoEmail: DEMO_EMAIL.manager,
+        },
+        {
+          id: "cashier",
+          label: "Front desk",
+          description: "Customer intake and booking payments",
+          demoEmail: DEMO_EMAIL.cashier,
+        },
+        {
+          id: "accountant",
+          label: "Accountant",
+          description: "Finance, invoices, and reports",
+          demoEmail: DEMO_EMAIL.accountant,
+        },
+        {
+          id: "hr",
+          label: "HR",
+          description: "Staff, attendance, and payroll",
+          demoEmail: DEMO_EMAIL.hr,
+        },
+      ],
+    };
+  }
+
+  if (systemId === "embroidery") {
+    const byId = Object.fromEntries(POPS_ROLE_TEMPLATES.map((r) => [r.id, r.label])) as Record<
+      PopsRole,
+      string
+    >;
+    return {
+      admin: {
+        id: "admin",
+        label: "Admin",
+        description: "Full embroidery factory control",
+        demoEmail: DEMO_ADMIN_EMAIL_BY_SYSTEM.embroidery,
+      },
+      staff: (
+        [
+          "production_manager",
+          "manager",
+          "digitizer",
+          "machine_operator",
+          "qc",
+          "cashier",
+          "accountant",
+          "hr",
+        ] as const
+      ).map((id) => ({
+        id,
+        label: byId[id] ?? id,
+        description:
+          id === "cashier"
+            ? "Design intake and job booking"
+            : id === "manager"
+              ? "Jobs, machines, and production board oversight"
+              : id === "accountant"
+                ? "Piece-rate and factory accounting"
+                : (STAFF_DESCRIPTIONS[id] ?? `${byId[id] ?? id} access`),
+        demoEmail:
+          id === "production_manager"
+            ? "production@factory.demo"
+            : id === "digitizer"
+              ? "digitizer@factory.demo"
+              : id === "machine_operator"
+                ? "operator@factory.demo"
+                : id === "qc"
+                  ? "qc@factory.demo"
+                  : id === "cashier"
+                    ? "jobs@factory.demo"
+                    : DEMO_EMAIL[id],
+      })),
     };
   }
 

@@ -50,6 +50,18 @@ const DESKTOP_FEEDS = {
     downloadTag: (v: string) =>
       `https://github.com/${DESKTOP_REPO}/releases/download/desktop-v${v}/Zivra-MobiZone-ERP_${v}_x64-setup.exe`,
   },
+  embroidery: {
+    manifest: "latest-embroidery.json",
+    label: "Desktop · Embroidery Factory",
+    downloadTag: (v: string) =>
+      `https://github.com/${DESKTOP_REPO}/releases/download/desktop-v${v}/Embroidery-Factory-Management-System_${v}_x64-setup.exe`,
+  },
+  taqreeb: {
+    manifest: "latest-taqreeb.json",
+    label: "Desktop · Taqreeb Hall",
+    downloadTag: (v: string) =>
+      `https://github.com/${DESKTOP_REPO}/releases/download/desktop-v${v}/Taqreeb-Hall-Management_${v}_x64-setup.exe`,
+  },
 } as const;
 
 const DISTRIBUTION_FEED = {

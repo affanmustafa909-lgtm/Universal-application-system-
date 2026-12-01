@@ -9,6 +9,8 @@ import { distributionNavItems } from "../distribution/spec/nav";
 import { storeNavItems } from "../store/spec/nav";
 import { educationNavItems, filterEducationNavByModules } from "../education/spec/nav";
 import { mobizoneNavItems } from "../mobizone/spec/nav";
+import { embroideryNavItems } from "../embroidery/spec/nav";
+import { taqreebNavItems } from "../taqreeb/spec/nav";
 import { frontendIdToSystemType, systemTypeToFrontendId, type SystemType } from "@platform/contracts";
 
 export type BusinessSystemId =
@@ -18,7 +20,9 @@ export type BusinessSystemId =
   | "distribution"
   | "general-store"
   | "education"
-  | "mobizone";
+  | "mobizone"
+  | "embroidery"
+  | "taqreeb";
 
 export type BusinessSystem = {
   id: BusinessSystemId;
@@ -187,6 +191,75 @@ export const businessSystems: Record<BusinessSystemId, BusinessSystem> = {
       "content",
     ]),
   },
+  embroidery: {
+    id: "embroidery",
+    name: "Embroidery Factory Management System",
+    shortName: "Embroidery",
+    tagline: "Designs, machines, jobs, and factory ERP",
+    description:
+      "Factory-native embroidery ERP — parties, CN, daily production sheet, job bills, piece-rate payroll, and MIS.",
+    accentClass: "text-teal-400",
+    iconLetter: "E",
+    gradientClass: "from-teal-500 to-slate-700",
+    routePrefix: "/pops",
+    // Hide every restaurant / ice-cream / POS path — factory shell only.
+    hiddenNavPaths: new Set([
+      "menu",
+      "tables",
+      "kitchen",
+      "waiter",
+      "delivery",
+      "pos",
+      "orders",
+      "bills",
+      "dashboard",
+      "daily-sheet",
+      "inventory/recipes",
+      "inventory/ingredients",
+      "manufacturing",
+      "content",
+      "multi-branch",
+      "sync",
+      "closing",
+      "tax",
+    ]),
+  },
+  taqreeb: {
+    id: "taqreeb",
+    name: "Taqreeb Hall Management",
+    shortName: "Taqreeb",
+    tagline: "Marriage halls, bookings, and banquets",
+    description:
+      "Banquet ERP — hall calendar, customer bookings, payments, expenses, HR, reports, and AI assistant.",
+    accentClass: "text-rose-400",
+    iconLetter: "Tq",
+    gradientClass: "from-rose-500 to-violet-700",
+    routePrefix: "/pops",
+    hiddenNavPaths: new Set([
+      "menu",
+      "tables",
+      "kitchen",
+      "waiter",
+      "delivery",
+      "pos",
+      "orders",
+      "bills",
+      "dashboard",
+      "daily-sheet",
+      "inventory/recipes",
+      "inventory/ingredients",
+      "manufacturing",
+      "content",
+      "multi-branch",
+      "sync",
+      "closing",
+      "tax",
+      "accounting",
+      "hr",
+      "store",
+      "inventory",
+    ]),
+  },
 };
 
 export const businessSystemList: BusinessSystem[] = [
@@ -197,6 +270,8 @@ export const businessSystemList: BusinessSystem[] = [
   businessSystems["general-store"],
   businessSystems.education,
   businessSystems.mobizone,
+  businessSystems.embroidery,
+  businessSystems.taqreeb,
 ];
 
 /** Backend-provisioned ERP types Super Admin can create. */
@@ -210,7 +285,9 @@ export function isBusinessSystemId(value: string): value is BusinessSystemId {
     value === "distribution" ||
     value === "general-store" ||
     value === "education" ||
-    value === "mobizone"
+    value === "mobizone" ||
+    value === "embroidery" ||
+    value === "taqreeb"
   );
 }
 
@@ -273,6 +350,12 @@ export function getErpEntryPath(systemId: BusinessSystemId, hasBranch: boolean):
   if (systemId === "mobizone") {
     return "/pops/mobizone/dashboard";
   }
+  if (systemId === "embroidery") {
+    return "/pops/embroidery/dashboard";
+  }
+  if (systemId === "taqreeb") {
+    return "/pops/taqreeb/dashboard";
+  }
   // Restaurant dashboard is admin-only; callers with a role should use erpEntryPathForRole.
   return "/pops/pos";
 }
@@ -314,6 +397,12 @@ export function resolveBusinessSystemFromPath(pathname: string): BusinessSystemI
   if (pathname.startsWith("/pops/mobizone/") || pathname === "/pops/mobizone") {
     return "mobizone";
   }
+  if (pathname.startsWith("/pops/embroidery/") || pathname === "/pops/embroidery") {
+    return "embroidery";
+  }
+  if (pathname.startsWith("/pops/taqreeb/") || pathname === "/pops/taqreeb") {
+    return "taqreeb";
+  }
   return null;
 }
 
@@ -327,8 +416,55 @@ export function isRestaurantExclusivePath(pathname: string): boolean {
   if (sub.startsWith("store/") || sub === "store") return false;
   if (sub.startsWith("education/") || sub === "education") return false;
   if (sub.startsWith("mobizone/") || sub === "mobizone") return false;
+  if (sub.startsWith("embroidery/") || sub === "embroidery") return false;
+  if (sub.startsWith("taqreeb/") || sub === "taqreeb") return false;
   if (isSharedErpSubpath(sub)) return false;
   return true;
+}
+
+/**
+ * Shared restaurant/store modules that embroidery factory must not use
+ * (accounts/HR/store inventory). Auth + settings remain allowed.
+ */
+/** Shared restaurant/store modules that taqreeb must not use (dedicated finance/HR pages). */
+export function isTaqreebForbiddenSharedPath(pathname: string): boolean {
+  const sub = String(pathname ?? "")
+    .replace(/^\/pops\/?/, "")
+    .replace(/\/$/, "");
+  if (!sub) return false;
+  if (sub === "auth" || sub.startsWith("auth/")) return false;
+  if (sub === "settings" || sub.startsWith("settings/")) return false;
+  if (sub === "branches" || sub.startsWith("branches/")) return false;
+  const blocked = ["accounting", "hr", "store", "inventory", "pos", "menu", "tables", "kitchen", "waiter"];
+  return blocked.some((p) => sub === p || sub.startsWith(`${p}/`));
+}
+
+export function isEmbroideryForbiddenSharedPath(pathname: string): boolean {
+  const sub = String(pathname ?? "")
+    .replace(/^\/pops\/?/, "")
+    .replace(/\/$/, "");
+  if (!sub) return false;
+  if (sub === "auth" || sub.startsWith("auth/")) return false;
+  if (sub === "settings" || sub.startsWith("settings/")) return false;
+  if (sub === "branches" || sub.startsWith("branches/")) return false;
+  const blocked = [
+    "accounting",
+    "hr",
+    "store",
+    "inventory",
+    "pos",
+    "menu",
+    "tables",
+    "kitchen",
+    "waiter",
+    "daily-sheet",
+    "manufacturing",
+    "printer",
+    "closing",
+    "tax",
+    "cash-drawer",
+  ];
+  return blocked.some((p) => sub === p || sub.startsWith(`${p}/`));
 }
 
 function filterNavItem(item: PopsNavItem, hidden: Set<string>): PopsNavItem | null {
@@ -364,6 +500,12 @@ export function getNavItemsForSystem(
   }
   if (id === "mobizone") {
     return mobizoneNavItems;
+  }
+  if (id === "embroidery") {
+    return embroideryNavItems;
+  }
+  if (id === "taqreeb") {
+    return taqreebNavItems;
   }
   const hidden = businessSystems[id].hiddenNavPaths;
   const out: PopsNavItem[] = [];

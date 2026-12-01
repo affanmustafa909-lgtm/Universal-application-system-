@@ -1,13 +1,15 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import {
-  businessSystemIdFromSystemType,
   getErpEntryPath,
+  isEmbroideryForbiddenSharedPath,
+  isTaqreebForbiddenSharedPath,
   isRestaurantExclusivePath,
   isRestaurantFamilySystem,
   resolveBusinessSystemFromPath,
 } from "../lib/businessSystems";
+import { resolveAssignedBusinessSystemId } from "../lib/assignedSystem";
 import { useSystemStore } from "../stores/systemStore";
-import { getEffectiveSystemLock, recordDeviceInstall } from "../lib/deviceInstall";
+import { getEffectiveSystemLock, getInstalledSystemId, recordDeviceInstall } from "../lib/deviceInstall";
 import { useActiveSystemId } from "../hooks/useActiveSystemId";
 import { erpEntryPathForRole } from "../pops/lib/roleAccess";
 import { usePopsStore } from "../stores/popsStore";
@@ -26,7 +28,10 @@ export function SystemRouteGuard(): JSX.Element {
   const displayRole = usePopsStore((s) => s.displayRole);
   const claims = useSessionStore((s) => s.claims);
   const setSystem = useSystemStore((s) => s.setSystem);
-  const assignedSystemId = businessSystemIdFromSystemType(claims?.systemType);
+  const persistedSystemId = useSystemStore((s) => s.systemId);
+  const assignedSystemId = resolveAssignedBusinessSystemId(claims, {
+    preferred: persistedSystemId ?? getInstalledSystemId(),
+  });
   const effectiveLock = lockedSystemId ?? assignedSystemId;
   const hasBranch = Boolean(branch);
 
@@ -37,8 +42,19 @@ export function SystemRouteGuard(): JSX.Element {
       recordDeviceInstall(claims?.systemType ?? assignedSystemId, "ice-cream-bar");
       return;
     }
+    // Never downgrade an embroidery session back to restaurant when the live
+    // API still maps embroidery orgs to systemType=restaurant.
+    if (assignedSystemId === "embroidery") {
+      setSystem("embroidery");
+      recordDeviceInstall("embroidery", "embroidery");
+      return;
+    }
+    if (assignedSystemId === "taqreeb") {
+      setSystem("taqreeb");
+      recordDeviceInstall("taqreeb", "taqreeb");
+      return;
+    }
     setSystem(assignedSystemId);
-    // Covers sessions restored from storage that predate the device install.
     recordDeviceInstall(claims?.systemType ?? assignedSystemId, assignedSystemId);
   }, [assignedSystemId, claims?.systemType, setSystem]);
 
@@ -52,9 +68,11 @@ export function SystemRouteGuard(): JSX.Element {
     const crossSystem = routeSystem && routeSystem !== effectiveLock;
     const restaurantLeak =
       !isRestaurantFamilySystem(effectiveLock) && isRestaurantExclusivePath(pathname);
-    if (crossSystem || restaurantLeak) {
+    const factoryLeak =
+      effectiveLock === "embroidery" && isEmbroideryForbiddenSharedPath(pathname);
+    const taqreebLeak = effectiveLock === "taqreeb" && isTaqreebForbiddenSharedPath(pathname);
+    if (crossSystem || restaurantLeak || factoryLeak || taqreebLeak) {
       const dest = homePath(effectiveLock);
-      // Guard against self-redirect loops when entry path was misconfigured.
       if (dest === pathname) {
         return <Navigate to={getErpEntryPath(effectiveLock, hasBranch)} replace />;
       }
@@ -64,6 +82,14 @@ export function SystemRouteGuard(): JSX.Element {
   }
 
   if (!isRestaurantFamilySystem(systemId) && isRestaurantExclusivePath(pathname)) {
+    return <Navigate to={homePath(systemId)} replace />;
+  }
+
+  if (systemId === "embroidery" && isEmbroideryForbiddenSharedPath(pathname)) {
+    return <Navigate to={homePath(systemId)} replace />;
+  }
+
+  if (systemId === "taqreeb" && isTaqreebForbiddenSharedPath(pathname)) {
     return <Navigate to={homePath(systemId)} replace />;
   }
 

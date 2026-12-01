@@ -1,0 +1,34 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Taqreeb Hall Management",
+  "identifier": "com.platform.taqreeb",
+  "version": "1.0.0",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Taqreeb Hall Management"
+      }
+    ]
+  },
+  "bundle": {
+    "shortDescription": "Taqreeb — marriage hall & banquet ERP by BARIQ ERP Solutions",
+    "longDescription": "Taqreeb Hall Management — bookings, calendar, customers, finance, HR, reports, and AI assistant for banquet halls. Auto-updates via latest-taqreeb.json.",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/basir2353/zivra-desktop-updates/releases/latest/download/latest-taqreeb.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

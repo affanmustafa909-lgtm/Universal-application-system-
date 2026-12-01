@@ -32,6 +32,8 @@ const VALID = new Set([
   "distribution",
   "education",
   "mobizone",
+  "embroidery",
+  "taqreeb",
 ]);
 if (!VALID.has(edition)) {
   console.error(`Usage: node scripts/write-update-manifest.mjs <${[...VALID].join("|")}> [version]`);
@@ -83,6 +85,8 @@ const productHints = {
   distribution: /zivra distribution|medical distribution|distribution system/i,
   education: /educationflow|education\s*flow|educationflow management|education erp|school.*academy.*college/i,
   mobizone: /zivra\s*mobizone|mobizone|mobile buy|imei/i,
+  embroidery: /embroidery|embiodary|factory management/i,
+  taqreeb: /taqreeb|hall management|banquet/i,
 };
 const hint = productHints[edition];
 function versionTuple(name) {
@@ -163,6 +167,8 @@ const notesByEdition = {
   distribution: `Zivra Distribution System update ${version} (BARIQ ERP Solutions)`,
   education: `EducationFlow Management System update ${version} (BARIQ ERP Solutions)`,
   mobizone: `Zivra MobiZone ERP update ${version}`,
+  embroidery: `Embroidery Factory Management System update ${version}`,
+  taqreeb: `Taqreeb Hall Management update ${version}`,
 };
 
 const platforms = {

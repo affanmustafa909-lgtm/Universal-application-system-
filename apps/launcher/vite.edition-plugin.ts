@@ -11,7 +11,9 @@ type SystemKey =
   | "distribution"
   | "general-store"
   | "education"
-  | "mobizone";
+  | "mobizone"
+  | "embroidery"
+  | "taqreeb";
 
 const ROUTE_MODULES: Record<SystemKey, string> = {
   restaurant: path.join(routesDir, "restaurantRoutes.tsx"),
@@ -20,6 +22,8 @@ const ROUTE_MODULES: Record<SystemKey, string> = {
   "general-store": path.join(routesDir, "generalStoreRoutes.tsx"),
   education: path.join(routesDir, "educationRoutes.tsx"),
   mobizone: path.join(routesDir, "mobizoneRoutes.tsx"),
+  embroidery: path.join(routesDir, "embroideryRoutes.tsx"),
+  taqreeb: path.join(routesDir, "taqreebRoutes.tsx"),
 };
 
 const STUBS: Record<SystemKey, string> = {
@@ -29,6 +33,8 @@ const STUBS: Record<SystemKey, string> = {
   "general-store": "export function generalStoreRoutes(){return null}",
   education: "export function educationRoutes(){return null}",
   mobizone: "export function mobizoneRoutes(){return null}",
+  embroidery: "export function embroideryRoutes(){return null}",
+  taqreeb: "export function taqreebRoutes(){return null}",
 };
 
 function normalize(id: string): string {

@@ -18,6 +18,8 @@ const VALID_EDITIONS = new Set([
   "general-store",
   "education",
   "mobizone",
+  "embroidery",
+  "taqreeb",
 ]);
 
 function resolveEdition(env: Record<string, string>): string {

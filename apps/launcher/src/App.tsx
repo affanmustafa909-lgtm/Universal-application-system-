@@ -14,13 +14,15 @@ import { BranchGate } from "./pops/components/BranchGate";
 import { PopsRootRedirect } from "./pops/components/PopsRootRedirect";
 import { PopsShell } from "./pops/layouts/PopsShell";
 import { BranchSelectPage } from "./pops/pages/BranchSelectPage";
-import { HAS_DISTRIBUTION, HAS_EDUCATION, HAS_GENERAL_STORE, HAS_MOBIZONE, HAS_PHARMACY, HAS_RESTAURANT, isSingleSystemEdition } from "./lib/edition";
+import { HAS_DISTRIBUTION, HAS_EDUCATION, HAS_EMBROIDERY, HAS_GENERAL_STORE, HAS_MOBIZONE, HAS_PHARMACY, HAS_RESTAURANT, HAS_TAQREEB, isSingleSystemEdition } from "./lib/edition";
 import { restaurantRoutes } from "./routes/restaurantRoutes";
 import { pharmacyRoutes } from "./routes/pharmacyRoutes";
 import { distributionRoutes } from "./routes/distributionRoutes";
 import { generalStoreRoutes } from "./routes/generalStoreRoutes";
 import { educationRoutes } from "./routes/educationRoutes";
 import { mobizoneRoutes } from "./routes/mobizoneRoutes";
+import { embroideryRoutes } from "./routes/embroideryRoutes";
+import { taqreebRoutes } from "./routes/taqreebRoutes";
 import { sharedRoutes } from "./routes/sharedRoutes";
 import { HistoryNavBar } from "./components/HistoryNavBar";
 import { ConnectivityBanner } from "./components/ConnectivityBanner";
@@ -177,6 +179,8 @@ export function App(): JSX.Element {
                 {HAS_GENERAL_STORE ? generalStoreRoutes() : null}
                 {HAS_EDUCATION ? educationRoutes() : null}
                 {HAS_MOBIZONE ? mobizoneRoutes() : null}
+                {HAS_EMBROIDERY ? embroideryRoutes() : null}
+                {HAS_TAQREEB ? taqreebRoutes() : null}
               </Route>
             </Route>
           </Route>

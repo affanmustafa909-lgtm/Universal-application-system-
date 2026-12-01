@@ -24,8 +24,21 @@ const NON_RESTAURANT_ROLES: readonly PopsRole[] = [
 ];
 
 /** Roles offered when creating users — kitchen/waiter/rider only for restaurant family. */
+const EMBROIDERY_ROLES: readonly PopsRole[] = [
+  "admin",
+  "production_manager",
+  "manager",
+  "digitizer",
+  "machine_operator",
+  "qc",
+  "cashier",
+  "accountant",
+  "hr",
+];
+
 export function popsRolesForSystem(systemId: BusinessSystemId): readonly PopsRole[] {
   if (systemId === "restaurant" || systemId === "ice-cream-bar") return POPS_ROLES;
+  if (systemId === "embroidery") return EMBROIDERY_ROLES;
   return NON_RESTAURANT_ROLES;
 }
 
@@ -179,6 +192,43 @@ export function erpEntryPathForRole(
   }
   if (systemId === "education") {
     return "/pops/education/dashboard";
+  }
+  if (systemId === "taqreeb") {
+    switch (role) {
+      case "accountant":
+        return "/pops/taqreeb/finance";
+      case "hr":
+        return "/pops/taqreeb/hr";
+      case "cashier":
+        return "/pops/taqreeb/bookings";
+      case "manager":
+        return "/pops/taqreeb/calendar";
+      case "admin":
+      default:
+        return "/pops/taqreeb/dashboard";
+    }
+  }
+  if (systemId === "embroidery") {
+    switch (role) {
+      case "accountant":
+        return "/pops/accounting";
+      case "hr":
+        return "/pops/hr";
+      case "manager":
+      case "production_manager":
+        return "/pops/embroidery/production";
+      case "digitizer":
+        return "/pops/embroidery/designs";
+      case "machine_operator":
+        return "/pops/embroidery/machines";
+      case "qc":
+        return "/pops/embroidery/qc";
+      case "cashier":
+        return "/pops/embroidery/jobs";
+      case "admin":
+      default:
+        return "/pops/embroidery/dashboard";
+    }
   }
 
   switch (role) {

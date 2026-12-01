@@ -1,0 +1,34 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Embroidery Factory Management System",
+  "identifier": "com.embiodary.factory",
+  "version": "1.0.2",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Embroidery Factory Management System"
+      }
+    ]
+  },
+  "bundle": {
+    "shortDescription": "Embiodary — embroidery factory ERP by BARIQ ERP Solutions",
+    "longDescription": "Embroidery Factory Management System (Embiodary) by BARIQ ERP Solutions — designs, machines, production jobs, materials, QC, delivery, piece-rate payroll, and shared accounting/HR. Auto-updates via latest-embroidery.json.",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/basir2353/zivra-desktop-updates/releases/latest/download/latest-embroidery.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

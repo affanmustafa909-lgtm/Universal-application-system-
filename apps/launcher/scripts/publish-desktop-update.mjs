@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
  *   node scripts/publish-desktop-update.mjs <edition> [version]
  *   node scripts/publish-desktop-update.mjs all [version]
  *
- * Editions: suite | restaurant | general-store | pharmacy | education | mobizone | all
+ * Editions: suite | restaurant | general-store | pharmacy | education | mobizone | embroidery | all
  */
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -28,6 +28,8 @@ const DESKTOP_EDITIONS = [
   "pharmacy",
   "education",
   "mobizone",
+  "embroidery",
+  "taqreeb",
 ];
 const owner = "basir2353";
 const repo = "zivra-desktop-updates";
@@ -198,7 +200,8 @@ function resolveEditionPackage(edition) {
           url.includes(name) ||
           nameLower.includes(editionKey) ||
           (edition === "education" && nameLower.includes("educationflow")) ||
-          (edition === "mobizone" && nameLower.includes("mobizone"))
+          (edition === "mobizone" && nameLower.includes("mobizone")) ||
+          (edition === "embroidery" && (nameLower.includes("embroidery") || nameLower.includes("embiodary")))
         );
       }
       return false;

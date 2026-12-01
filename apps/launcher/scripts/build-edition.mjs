@@ -67,6 +67,8 @@ const VALID = new Set([
   "distribution",
   "education",
   "mobizone",
+  "embroidery",
+  "taqreeb",
   "suite",
 ]);
 
