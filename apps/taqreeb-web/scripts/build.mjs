@@ -25,8 +25,23 @@ if (existsSync(outDir)) {
   rmSync(outDir, { recursive: true, force: true });
 }
 
-const requireFromLauncher = createRequire(join(launcherRoot, "package.json"));
-const viteBin = requireFromLauncher.resolve("vite/bin/vite.js");
+/** Vite 6+ does not export `./bin/vite.js`; resolve via package main. */
+function resolveViteBin(fromPackageJson) {
+  const req = createRequire(fromPackageJson);
+  try {
+    return req.resolve("vite/bin/vite.js");
+  } catch {
+    const viteMain = req.resolve("vite");
+    const viteRoot = resolve(dirname(viteMain), "..", "..");
+    const bin = join(viteRoot, "bin", "vite.js");
+    if (!existsSync(bin)) {
+      throw new Error(`vite bin not found at ${bin}`);
+    }
+    return bin;
+  }
+}
+
+const viteBin = resolveViteBin(join(launcherRoot, "package.json"));
 
 const env = {
   ...process.env,
@@ -36,6 +51,7 @@ const env = {
 
 console.log("Building from", launcherRoot);
 console.log("Output", outDir);
+console.log("Vite bin", viteBin);
 
 const result = spawnSync(
   process.execPath,
