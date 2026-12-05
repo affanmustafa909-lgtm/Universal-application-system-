@@ -159,7 +159,7 @@ export default function MobizoneScanScreen(): React.JSX.Element {
               </Text>
             </View>
             <Text style={{ color: mz.muted, fontSize: 12, lineHeight: 16 }}>
-              Camera pe IMEI sticker template dikhega — barcode frame mein rakhein, phir Sell / Buy.
+              Camera shows an IMEI sticker template — keep the barcode in the frame, then Sell / Buy.
             </Text>
             <View
               style={{
@@ -258,8 +258,8 @@ export default function MobizoneScanScreen(): React.JSX.Element {
               <Text style={{ color: mz.ink, fontWeight: "800", fontSize: 14 }}>CNIC camera</Text>
             </View>
             <Text style={{ color: mz.muted, fontSize: 12, lineHeight: 16 }}>
-              Camera pe CNIC card template (front photo+lines / back chip+MRZ) dikhega — card frame mein
-              fit karein.
+              Camera shows a CNIC card template (front photo+lines / back chip+MRZ) — fit the card inside
+              the frame.
             </Text>
             <MzAttachStrip value={attach} onChange={setAttach} photoLabel="Optional selfie" />
             {attach.cnicFrontDataUrl || attach.cnicBackDataUrl ? (
@@ -288,7 +288,7 @@ export default function MobizoneScanScreen(): React.JSX.Element {
               <Text style={{ color: mz.ink, fontWeight: "800", fontSize: 14 }}>Face photo</Text>
             </View>
             <Text style={{ color: mz.muted, fontSize: 12, lineHeight: 16 }}>
-              Front camera + face oval template — chehra oval ke andar rakhein (buyer / seller).
+              Front camera + face oval template — keep the face inside the oval (buyer / seller).
             </Text>
             <MzAttachStrip value={attach} onChange={setAttach} photoLabel="Face photo" />
           </MzCard>

@@ -6,27 +6,27 @@ const COPY: Record<
 > = {
   imei: {
     title: "IMEI / barcode",
-    hint: "Phone box or battery sticker — barcode / QR frame ke andar rakhein",
+    hint: "Phone box or battery sticker — keep barcode / QR inside the frame",
     badge: "15-digit IMEI",
   },
   photo: {
     title: "Face photo",
-    hint: "Chehra oval ke andar — saamne se seedha dekhain",
+    hint: "Keep face inside the oval — look straight at the camera",
     badge: "Front camera",
   },
   "cnic-front": {
     title: "CNIC front",
-    hint: "CNIC ka front card rectangle mein fit karein — glare avoid",
+    hint: "Fit the CNIC front inside the rectangle — avoid glare",
     badge: "ID front",
   },
   "cnic-back": {
     title: "CNIC back",
-    hint: "CNIC ka back (chip / barcode side) frame mein fit karein",
+    hint: "Fit the CNIC back (chip / barcode side) inside the frame",
     badge: "ID back",
   },
   condition: {
     title: "Phone condition",
-    hint: "Phone outline mein — scratches / screen clearly dikhein",
+    hint: "Align phone with the outline — scratches / screen clearly visible",
     badge: "Proof photo",
   },
 };

@@ -108,7 +108,7 @@ export function PayrollPage(): JSX.Element {
             { key: "totalGross", header: "Gross", render: (r) => formatPkr(Number(r.totalGross)) },
             {
               key: "totalNet",
-              header: "Baqaya",
+              header: "Balance",
               render: (r) => {
                 const net = Number(r.totalNet);
                 return (
@@ -173,7 +173,7 @@ export function PayrollPage(): JSX.Element {
           <div className="w-full max-w-sm rounded-xl border border-slate-700 bg-slate-950 p-4 shadow-xl">
             <div className="text-sm font-medium text-white">Pay {payTarget.ref}</div>
             <p className="mt-1 text-xs text-slate-400">
-              Date &amp; time ledger journal entry pe jayegi (Dr Salaries Payable / Cr Bank).
+              Date &amp; time will be used on the ledger journal entry (Dr Salaries Payable / Cr Bank).
             </p>
             <label className="mt-3 block text-xs text-slate-500">
               Paid at

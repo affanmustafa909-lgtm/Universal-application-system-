@@ -254,7 +254,7 @@ export function DistributionMedicineDetailPage(): JSX.Element {
                 <Row k="Cost" v={formatPkr(d.costPricePkr ?? 0)} />
                 <Row k="Wholesale" v={formatPkr(d.wholesalePricePkr ?? 0)} />
                 <Row k="Dealer" v={formatPkr(d.dealerPricePkr ?? 0)} />
-                <Row k="Retail (1 pata)" v={formatPkr(d.sellingPricePkr ?? 0)} />
+                <Row k="Retail (1 strip)" v={formatPkr(d.sellingPricePkr ?? 0)} />
                 <Row k="Tax %" v={d.taxPct ?? 0} />
                 <Row k="Pack layout" v={formatPackLabel(d.tabletsPerStrip, d.stripsPerBox)} />
                 {(() => {
@@ -262,9 +262,9 @@ export function DistributionMedicineDetailPage(): JSX.Element {
                   const ws = medicinePackPrices(d.wholesalePricePkr, d.tabletsPerStrip, d.stripsPerBox);
                   return (
                     <>
-                      <Row k="Retail 1 goli" v={formatPkr(retail.goliPkr)} />
+                      <Row k="Retail 1 tablet" v={formatPkr(retail.goliPkr)} />
                       <Row k="Retail 1 pack" v={formatPkr(retail.packPkr)} />
-                      <Row k="Wholesale 1 goli" v={formatPkr(ws.goliPkr)} />
+                      <Row k="Wholesale 1 tablet" v={formatPkr(ws.goliPkr)} />
                       <Row k="Wholesale 1 pack" v={formatPkr(ws.packPkr)} />
                     </>
                   );

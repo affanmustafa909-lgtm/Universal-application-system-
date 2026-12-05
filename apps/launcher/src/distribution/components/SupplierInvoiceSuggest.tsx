@@ -118,7 +118,7 @@ export function SupplierInvoiceSuggest({
         </ul>
       ) : null}
       {open && !history.isLoading && suggestions.length === 0 && value.trim() ? (
-        <p className="mt-1 text-[10px] text-slate-500">Naya number — pehle use nahi hua (manual OK).</p>
+        <p className="mt-1 text-[10px] text-slate-500">New number — not used before (manual OK).</p>
       ) : null}
     </div>
   );

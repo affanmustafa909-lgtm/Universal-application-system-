@@ -33,28 +33,28 @@ const META: Record<
 > = {
   photo: {
     title: "Face photo",
-    hint: "Chehra oval ke andar — saamne se seedha",
+    hint: "Keep the face inside the oval — look straight ahead",
     badge: "Front camera",
     facing: "front",
     icon: "person-circle-outline",
   },
   "cnic-front": {
     title: "CNIC front",
-    hint: "CNIC front card rectangle mein fit karein",
+    hint: "Fit the CNIC front inside the rectangle",
     badge: "ID front",
     facing: "back",
     icon: "card-outline",
   },
   "cnic-back": {
     title: "CNIC back",
-    hint: "CNIC back (chip / MRZ) frame mein fit karein",
+    hint: "Fit the CNIC back (chip / MRZ) inside the frame",
     badge: "ID back",
     facing: "back",
     icon: "card-outline",
   },
   condition: {
     title: "Phone condition · photo",
-    hint: "Phone outline mein — scratches / screen clear (video alag option se)",
+    hint: "Keep the phone inside the outline — scratches / screen clear (video via separate option)",
     badge: "Proof photo",
     facing: "back",
     icon: "phone-portrait-outline",

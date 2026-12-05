@@ -216,7 +216,7 @@ function MasterSelect({
       </DistSelect>
       {options.length === 0 && (builtins?.length ?? 0) > 0 ? (
         <span className="mt-1 block text-[11px] text-amber-700 dark:text-amber-300">
-          List khali thi — common options dikha rahe hain. Select karo to save ho jayegi.
+          List was empty — showing common options. Select to save.
         </span>
       ) : null}
       {options.length === 0 && !(builtins?.length ?? 0) ? (
@@ -626,7 +626,7 @@ function MedicineFormFields({
   const saveCompanyTarget = async () => {
     if (!onCreateCompany) return;
     if (!companyDraft.code.trim() || !companyDraft.name.trim()) {
-      setCompanyErr("Code aur Company Name zaroori hain");
+      setCompanyErr("Code and Company Name are required");
       return;
     }
     setCompanyBusy(true);
@@ -647,15 +647,15 @@ function MedicineFormFields({
     <div className="space-y-4">
       {mastersEmpty ? (
         <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
-          Product masters khali thin — dropdowns me <strong>Tablet / Capsule / Strip</strong> waghera common options
-          dikh rahe hain. Select karo (auto-save), ya{" "}
+          Product masters were empty — showing common options like{" "}
+          <strong>Tablet / Capsule / Strip</strong>. Select (auto-save), or{" "}
           <button
             type="button"
             className="font-semibold underline disabled:opacity-50"
             disabled={seedingDefaults || !onSeedDefaults}
             onClick={() => onSeedDefaults?.()}
           >
-            {seedingDefaults ? "Adding…" : "sab defaults load karo"}
+            {seedingDefaults ? "Adding…" : "load all defaults"}
           </button>
           .
         </p>
@@ -1028,11 +1028,11 @@ function MedicineFormFields({
       <section className="space-y-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Pack size</h3>
         <p className="text-[11px] text-slate-500">
-          Unit in a Pack = goli / pata · Unit in a Case = pata / box — prices neeche auto calculate hoti hain.
+          Unit in a Pack = tablet / strip · Unit in a Case = strip / box — prices below calculate automatically.
         </p>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <label className="text-xs text-slate-500">
-            Unit in a Pack (goli / pata)
+            Unit in a Pack (tablet / strip)
             <DistInput
               className="mt-1"
               type="number"
@@ -1042,7 +1042,7 @@ function MedicineFormFields({
             />
           </label>
           <label className="text-xs text-slate-500">
-            Unit in a Case (pata / pack)
+            Unit in a Case (strip / pack)
             <DistInput
               className="mt-1"
               type="number"
@@ -1062,7 +1062,7 @@ function MedicineFormFields({
         <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Rates &amp; prices</h3>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <label className="text-xs text-slate-500">
-            Trade Price (1 pata)
+            Trade Price (1 strip)
             <DistInput
               className="mt-1"
               type="number"
@@ -1142,7 +1142,7 @@ function MedicineFormFields({
           </div>
           <div className="grid gap-2 sm:grid-cols-3">
             <label className="text-xs text-slate-500">
-              1 pata (strip) Rs
+              1 strip Rs
               <DistInput
                 className="mt-1"
                 type="number"
@@ -1151,7 +1151,7 @@ function MedicineFormFields({
               />
             </label>
             <label className="text-xs text-slate-500">
-              1 goli Rs
+              1 tablet Rs
               <DistInput
                 className="mt-1"
                 type="number"
@@ -1176,7 +1176,7 @@ function MedicineFormFields({
           </div>
           <div className="grid gap-2 sm:grid-cols-3">
             <label className="text-xs text-slate-500">
-              1 pata (strip) Rs
+              1 strip Rs
               <DistInput
                 className="mt-1"
                 type="number"
@@ -1185,7 +1185,7 @@ function MedicineFormFields({
               />
             </label>
             <label className="text-xs text-slate-500">
-              1 goli Rs
+              1 tablet Rs
               <DistInput
                 className="mt-1"
                 type="number"
@@ -2005,7 +2005,7 @@ export function DistributionMedicinesPage(): JSX.Element {
           },
           {
             key: "pata",
-            header: "Pata Rs",
+            header: "Strip Rs",
             render: (r) => {
               const p = medicinePackPrices(r.wholesalePricePkr ?? r.sellingPricePkr, r.tabletsPerStrip, r.stripsPerBox);
               return formatPkr(p.pataPkr);
@@ -2013,7 +2013,7 @@ export function DistributionMedicinesPage(): JSX.Element {
           },
           {
             key: "goli",
-            header: "Goli Rs",
+            header: "Tablet Rs",
             render: (r) => {
               const p = medicinePackPrices(r.wholesalePricePkr ?? r.sellingPricePkr, r.tabletsPerStrip, r.stripsPerBox);
               return formatPkr(p.goliPkr);
@@ -2114,8 +2114,8 @@ export function DistributionMedicinesPage(): JSX.Element {
               );
               return (
                 <>
-                  <DistDrawerField label="1 pata" value={formatPkr(p.pataPkr)} />
-                  <DistDrawerField label="1 goli" value={formatPkr(p.goliPkr)} />
+                  <DistDrawerField label="1 strip" value={formatPkr(p.pataPkr)} />
+                  <DistDrawerField label="1 tablet" value={formatPkr(p.goliPkr)} />
                   <DistDrawerField label="1 pack" value={formatPkr(p.packPkr)} />
                 </>
               );

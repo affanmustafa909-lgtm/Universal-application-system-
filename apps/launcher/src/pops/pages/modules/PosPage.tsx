@@ -370,7 +370,7 @@ export function PosPage(): JSX.Element {
       const order = detail.orderId ? ` ${detail.orderId}` : "";
       setPrintNotice({
         message: detail.ok
-          ? `Print ho gaya${order}`
+          ? `Printed${order}`
           : `Print failed${order}${detail.error ? ` — ${detail.error}` : ""}`,
         tone: detail.ok ? "success" : "error",
       });
@@ -2450,7 +2450,7 @@ export function PosPage(): JSX.Element {
     ) {
       setPrintNotice({
         tone: "success",
-        message: "Customer details & discount applied — Order/Pay pe save ho jayega.",
+        message: "Customer details & discount applied — will be saved on Order/Pay.",
       });
     }
   }
@@ -2543,7 +2543,7 @@ export function PosPage(): JSX.Element {
       const ok = latestOrdersQuickPrintRef.current?.();
       if (!ok) {
         setPrintNotice({
-          message: "Latest orders se bill select karein, phir P dabayein (quick print).",
+          message: "Select a bill from Latest orders, then press P (quick print).",
           tone: "error",
         });
       }
@@ -3625,7 +3625,7 @@ export function PosPage(): JSX.Element {
                       const nextKey = note.trim() ? `${baseKey}::note:${note.trim()}` : baseKey;
                       setSelectedCartKey(nextKey);
                     }}
-                    placeholder={`Item note — e.g. بدون مرچ (${selectedCartLine.lineLabel})`}
+                    placeholder={`Item note — e.g. no chili (${selectedCartLine.lineLabel})`}
                     maxLength={80}
                     className={`mt-1.5 ${TICKET_INPUT_CLASS} py-1.5`}
                     title="Note for selected item only (KOT + bill)"

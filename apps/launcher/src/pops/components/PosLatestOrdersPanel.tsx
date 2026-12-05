@@ -414,7 +414,7 @@ export function PosLatestOrdersPanel({
           window.alert(resolved.notice);
         } else if (!praFiscal && !resolved.notice) {
           notice =
-            "PRA invoice issue skip ho gayi (Tax Active check karein ya thori der baad Close dobara try karein).";
+            "PRA invoice was not issued (check Tax Active, or try Close again in a moment).";
         }
       }
     } else {
@@ -516,7 +516,7 @@ export function PosLatestOrdersPanel({
         subtitle: isPaidBill
           ? built.input.praFiscal
             ? `PRA Invoice # ${built.input.praFiscal.invoiceNumber} · QR + logo`
-            : "Paid reprint (PRA unavailable — Tax Active check karein)"
+            : "Paid reprint (PRA unavailable — check Tax Active)"
           : "Print = simple slip (FPRA)",
       });
       if (built.notice && isPaidBill && !built.input.praFiscal) {
@@ -546,12 +546,12 @@ export function PosLatestOrdersPanel({
     quickPrintRef.current = () => {
       const id = selectedIdRef.current;
       if (!id) {
-        onNotice?.("Pehle koi bill select karein, phir P dabayein (quick print).", "error");
+        onNotice?.("Select a bill first, then press P (quick print).", "error");
         return false;
       }
       const order = ordersRef.current.find((o) => o.id === id);
       if (!order) {
-        onNotice?.("Selected bill list mein nahi mili.", "error");
+        onNotice?.("Selected bill was not found in the list.", "error");
         return false;
       }
       printOrderRef.current(order);
@@ -582,7 +582,7 @@ export function PosLatestOrdersPanel({
 
       if (!praFakeEnabled && !praRealEnabled) {
         window.alert(
-          "Order Closed.\n\nPRA invoice ke liye Settings → Tax mein FPRA ya Real PRA Active karein.\nSimple slip ke liye Print use karein.",
+          "Order Closed.\n\nFor a PRA invoice, enable FPRA or Real PRA under Settings → Tax.\nUse Print for a simple slip.",
         );
         onNotice?.(`Order ${order.ref} Closed.`, "success");
         return;
@@ -591,7 +591,7 @@ export function PosLatestOrdersPanel({
       const built = await buildPaidReceiptInput(order, { embedPra: true });
       if (!built) {
         window.alert(
-          `Order ${order.ref} Closed, lekin bill load nahi hui. Paid tab se Print / Close dobara try karein.`,
+          `Order ${order.ref} Closed, but the bill could not be loaded. Try Print / Close again from the Paid tab.`,
         );
         return;
       }
@@ -600,7 +600,7 @@ export function PosLatestOrdersPanel({
       if (!hasPra) {
         window.alert(
           built.notice ||
-            `Order ${order.ref} Closed, lekin PRA invoice issue nahi hui (Invoice # / QR missing).\n\nFPRA Active check karein. Simple slip ke liye Print use karein.`,
+            `Order ${order.ref} Closed, but the PRA invoice was not issued (Invoice # / QR missing).\n\nCheck that FPRA is Active. Use Print for a simple slip.`,
         );
         return;
       }
@@ -1142,7 +1142,7 @@ export function PosLatestOrdersPanel({
             }
             onNotice?.(
               error?.trim() ||
-                "Print failed. Printer → Receipt pe OS printer link karein (EPSON/XP name), phir EXE se Print dabayein.",
+                "Print failed. Link an OS printer under Printer → Receipt (EPSON/XP name), then print from the desktop app.",
               "error",
             );
           }}

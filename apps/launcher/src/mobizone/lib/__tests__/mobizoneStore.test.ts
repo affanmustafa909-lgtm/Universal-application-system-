@@ -291,7 +291,7 @@ describe("mobizoneStore", () => {
       whatsappNumber: "0421111111",
       whatsappDefaultOn: true,
       documentTitle: "Sale Receipt",
-      footerText: "Shukriya",
+      footerText: "Thank you",
       paperWidthMm: 80,
       fields: {
         shopName: true,

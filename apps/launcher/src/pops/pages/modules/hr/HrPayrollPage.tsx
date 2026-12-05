@@ -279,7 +279,7 @@ export function HrPayrollPage(): JSX.Element {
       setAdvanceAmount("");
       setAdvanceReason("");
       setNotice(
-        `Advance ${formatPkr(advance.amountPkr)} saved for ${advance.employeeName} — payroll pe auto deduct hoga.`,
+        `Advance ${formatPkr(advance.amountPkr)} saved for ${advance.employeeName} — it will auto-deduct on payroll.`,
       );
       setError(null);
     },
@@ -369,11 +369,12 @@ export function HrPayrollPage(): JSX.Element {
             <div>
               <div className="text-sm font-medium text-white">New payroll run</div>
               <p className="mt-0.5 text-xs text-slate-500">
-                Pehle se liya hua advance auto deduct hota hai.{" "}
-                <span className="text-amber-300/90">Advance</span> column pe{" "}
-                <span className="text-amber-300/90">+</span> se yahan bhi add kar sakte ho (ya POS Pay Out).{" "}
-                <span className="text-emerald-300/90">Baqaya</span> = salary + OT − statutory − advance
-                (advance zyada ho to <span className="text-red-400">minus</span>).
+                Advances already taken are auto-deducted.{" "}
+                You can also add more here with{" "}
+                <span className="text-amber-300/90">+</span> on the{" "}
+                <span className="text-amber-300/90">Advance</span> column (or via POS Pay Out).{" "}
+                <span className="text-emerald-300/90">Balance</span> = salary + OT − statutory − advance
+                (shows as <span className="text-red-400">minus</span> if advance exceeds salary).
               </p>
             </div>
             <div className="flex flex-wrap gap-2 text-xs">
@@ -452,7 +453,7 @@ export function HrPayrollPage(): JSX.Element {
                     <th className="px-3 py-2">Advance</th>
                     <th className="px-3 py-2">Statutory</th>
                     <th className="px-3 py-2">Total ded.</th>
-                    <th className="px-3 py-2">Baqaya</th>
+                    <th className="px-3 py-2">Balance</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/80">
@@ -505,9 +506,9 @@ export function HrPayrollPage(): JSX.Element {
                             <div className="min-w-0 flex-1">
                               <div className="font-medium text-amber-300/90">{formatPkr(line.advancePkr)}</div>
                               {line.advancePkr > 0 ? (
-                                <div className="text-[10px] text-slate-500">pehle se</div>
+                                <div className="text-[10px] text-slate-500">already taken</div>
                               ) : (
-                                <div className="text-[10px] text-slate-600">koi advance nahi</div>
+                                <div className="text-[10px] text-slate-600">no advance</div>
                               )}
                             </div>
                             {canManage ? (
@@ -553,7 +554,7 @@ export function HrPayrollPage(): JSX.Element {
                         <td className="px-3 py-2">
                           <div className={baqayaClass(net)}>{formatPkr(net)}</div>
                           <div className="text-[10px] text-slate-500">
-                            {net < 0 ? "minus — advance > salary" : "baqaya / payable"}
+                            {net < 0 ? "minus — advance > salary" : "balance / payable"}
                           </div>
                         </td>
                       </tr>
@@ -575,7 +576,7 @@ export function HrPayrollPage(): JSX.Element {
                 <dd className="text-sm font-semibold text-white">{formatPkr(previewTotals.gross)}</dd>
               </div>
               <div>
-                <dt>Advances (pehle se)</dt>
+                <dt>Advances (already taken)</dt>
                 <dd className="text-sm font-semibold text-amber-300">{formatPkr(previewTotals.advances)}</dd>
               </div>
               <div>
@@ -583,7 +584,7 @@ export function HrPayrollPage(): JSX.Element {
                 <dd className="text-sm font-semibold text-white">{formatPkr(previewTotals.deductions)}</dd>
               </div>
               <div>
-                <dt>Baqaya (payable)</dt>
+                <dt>Balance (payable)</dt>
                 <dd
                   className={`text-sm font-semibold ${
                     previewTotals.net < 0 ? "text-red-400" : "text-emerald-300"
@@ -626,7 +627,7 @@ export function HrPayrollPage(): JSX.Element {
             { key: "totalGross", header: "Gross", render: (r) => formatPkr(Number(r.totalGross)) },
             {
               key: "totalNet",
-              header: "Baqaya",
+              header: "Balance",
               render: (r) => {
                 const net = Number(r.totalNet);
                 return <span className={baqayaClass(net)}>{formatPkr(net)}</span>;
@@ -742,7 +743,7 @@ export function HrPayrollPage(): JSX.Element {
                 { key: "deductionsPkr", header: "Total ded.", render: (r) => formatPkr(Number(r.deductionsPkr)) },
                 {
                   key: "netPkr",
-                  header: "Baqaya",
+                  header: "Balance",
                   render: (r) => {
                     const net = Number(r.netPkr);
                     return <span className={baqayaClass(net)}>{formatPkr(net)}</span>;
@@ -759,7 +760,7 @@ export function HrPayrollPage(): JSX.Element {
           <div className="w-full max-w-sm rounded-xl border border-slate-700 bg-slate-950 p-4 shadow-xl">
             <div className="text-sm font-medium text-white">Pay payroll {payTarget.ref}</div>
             <p className="mt-1 text-xs text-slate-400">
-              Pay date &amp; time ledger journal aur salary slip pe jayegi.
+              Pay date &amp; time will be used on the ledger journal and salary slip.
             </p>
             <label className="mt-3 block text-xs text-slate-500">
               Paid at (date &amp; time)
@@ -800,8 +801,8 @@ export function HrPayrollPage(): JSX.Element {
             <div className="text-sm font-medium text-white">Add advance</div>
             <p className="mt-1 text-xs text-slate-400">
               {advanceFor.employeeName} — open advances: {formatPkr(advanceFor.openAdvancePkr)}.
-              Base salary {formatPkr(advanceFor.baseSalaryPkr)}. Advance salary se zyada ho to baqaya
-              minus mein dikhega.
+              Base salary {formatPkr(advanceFor.baseSalaryPkr)}. If advance exceeds salary, balance
+              will show as minus.
             </p>
             <label className="mt-3 block text-xs text-slate-500">
               Amount (PKR)

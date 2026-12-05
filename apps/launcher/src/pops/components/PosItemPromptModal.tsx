@@ -126,7 +126,7 @@ export function PosItemPromptModal({
               className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-amber-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               value={lineNote}
               onChange={(e) => setLineNote(e.target.value)}
-              placeholder="e.g. بدون مرچ"
+              placeholder="e.g. no chili"
             />
           </label>
           {error ? <p className="text-xs text-red-600 dark:text-red-300">{error}</p> : null}

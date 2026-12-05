@@ -1471,7 +1471,7 @@ export function StorePosPage(): JSX.Element {
             const method = payload.paymentMethod || paymentMethod;
             const credit = payload.isCredit || isCreditSale;
             if (credit && !customerId) {
-              setCheckoutError("Select a customer before credit sale (udhaar).");
+              setCheckoutError("Select a customer before credit sale.");
               return;
             }
             if (resumingSaleId && checkoutMode === "complete") {

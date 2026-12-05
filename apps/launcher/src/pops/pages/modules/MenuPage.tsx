@@ -490,7 +490,7 @@ function MenuItemEditModal({
               dir="rtl"
               lang="ur"
               className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-              placeholder="اردو نام"
+              placeholder="Urdu name"
               value={form.secondaryName}
               onChange={(e) => setForm((f) => ({ ...f, secondaryName: e.target.value }))}
             />
@@ -1501,7 +1501,7 @@ export function MenuPage(): JSX.Element {
                       dir="rtl"
                       lang="ur"
                       className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-                      placeholder="اردو نام"
+                      placeholder="Urdu name"
                       value={itemForm.secondaryName}
                       onChange={(e) => setItemForm((f) => ({ ...f, secondaryName: e.target.value }))}
                     />

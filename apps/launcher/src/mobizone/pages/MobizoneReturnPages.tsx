@@ -44,7 +44,7 @@ export function MobizoneSaleReturnPage(): JSX.Element {
     if (!branchCode) return;
     if (
       !window.confirm(
-        `Sale return: ${label}?\nPhone stock mein wapas · customer ko refund ledger.`,
+        `Sale return: ${label}?\nPhone returns to stock · customer refund posted to ledger.`,
       )
     ) {
       return;
@@ -64,7 +64,7 @@ export function MobizoneSaleReturnPage(): JSX.Element {
     <MzPage>
       <MzScreenTitle
         title="Sale return"
-        subtitle="Sirf IMEI scan / type karein — matching sale dikhegi, phir Return."
+        subtitle="Scan or type IMEI only — matching sale appears, then Return."
       />
       <MzSection title="1 · Scan / type IMEI">
         <div className="space-y-2">
@@ -79,7 +79,7 @@ export function MobizoneSaleReturnPage(): JSX.Element {
           </MzField>
           <MzOptionalCameraImeiScan label="Camera scan IMEI" onDetected={applyImei} />
           <p className={`text-xs ${mutedClass}`}>
-            Customer return yahan — galat entry delete ke liye Sales history → Delete use karein.
+            Customer returns here — to delete a wrong entry, use Sales history → Delete.
           </p>
         </div>
         {msg ? <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">{msg}</p> : null}
@@ -150,7 +150,7 @@ export function MobizonePurchaseReturnPage(): JSX.Element {
     if (!branchCode) return;
     if (
       !window.confirm(
-        `Purchase return: ${label}?\nPhone stock se hate · seller ko amount wapas ledger.`,
+        `Purchase return: ${label}?\nPhone removed from stock · seller amount reversed on ledger.`,
       )
     ) {
       return;
@@ -170,7 +170,7 @@ export function MobizonePurchaseReturnPage(): JSX.Element {
     <MzPage>
       <MzScreenTitle
         title="Purchase return"
-        subtitle="IMEI scan / type — in-stock purchase dikhegi, phir Return to seller."
+        subtitle="Scan or type IMEI — in-stock purchase appears, then Return to seller."
       />
       <MzSection title="1 · Scan / type IMEI">
         <div className="space-y-2">
@@ -185,7 +185,7 @@ export function MobizonePurchaseReturnPage(): JSX.Element {
           </MzField>
           <MzOptionalCameraImeiScan label="Camera scan IMEI" onDetected={applyImei} />
           <p className={`text-xs ${mutedClass}`}>
-            Seller return yahan — galat buy delete ke liye Purchase history → Delete.
+            Seller returns here — to delete a wrong buy, use Purchase history → Delete.
           </p>
         </div>
         {msg ? <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">{msg}</p> : null}

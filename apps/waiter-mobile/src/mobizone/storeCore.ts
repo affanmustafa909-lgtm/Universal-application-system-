@@ -1817,7 +1817,7 @@ export function buildWhatsAppPurchaseText(
     `IMEI: ${purchase.imei}`,
     `Purchase: ${formatPkr(purchase.purchasePricePkr)}`,
     `Paid: ${formatPkr(purchase.paidPkr || 0)}`,
-    `Remaining (udhaar): ${formatPkr(purchase.remainingPkr || 0)}`,
+    `Remaining (credit): ${formatPkr(purchase.remainingPkr || 0)}`,
     purchase.dueDate ? `Due: ${purchase.dueDate}` : null,
     `Cash: ${formatPkr(purchase.payment.cashPkr || 0)}`,
     `Bank: ${formatPkr(purchase.payment.bankPkr || 0)}`,
@@ -1988,9 +1988,9 @@ export function buildSaleReceiptHtml(
   ${f.bank ? thermalKv("Bank", formatPkr(enriched.payment.bankPkr || 0)) : ""}
   ${f.bankDetails && bank?.bankName ? thermalKv("Bank name", bank.bankName) : ""}
   ${thermalKv("Received", formatPkr(received))}
-  ${f.remaining ? thermalKv("Remaining / Udhaar", formatPkr(enriched.remainingPkr)) : ""}
+  ${f.remaining ? thermalKv("Remaining / Credit", formatPkr(enriched.remainingPkr)) : ""}
   ${f.salePrice ? `<div class="totalbox">${thermalKv("TOTAL", formatPkr(enriched.pricePkr))}</div>` : ""}
-  ${f.footer && settings.footerText ? `<p class="foot">${escapeHtml(settings.footerText)}</p>` : `<p class="foot">Shukriya — Visit again</p>`}
+  ${f.footer && settings.footerText ? `<p class="foot">${escapeHtml(settings.footerText)}</p>` : `<p class="foot">Thank you — Visit again</p>`}
   ${wa ? `<p class="wa">WhatsApp ${escapeHtml(wa)}</p>` : ""}
   <p class="cut">— ${escapeHtml(settings.shopName || "MobiZone")} phone shop —</p>`;
   return thermalShell(width, body, settings);
@@ -2037,9 +2037,9 @@ export function buildPurchaseReceiptHtml(
   <div class="sec">Payment</div>
   ${f.salePrice ? thermalKv("Purchase", formatPkr(purchase.purchasePricePkr)) : ""}
   ${f.salePrice ? thermalKv("Paid", formatPkr(purchase.paidPkr || 0)) : ""}
-  ${f.remaining ? thermalKv("Remaining / Udhaar", formatPkr(purchase.remainingPkr || 0)) : ""}
+  ${f.remaining ? thermalKv("Remaining / Credit", formatPkr(purchase.remainingPkr || 0)) : ""}
   ${f.salePrice ? `<div class="totalbox">${thermalKv("TOTAL", formatPkr(purchase.purchasePricePkr))}</div>` : ""}
-  ${f.footer && settings.footerText ? `<p class="foot">${escapeHtml(settings.footerText)}</p>` : `<p class="foot">Shukriya</p>`}
+  ${f.footer && settings.footerText ? `<p class="foot">${escapeHtml(settings.footerText)}</p>` : `<p class="foot">Thank you</p>`}
   ${wa ? `<p class="wa">WhatsApp ${escapeHtml(wa)}</p>` : ""}
   <p class="cut">— ${escapeHtml(settings.shopName || "MobiZone")} phone shop —</p>`;
   return thermalShell(width, body, settings);

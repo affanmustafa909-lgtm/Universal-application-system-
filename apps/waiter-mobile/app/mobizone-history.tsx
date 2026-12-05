@@ -47,7 +47,7 @@ export default function MobizoneHistoryScreen(): React.JSX.Element {
   function confirmDeleteSale(id: string, label: string): void {
     Alert.alert(
       "Delete sale?",
-      `${label}\n\nSoft delete: stock wapas · money reverse · history/backup mein rehti hai.`,
+      `${label}\n\nSoft delete: stock restored · money reversed · kept in history/backup.`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -69,7 +69,7 @@ export default function MobizoneHistoryScreen(): React.JSX.Element {
   function confirmDeletePurchase(id: string, label: string): void {
     Alert.alert(
       "Delete purchase?",
-      `${label}\n\nSoft delete: stock se hata · money reverse · history/backup mein rehti hai.`,
+      `${label}\n\nSoft delete: removed from stock · money reversed · kept in history/backup.`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -147,7 +147,7 @@ export default function MobizoneHistoryScreen(): React.JSX.Element {
                           icon="return-down-back-outline"
                           label="Return"
                           onPress={() => {
-                            Alert.alert("Sale return?", "Phone stock mein wapas?", [
+                            Alert.alert("Sale return?", "Return phone to stock?", [
                               { text: "Cancel", style: "cancel" },
                               {
                                 text: "Return",

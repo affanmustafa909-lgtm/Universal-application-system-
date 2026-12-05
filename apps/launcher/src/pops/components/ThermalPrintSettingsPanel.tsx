@@ -767,8 +767,8 @@ export function ThermalPrintSettingsPanel({
         </>
       ) : (
         <p className="rounded-xl border border-slate-800 bg-slate-950/40 px-4 py-3 text-xs text-slate-400">
-          Receipt aur KOT layout ke liye upar se <span className="text-amber-300">Receipt / Bill</span> ya{" "}
-          <span className="text-amber-300">Kitchen (KOT)</span> choose karo.
+          To edit Receipt or KOT layout, choose <span className="text-amber-300">Receipt / Bill</span> or{" "}
+          <span className="text-amber-300">Kitchen (KOT)</span> above.
         </p>
       )}
     </div>

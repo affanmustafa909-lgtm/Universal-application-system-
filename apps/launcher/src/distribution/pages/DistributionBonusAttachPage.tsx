@@ -184,11 +184,11 @@ export function DistributionBonusAttachPage(): JSX.Element {
           ? form.tradeCustomerId || undefined
           : undefined;
       if (!companyId && !tradeCustomerId) {
-        throw new Error("Company ya customer select karo");
+        throw new Error("Select a company or customer");
       }
       const buyQty = Number(form.buyQty) || 0;
       const freeQty = Number(form.freeQty) || 0;
-      if (buyQty <= 0 || freeQty <= 0) throw new Error("Buy qty aur bonus qty > 0 hona chahiye");
+      if (buyQty <= 0 || freeQty <= 0) throw new Error("Buy qty and bonus qty must be > 0");
 
       const coLabel = companyId ? companyName.get(companyId) ?? "Company" : "";
       const cuLabel = tradeCustomerId
@@ -224,7 +224,7 @@ export function DistributionBonusAttachPage(): JSX.Element {
     },
     onSuccess: () => {
       setError(null);
-      setNotice(editingId ? "Bonus attach updated" : "Bonus attached — Sale Window pe apply hoga");
+      setNotice(editingId ? "Bonus attach updated" : "Bonus attached — will apply on Sale Window");
       resetForm();
       invalidate();
       void schemesQ.refetch();
@@ -245,7 +245,7 @@ export function DistributionBonusAttachPage(): JSX.Element {
   return (
     <DistPageShell
       title="Bonus Attach"
-      subtitle="Company ya customer pe bonus lagao — Buy X Get Y / threshold free. Sale Window auto apply karega."
+      subtitle="Attach bonus to company or customer — Buy X Get Y / threshold free. Sale Window applies it automatically."
       breadcrumb={[
         { label: "Bonus Reports", to: "/pops/distribution/bonus-reports" },
         { label: "Bonus Attach" },
@@ -279,7 +279,7 @@ export function DistributionBonusAttachPage(): JSX.Element {
       <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-950/40">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-            {editingId ? "Edit bonus attach" : "Naya bonus attach"}
+            {editingId ? "Edit bonus attach" : "New bonus attach"}
           </h3>
           {editingId ? (
             <DistButton variant="ghost" className="text-xs" onClick={resetForm}>
@@ -379,8 +379,8 @@ export function DistributionBonusAttachPage(): JSX.Element {
                   })
                 }
               >
-                <option value="buy_x_get_y">Buy X Get Y (har multiple pe)</option>
-                <option value="threshold_free">Threshold — kam az kam X pe Y free ek dafa</option>
+                <option value="buy_x_get_y">Buy X Get Y (every multiple)</option>
+                <option value="threshold_free">Threshold — at least X gets Y free once</option>
               </DistSelect>
             </div>
           </label>
@@ -437,8 +437,8 @@ export function DistributionBonusAttachPage(): JSX.Element {
         </div>
 
         <p className="text-[11px] text-slate-500">
-          Example: Company GSK + Customer City Medical · Buy 10 Get 1 — Sale Window mein us customer
-          pe GSK product book karte hi free qty auto lagegi.
+          Example: Company GSK + Customer City Medical · Buy 10 Get 1 — on Sale Window, booking a GSK
+          product for that customer auto-adds free qty.
         </p>
 
         <div className="flex flex-wrap gap-2">
@@ -482,7 +482,7 @@ export function DistributionBonusAttachPage(): JSX.Element {
 
       <DistDataTable
         loading={schemesQ.isLoading}
-        empty="Abhi koi company/customer bonus attach nahi"
+        empty="No company/customer bonus attached yet"
         rows={attached}
         rowKey={(r) => r.id}
         columns={[

@@ -125,7 +125,7 @@ function cartLinesForPrint(lines: SaleCartLine[]) {
     const prices = strip > 0 ? medicinePackPrices(strip, l.tabletsPerStrip, l.stripsPerBox) : null;
     const rateNote =
       prices && (prices.tabletsPerStrip > 1 || prices.stripsPerBox > 1)
-        ? `Pata ${prices.pataPkr} · Pack ${prices.packPkr}`
+        ? `Strip ${prices.pataPkr} · Pack ${prices.packPkr}`
         : "";
     const unitLabel = distSaleUnitLabel(l.saleUnit ?? "pata");
     const note =
@@ -352,7 +352,7 @@ function productMetaLine(p: SaleProductHit): string {
 function productPriceBreakdown(p: SaleProductHit): string {
   const strip = catalogPrice(p);
   const br = medicinePackPrices(strip, p.tabletsPerStrip, p.stripsPerBox);
-  return `Pata ${formatPkr(br.pataPkr)} · Goli ${formatPkr(br.goliPkr)} · Pack ${formatPkr(br.packPkr)}`;
+  return `Strip ${formatPkr(br.pataPkr)} · Tablet ${formatPkr(br.goliPkr)} · Pack ${formatPkr(br.packPkr)}`;
 }
 
 function formatBatchSummary(line: SaleCartLine): string | null {
@@ -1833,7 +1833,7 @@ export function DistributionOrdersPage(): JSX.Element {
                 className="inline-flex shrink-0 rounded-md border border-slate-300 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-950"
                 role="group"
                 aria-label="Sale unit"
-                title="Add as Goli / Pata / Pack"
+                title="Add as Tablet / Strip / Pack"
               >
                 {DIST_SALE_UNITS.map((unit) => (
                   <button
@@ -1982,8 +1982,8 @@ export function DistributionOrdersPage(): JSX.Element {
                     <th className="px-2 py-1.5">Company</th>
                     <th className="px-2 py-1.5">Formula</th>
                     <th className="px-2 py-1.5">Pack</th>
-                    <th className="px-2 py-1.5 text-right">Pata</th>
-                    <th className="px-2 py-1.5 text-right">Goli</th>
+                    <th className="px-2 py-1.5 text-right">Strip</th>
+                    <th className="px-2 py-1.5 text-right">Tablet</th>
                     <th className="px-2 py-1.5 text-right">Pack Rs</th>
                     <th className="px-2 py-1.5 text-right">Avail</th>
                   </tr>
@@ -2172,7 +2172,7 @@ export function DistributionOrdersPage(): JSX.Element {
                           const br = medicinePackPrices(strip, l.tabletsPerStrip, l.stripsPerBox);
                           return (
                             <div className="mt-0.5 text-[10px] tabular-nums text-slate-500">
-                              Pata {formatPkr(br.pataPkr)} · Goli {formatPkr(br.goliPkr)} · Pack{" "}
+                              Strip {formatPkr(br.pataPkr)} · Tablet {formatPkr(br.goliPkr)} · Pack{" "}
                               {formatPkr(br.packPkr)}
                             </div>
                           );

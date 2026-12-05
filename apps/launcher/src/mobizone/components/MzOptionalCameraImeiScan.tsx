@@ -100,7 +100,7 @@ export function MzOptionalCameraImeiScan({
       const detector = new Detector({
         formats: ["code_128", "code_39", "ean_13", "ean_8", "qr_code", "upc_a", "upc_e", "itf", "codabar"],
       });
-      setStatus("IMEI sticker / barcode frame ke andar rakhein…");
+      setStatus("Keep IMEI sticker / barcode inside the frame…");
       const tick = async () => {
         if (cancelled || !videoRef.current || handledRef.current) return;
         try {
@@ -122,7 +122,7 @@ export function MzOptionalCameraImeiScan({
     async function startWithZxing(stream: MediaStream): Promise<void> {
       const video = videoRef.current;
       if (!video) throw new Error("Camera view missing.");
-      setStatus("IMEI sticker / barcode frame ke andar rakhein…");
+      setStatus("Keep IMEI sticker / barcode inside the frame…");
       const reader = new BrowserMultiFormatReader(undefined, {
         delayBetweenScanAttempts: 250,
         delayBetweenScanSuccess: 800,
@@ -134,7 +134,7 @@ export function MzOptionalCameraImeiScan({
 
     async function start(): Promise<void> {
       setErr(null);
-      setStatus("Camera open ho rahi hai…");
+      setStatus("Camera opening…");
       try {
         const stream = await openCamera();
         if (cancelled) {

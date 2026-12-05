@@ -90,13 +90,13 @@ export default function PrintersScreen() {
       setCloudServers(result.servers);
       if (result.servers.length === 0) {
         setNotice(
-          "Koi online print server cloud pe nahi — desktop launcher Start karo (Cloud heartbeat on) aur Refresh dabao.",
+          "No online print server on the cloud — start the desktop launcher (Cloud heartbeat on) and tap Refresh.",
         );
       } else {
         setNotice(null);
       }
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : "Cloud servers load nahi hue.");
+      setNotice(err instanceof Error ? err.message : "Could not load cloud servers.");
       setCloudServers([]);
     } finally {
       setLoadingCloud(false);
@@ -236,8 +236,8 @@ export default function PrintersScreen() {
       setDiscovered(found);
       setNotice(
         found.length
-          ? `LAN pe ${found.length} server milay.`
-          : "LAN pe nahi mila — IP attach ya Live link try karo.",
+          ? `Found ${found.length} server(s) on LAN.`
+          : "Nothing found on LAN — try IP attach or Live link.",
       );
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Discovery failed.");
@@ -248,7 +248,7 @@ export default function PrintersScreen() {
 
   async function onEnrollIp(): Promise<void> {
     if (!manualIp.trim()) {
-      setNotice("Desktop PC IP likho (e.g. 192.168.100.6 ya …:9740).");
+      setNotice("Enter the desktop PC IP (e.g. 192.168.100.6 or …:9740).");
       return;
     }
     setConnectingId("manual");
@@ -264,21 +264,21 @@ export default function PrintersScreen() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <SectionHeader title="Printers" />
         <Muted>
-          Teen silent modes — mobile pe popup nahi: Live (API), IP attach, Computer as server. Auto-print
-          default ON rehta hai.
+          Three silent modes — no popup on mobile: Live (API), IP attach, Computer as server. Auto-print
+          stays ON by default.
         </Muted>
         {notice ? <Notice>{notice}</Notice> : null}
 
         <Card style={styles.card}>
           <Text style={styles.cardTitle}>Auto print</Text>
           <View style={styles.row}>
-            <Text style={styles.label}>Order / Pay pe auto print</Text>
+            <Text style={styles.label}>Auto print on Order / Pay</Text>
             <Switch
               value={settings.autoPrint}
               onValueChange={(v) => setSettings((prev) => ({ ...prev, autoPrint: v }))}
             />
           </View>
-          <Muted>OFF hone pe koi print nahi hoga. Default ON rakho.</Muted>
+          <Muted>When OFF, nothing will print. Keep default ON.</Muted>
         </Card>
 
         <Card style={styles.card}>
@@ -291,8 +291,8 @@ export default function PrintersScreen() {
             />
           </View>
           <Muted>
-            Phone → backend → desktop EXE claim → assigned printer. Same Wi‑Fi zaroori nahi — EXE online
-            hona chahiye.
+            Phone → backend → desktop EXE claim → assigned printer. Same Wi‑Fi is not required — the EXE
+            must be online.
           </Muted>
           <View style={styles.row}>
             <Text style={styles.cardTitle}>Online systems</Text>
@@ -321,7 +321,7 @@ export default function PrintersScreen() {
                   <Text style={styles.online}>{s.status.toUpperCase()}</Text>
                 </Muted>
               </View>
-              <Muted>Live print ke liye Connect zaroori nahi — sirf EXE online + mode ON.</Muted>
+              <Muted>Connect is not required for Live print — just EXE online + mode ON.</Muted>
             </View>
           ))}
         </Card>
@@ -335,7 +335,7 @@ export default function PrintersScreen() {
               onValueChange={(v) => setSettings((prev) => ({ ...prev, modeIp: v }))}
             />
           </View>
-          <Muted>Phone same Wi‑Fi pe PC IP se link — printer PC pe attached hona chahiye.</Muted>
+          <Muted>Link the phone to the PC IP on the same Wi‑Fi — the printer must be attached to the PC.</Muted>
           <View style={styles.field}>
             <Text style={styles.label}>Desktop PC IP</Text>
             <Input
@@ -378,7 +378,7 @@ export default function PrintersScreen() {
               onValueChange={(v) => setSettings((prev) => ({ ...prev, modeServer: v }))}
             />
           </View>
-          <Muted>LAN discover / preferred server — EXE Branch Print Server running hona chahiye.</Muted>
+          <Muted>LAN discover / preferred server — the EXE Branch Print Server must be running.</Muted>
           <View style={styles.rowBtns}>
             <Button label={scanning ? "Scanning…" : "LAN Discover"} onPress={() => void onScan()} loading={scanning} />
           </View>
@@ -425,7 +425,7 @@ export default function PrintersScreen() {
 
         <Card style={styles.card}>
           <Text style={styles.cardTitle}>Kitchen printers (fallback names)</Text>
-          <Muted>Sirf jab silent modes fail hon — Expo dialog hint.</Muted>
+          <Muted>Only when silent modes fail — Expo dialog hint.</Muted>
           {settings.kitchenPrinters.map((name, index) => (
             <View key={`kitchen-${index}`} style={styles.field}>
               <Text style={styles.label}>Kitchen {index + 1}</Text>
@@ -461,7 +461,7 @@ export default function PrintersScreen() {
             />
           </View>
           <Muted>
-            Order screen pe Full Screen Menu button. Category wise ya All items choose karo.
+            Full Screen Menu button on the Order screen. Choose Category wise or All items.
           </Muted>
           <View style={styles.rowBtns}>
             <Chip
@@ -508,8 +508,8 @@ export default function PrintersScreen() {
           </View>
           {reportStats.failed > 0 ? (
             <Notice>
-              Missed print alert: {reportStats.failed} failed/error job(s). Desktop EXE / printer check
-              karein.
+              Missed print alert: {reportStats.failed} failed/error job(s). Check the desktop EXE /
+              printer.
             </Notice>
           ) : (
             <Muted>No missed prints in queue right now.</Muted>

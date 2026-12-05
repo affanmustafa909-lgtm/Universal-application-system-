@@ -256,13 +256,13 @@ export function LoginPage(): JSX.Element {
     }
     if (opts?.onlineError && (!verified.ok && verified.reason === "never")) {
       setError(
-        `${opts.onlineError} Agar pehle is device pe online login ho chuka ho to offline profile save hogi.`,
+        `${opts.onlineError} If you have signed in online on this device before, an offline profile will be saved.`,
       );
       return false;
     }
     setError(
       verified.ok
-        ? "Offline profile incomplete hai. Pehle ek baar online sign in karein."
+        ? "Offline profile is incomplete. Sign in online once first."
         : offlineLoginMessage(verified.reason),
     );
     return false;

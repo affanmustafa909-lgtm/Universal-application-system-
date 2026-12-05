@@ -166,14 +166,14 @@ export async function verifyOfflinePassword(email: string, password: string): Pr
 
 export function offlineLoginMessage(reason: "never" | "expired" | "mismatch" | "revoked" | "device"): string {
   if (reason === "never") {
-    return "Is device pe pehle online login zaroori hai — ek baar internet se sign in karein taake offline profile save ho.";
+    return "Sign in online once on this device first so an offline profile can be saved.";
   }
   if (reason === "expired") {
-    return "Offline authorization expire ho gayi (30 days). Internet connect karke dubara sign in karein.";
+    return "Offline authorization has expired (30 days). Connect to the internet and sign in again.";
   }
   if (reason === "revoked") return "This device is no longer authorized. Sign in online.";
   if (reason === "device") return "This login belongs to a different device profile.";
-  return "Email or password offline profile se match nahi hota.";
+  return "Email or password does not match the offline profile.";
 }
 
 /** True when this email already has a usable offline profile on this device. */

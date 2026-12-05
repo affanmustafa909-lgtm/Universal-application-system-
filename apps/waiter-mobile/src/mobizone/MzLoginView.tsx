@@ -70,7 +70,7 @@ export function MzLoginView({
           <View style={styles.brandBlock}>
             <Text style={styles.mark}>MobiZone</Text>
             <Text style={styles.tagline}>
-              Phone shop ERP for IMEI stock, buy / sell, and udhaar.
+              Phone shop ERP for IMEI stock, buy / sell, and credit.
             </Text>
           </View>
 

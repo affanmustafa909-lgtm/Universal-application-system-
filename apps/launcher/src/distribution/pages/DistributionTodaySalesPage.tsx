@@ -400,7 +400,7 @@ export function DistributionTodaySalesPage(): JSX.Element {
   return (
     <DistPageShell
       title="Today Sales"
-      subtitle={`Aaj ki sales · ${day} · receive amount enter karke Save karo (baqi kal).`}
+      subtitle={`Today's sales · ${day} · enter receive amount and Save (balance carries to tomorrow).`}
       breadcrumb={[
         { label: "PS Window", to: "/pops/distribution/ps" },
         { label: "Today Sales" },
@@ -505,13 +505,13 @@ export function DistributionTodaySalesPage(): JSX.Element {
       </div>
 
       <p className="text-[11px] text-slate-500">
-        Sirf <strong>aaj</strong> ki sales. Customer aj paisa de → Receive column mein amount likho →{" "}
-        <strong>Save</strong>. Baqi due kal ke liye reh jata hai. Mobile app baad mein automate karegi.
+        Only <strong>today&apos;s</strong> sales. When the customer pays today → enter amount in Receive →{" "}
+        <strong>Save</strong>. Remaining due carries to tomorrow. The mobile app will automate this later.
       </p>
 
       <DistDataTable
         loading={salesQ.isLoading}
-        empty={salesQ.isLoading ? "Loading today sales…" : "Aaj koi sale nahi"}
+        empty={salesQ.isLoading ? "Loading today sales…" : "No sales today"}
         rows={rows}
         rowKey={(r) => r.id}
         columns={[

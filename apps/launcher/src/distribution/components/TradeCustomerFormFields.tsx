@@ -1200,12 +1200,12 @@ export function TradeCustomerFormFields({
             />
           </Field>
           <p className="text-[11px] text-slate-500">
-            Save ke baad default customer scheme sync hoti hai (Buy/Free). Product/company
-            specific bonus ke liye{" "}
+            After save, the default customer scheme syncs (Buy/Free). For product/company-specific
+            bonus, use{" "}
             <Link className="font-medium text-[color:var(--brand)] underline" to="/pops/distribution/bonus-attach">
               Bonus Attach
-            </Link>{" "}
-            use karein.
+            </Link>
+            .
           </p>
         </div>
       ) : null}

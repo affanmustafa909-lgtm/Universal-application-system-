@@ -292,8 +292,7 @@ export default function MobizoneMoreScreen(): React.JSX.Element {
             GOOGLE DRIVE (OPTIONAL)
           </Text>
           <Text style={{ color: mz.muted, fontSize: 12, lineHeight: 16 }}>
-            Agar connect karo to photos / CNIC Drive pe save hongi. Warna pehle jaisa app mein hi
-            rahengi.
+            If you connect, photos / CNIC will save to Drive. Otherwise they stay in the app as before.
           </Text>
           {drive?.connected ? (
             <View
@@ -339,14 +338,14 @@ export default function MobizoneMoreScreen(): React.JSX.Element {
               />
               {!drive.email ? (
                 <Text style={{ color: mz.orange, fontSize: 11, fontWeight: "600", paddingBottom: 6 }}>
-                  Account email missing — Refresh dabao. Agar blank rahe to Disconnect → Connect.
+                  Account email missing — tap Refresh. If still blank, Disconnect → Connect.
                 </Text>
               ) : null}
             </View>
           ) : (
             <Text style={{ color: mz.muted, fontSize: 12 }}>
               {drive && !drive.configured
-                ? "Server pe Drive env set nahi (admin)."
+                ? "Drive env is not set on the server (admin)."
                 : "Not connected"}
             </Text>
           )}
@@ -361,7 +360,7 @@ export default function MobizoneMoreScreen(): React.JSX.Element {
                     .then(() =>
                       Alert.alert(
                         "Google Drive",
-                        `Browser mein Google sign-in complete karo. Wapas aane ke baad details yahan refresh hongi (${MOBIZONE_DRIVE_RETURN_TO}).`,
+                        `Complete Google sign-in in the browser. After you return, details will refresh here (${MOBIZONE_DRIVE_RETURN_TO}).`,
                       ),
                     )
                     .catch((err) =>

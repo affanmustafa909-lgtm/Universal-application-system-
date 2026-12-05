@@ -469,7 +469,7 @@ export function MobizoneSalesHistoryPage(): JSX.Element {
     <MzPage>
       <MzScreenTitle
         title="Sales history"
-        subtitle="Edit · Print · WhatsApp · Return · Delete (soft — backup rehta hai)."
+        subtitle="Edit · Print · WhatsApp · Return · Delete (soft — backup retained)."
       />
       <MzSection title="Date filter">
         <label className="mb-2 flex items-center gap-2 text-sm">
@@ -682,7 +682,7 @@ export function MobizonePurchasesHistoryPage(): JSX.Element {
     <MzPage>
       <MzScreenTitle
         title="Purchase history"
-        subtitle="Edit · Print · Return · Delete (soft — backup rehta hai)."
+        subtitle="Edit · Print · Return · Delete (soft — backup retained)."
       />
       <MzSection title="Date filter">
         <label className="mb-2 flex items-center gap-2 text-sm">

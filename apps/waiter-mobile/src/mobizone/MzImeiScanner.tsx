@@ -85,7 +85,7 @@ export function MzImeiScanner({
           <View style={{ flex: 1 }}>
             <Text style={{ color: mz.onNavy, fontSize: 17, fontWeight: "800" }}>{title}</Text>
             <Text style={{ color: "rgba(233,238,243,0.6)", fontSize: 12, marginTop: 2 }}>
-              IMEI sticker / barcode template ke andar rakhein
+              Keep the IMEI sticker / barcode inside the template
             </Text>
           </View>
           <Ionicons name="barcode-outline" size={22} color={mz.accent} />
@@ -261,7 +261,7 @@ export function MzImeiScanner({
                   15-digit IMEI
                 </Text>
                 <Text style={{ color: mz.onNavy, fontSize: 12, fontWeight: "700", marginTop: 2 }}>
-                  Box / battery sticker barcode frame mein
+                  Box / battery sticker barcode in frame
                 </Text>
               </View>
             </View>

@@ -81,7 +81,7 @@ export function buildSalarySlipHtml(slip: SalarySlip, branchName?: string): stri
     <tr><td>Gross pay</td><td>${escapeHtml(formatPkr(slip.grossPkr))}</td></tr>
     <tr><td>Deductions (EOBI/tax)</td><td>− ${escapeHtml(formatPkr(slip.deductionsPkr))}</td></tr>
     <tr><td>Overtime</td><td>${escapeHtml(formatPkr(slip.overtimePkr))}</td></tr>
-    <tr class="total"><td>Baqaya / Net</td><td${netClass}>${escapeHtml(formatPkr(slip.netPkr))}</td></tr>
+    <tr class="total"><td>Balance / Net</td><td${netClass}>${escapeHtml(formatPkr(slip.netPkr))}</td></tr>
   </table>
   ${paidLine}
   <div class="footer">Generated ${escapeHtml(

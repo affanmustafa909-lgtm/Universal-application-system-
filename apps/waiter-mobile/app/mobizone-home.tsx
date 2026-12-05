@@ -161,7 +161,7 @@ export default function MobizoneHomeScreen(): React.JSX.Element {
               New Sale
             </Text>
             <Text style={{ color: "rgba(255,255,255,0.9)", fontSize: 12, marginTop: 3, fontWeight: "600" }}>
-              Sell phone · cash / bank / udhaar
+              Sell phone · cash / bank / credit
             </Text>
             <View
               style={{
@@ -400,7 +400,7 @@ export default function MobizoneHomeScreen(): React.JSX.Element {
         {recent.length === 0 ? (
           <MzEmpty
             title="No orders yet"
-            note="Upar se New Sale ya Purchase dabao"
+            note="Tap New Sale or Purchase above"
             actionLabel="New Sale"
             onAction={() => router.push("/mobizone-sale" as never)}
           />

@@ -105,7 +105,7 @@ export default function MobizoneCustomersScreen(): React.JSX.Element {
             {filtered.length === 0 ? (
               <MzEmpty
                 title="No customers yet"
-                note="CNIC / phone book yahan manage hoga"
+                note="Manage CNIC / phone book here"
                 actionLabel="Add Customer"
                 onAction={() => setTab("add")}
               />

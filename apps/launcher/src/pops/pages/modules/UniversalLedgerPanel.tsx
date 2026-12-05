@@ -466,7 +466,7 @@ export function UniversalLedgerPanel({
     return (
       <div className="space-y-4">
         <p className="text-sm text-slate-500">
-          Pehle choose karein ke aap kya dekhna chahte hain — phir date range upar se lagayein.
+          Choose what you want to view first — then apply a date range above.
         </p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {MODE_CARDS.map((card) => (
@@ -550,7 +550,7 @@ export function UniversalLedgerPanel({
               rows={listRows}
             />
           )}
-          <p className="text-[11px] text-slate-500">Row pe click karein — full activity date range ke hisaab se open hogi.</p>
+          <p className="text-[11px] text-slate-500">Click a row — full activity opens for the selected date range.</p>
         </>
       ) : null}
 
@@ -559,7 +559,7 @@ export function UniversalLedgerPanel({
           <p className="text-sm text-slate-500">Loading activity…</p>
         ) : activityRows.length === 0 ? (
           <p className="rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-500 dark:border-slate-700">
-            Is date range mein koi activity nahi mili.
+            No activity found in this date range.
           </p>
         ) : (
           <SimpleTable

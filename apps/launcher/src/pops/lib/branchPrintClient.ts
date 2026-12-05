@@ -185,7 +185,7 @@ export async function startBranchPrintServer(
   if (!isDesktopAppRuntime()) {
     return {
       error:
-        "Branch Print Server sirf desktop .exe mein chalta hai. Browser se Start nahi hoga — launcher EXE kholo.",
+        "Branch Print Server only runs in the desktop .exe. Start will not work from the browser — open the launcher EXE.",
     };
   }
   try {

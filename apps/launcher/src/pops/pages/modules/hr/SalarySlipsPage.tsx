@@ -127,7 +127,7 @@ export function SalarySlipsPage(): JSX.Element {
                 },
                 {
                   key: "netPkr",
-                  header: "Baqaya",
+                  header: "Balance",
                   render: (r) => {
                     const net = Number(r.netPkr);
                     return (

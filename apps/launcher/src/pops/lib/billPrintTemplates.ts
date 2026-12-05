@@ -449,7 +449,7 @@ function storeStarterTemplates(
     },
     {
       name: "Credit Sale",
-      description: "Udhaar / credit customer slip",
+      description: "Credit customer slip",
       settings: normalizeBillPrintSettings({
         ...base,
         documentTitle: "CREDIT SALE",

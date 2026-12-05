@@ -47,13 +47,13 @@ export function medicinePackPrices(
 
 export function formatPackLabel(tabletsPerStrip?: number | string | null, stripsPerBox?: number | string | null): string {
   const { tabletsPerStrip: tps, stripsPerBox: spb } = normalizePackCounts(tabletsPerStrip, stripsPerBox);
-  return `${tps} goli × ${spb} pata`;
+  return `${tps} tablet × ${spb} strip`;
 }
 
 export function distSaleUnitLabel(unit: DistSaleUnit): string {
-  if (unit === "goli") return "Goli";
+  if (unit === "goli") return "Tablet";
   if (unit === "pack") return "Pack";
-  return "Pata";
+  return "Strip";
 }
 
 export function distSaleUnitHint(
@@ -62,9 +62,9 @@ export function distSaleUnitHint(
   stripsPerBox?: number | string | null,
 ): string {
   const { tabletsPerStrip: tps, stripsPerBox: spb } = normalizePackCounts(tabletsPerStrip, stripsPerBox);
-  if (unit === "goli") return `1 tablet${tps > 1 ? ` (${tps}/pata)` : ""}`;
-  if (unit === "pack") return `1 box (${spb} pata)`;
-  return `1 strip${tps > 1 ? ` (${tps} goli)` : ""}`;
+  if (unit === "goli") return `1 tablet${tps > 1 ? ` (${tps}/strip)` : ""}`;
+  if (unit === "pack") return `1 box (${spb} strip)`;
+  return `1 strip${tps > 1 ? ` (${tps} tablet)` : ""}`;
 }
 
 /** Price for one selected sale unit, from base strip/pata price. */

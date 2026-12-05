@@ -115,7 +115,7 @@ export default function MobizoneReceiptSettingsScreen(): React.JSX.Element {
 
   function save(): void {
     saveMobizoneReceiptSettings(branchCode, settings);
-    Alert.alert("Saved", "MobiZone phone-shop bill ab yeh design use karega.");
+    Alert.alert("Saved", "MobiZone phone-shop bills will use this design.");
   }
 
   function applyPreset(name: "teal" | "classic" | "navy"): void {

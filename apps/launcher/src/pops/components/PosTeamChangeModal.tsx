@@ -68,7 +68,7 @@ export function PosTeamChangeModal({ onClose, onSuccess }: Props): JSX.Element {
           <div>
             <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Team / AP change</h2>
             <p className="mt-0.5 text-[11px] text-slate-500">
-              Shift waiter / rider select karein — bills aur reports isi naam pe alag aayengi.
+              Select the shift waiter / rider — bills and reports will be grouped under this name.
             </p>
           </div>
           <button
@@ -113,7 +113,7 @@ export function PosTeamChangeModal({ onClose, onSuccess }: Props): JSX.Element {
               ))}
             </select>
             <p className="text-[10px] text-slate-500">
-              Delivery order pe default rider yahan se auto select hoga (override possible).
+              The default rider for delivery orders will be selected from here (override possible).
             </p>
           </label>
 

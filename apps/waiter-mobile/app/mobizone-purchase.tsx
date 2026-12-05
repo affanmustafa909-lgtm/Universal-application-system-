@@ -98,7 +98,7 @@ export default function MobizonePurchaseScreen(): React.JSX.Element {
 
   function onSave(): void {
     if (!ready) {
-      Alert.alert("Please wait", "Data abhi load ho raha hai — 1 second baad try karein.");
+      Alert.alert("Please wait", "Data is still loading — try again in a second.");
       return;
     }
     if (!sellerName.trim() || !imei.trim() || !brand.trim() || !model.trim() || !(priceN > 0)) {
@@ -108,11 +108,11 @@ export default function MobizonePurchaseScreen(): React.JSX.Element {
     const resolvedBankId =
       bankAccountId || (bankN > 0 && db.bankAccounts.length === 1 ? db.bankAccounts[0]!.id : "");
     if (bankN > 0 && !resolvedBankId) {
-      Alert.alert("Bank account", "Bank amount ke liye account select karein.");
+      Alert.alert("Bank account", "Select an account for the bank amount.");
       return;
     }
     if (remaining > 0 && !dueDate.trim()) {
-      Alert.alert("Due date", "Udhaar / remaining balance ke liye due date likhein (YYYY-MM-DD).");
+      Alert.alert("Due date", "Enter a due date for credit / remaining balance (YYYY-MM-DD).");
       return;
     }
     const acc = db.bankAccounts.find((a) => a.id === resolvedBankId);
@@ -398,7 +398,7 @@ export default function MobizonePurchaseScreen(): React.JSX.Element {
                 ["cash", "Cash"],
                 ["bank", "Bank"],
                 ["split", "Split"],
-                ["udhaar", "Udhaar"],
+                ["udhaar", "Credit"],
               ] as const
             ).map(([m, label]) => (
               <MzChip
@@ -461,7 +461,7 @@ export default function MobizonePurchaseScreen(): React.JSX.Element {
             </>
           ) : null}
           {remaining > 0 ? (
-            <MzField label="Due date (udhaar)">
+            <MzField label="Due date (credit)">
               <MzInput
                 value={dueDate}
                 onChangeText={setDueDate}
@@ -469,7 +469,7 @@ export default function MobizonePurchaseScreen(): React.JSX.Element {
               />
             </MzField>
           ) : null}
-          <MzField label="Note (bill pe print)">
+          <MzField label="Note (printed on bill)">
             <MzInput
               value={note}
               onChangeText={setNote}

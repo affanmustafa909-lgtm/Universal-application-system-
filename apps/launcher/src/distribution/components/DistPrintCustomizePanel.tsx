@@ -230,8 +230,8 @@ export function DistPrintCustomizePanel({
           Distribution documents (A4 report style)
         </h3>
         <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-          Top se template choose karo — har document type ka <strong>alag design</strong> save hota
-          hai. Neeche <strong>3 report looks</strong> + report number sequence settings hain.
+          Choose a template above — each document type saves a <strong>separate design</strong>.
+          Below: <strong>3 report looks</strong> + report number sequence settings.
         </p>
       </div>
 
@@ -243,7 +243,7 @@ export function DistPrintCustomizePanel({
               Report print — 3 designs
             </h4>
             <p className="mt-0.5 text-[11px] text-slate-500">
-              Har report print isi look se niklegi. Brand color + watermark Customize yahan se.
+              Every report print uses this look. Set brand color + watermark Customize here.
               {reportDirty ? (
                 <span className="ml-2 text-amber-600 dark:text-amber-400">· Unsaved</span>
               ) : null}
@@ -342,7 +342,7 @@ export function DistPrintCustomizePanel({
             <strong className="font-mono text-slate-800 dark:text-slate-200">
               {formatReportNumber(reportSettings.number, reportSettings.number.nextNumber)}
             </strong>
-            . Prefix / start / padding yahan set karo.
+            . Set prefix / start / padding here.
           </p>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <Field
@@ -413,7 +413,7 @@ export function DistPrintCustomizePanel({
       <section className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-            Template — design kis ke liye
+            Template — which design
           </h4>
           <span className="text-[11px] text-slate-500">
             Selected: <strong className="text-slate-800 dark:text-slate-200">{activeTemplate?.name}</strong>

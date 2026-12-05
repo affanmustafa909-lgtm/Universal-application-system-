@@ -104,7 +104,7 @@ export default function MobizoneStockScreen(): React.JSX.Element {
         </View>
 
         {stock.length === 0 ? (
-          <MzEmpty title="No stock yet" note="Purchase se phone add karein" />
+          <MzEmpty title="No stock yet" note="Add phones from Purchase" />
         ) : (
           stock.map((d) => (
             <MzCard

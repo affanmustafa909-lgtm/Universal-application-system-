@@ -96,7 +96,7 @@ export function createSampleFilledSheet(opts: {
   managerName?: string;
 }): IceCreamDailySheet {
   const sheet = createBlankSheet(opts);
-  sheet.managerName = opts.managerName ?? "مینجر";
+  sheet.managerName = opts.managerName ?? "Manager";
   sheet.expenses = {
     cash_cream: 2500,
     sugar: 1200,

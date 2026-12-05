@@ -76,7 +76,7 @@ export function EnterprisePrintDashboard({
       if (!detail) return;
       const order = detail.orderId ? ` — ${detail.orderId}` : "";
       if (detail.ok) {
-        setNotice(`Print ho gaya${order}`);
+        setNotice(`Printed${order}`);
       } else {
         setNotice(`Print failed${order}${detail.error ? `: ${detail.error}` : ""}`);
       }
@@ -186,8 +186,8 @@ export function EnterprisePrintDashboard({
           <div>
             <div className="font-semibold text-sky-50">Desktop app required for LAN server</div>
             <p className="mt-1 text-xs leading-relaxed text-sky-100/80">
-              Browser mode mein Start disable hai. Silent mobile printing ke liye Windows{" "}
-              <span className="font-medium text-white">.exe</span> se launcher kholo, phir Start dabao.
+              Start is disabled in browser mode. For silent mobile printing, open the Windows{" "}
+              <span className="font-medium text-white">.exe</span> launcher, then press Start.
             </p>
           </div>
         </div>
@@ -228,7 +228,7 @@ export function EnterprisePrintDashboard({
               <p className="mt-0.5 text-xs text-slate-400">
                 {running && status?.localIp
                   ? `${status.localIp}:${status.port}`
-                  : "Mobile & POS yahan se silent print jobs bhejte hain"}
+                  : "Mobile & POS send silent print jobs from here"}
                 {cloudOk ? " · Cloud synced" : ""}
               </p>
             </div>
@@ -343,7 +343,7 @@ export function EnterprisePrintDashboard({
           ) : null}
           <div className="space-y-2">
             {discovered.length === 0 ? (
-              <p className="text-xs text-slate-500">Discover dabao — network pe servers dhoondhega.</p>
+              <p className="text-xs text-slate-500">Press Discover — it will search for servers on the network.</p>
             ) : (
               discovered.map((s) => (
                 <div
@@ -379,7 +379,7 @@ export function EnterprisePrintDashboard({
           <h3 className="mb-3 text-sm font-semibold text-white">Live queue</h3>
           <div className="max-h-64 space-y-1.5 overflow-y-auto">
             {queue.length === 0 ? (
-              <p className="text-xs text-slate-500">Queue empty — prints yahan dikhenge jab queue on ho.</p>
+              <p className="text-xs text-slate-500">Queue empty — prints will appear here when the queue is on.</p>
             ) : (
               queue.slice(0, 30).map((job) => (
                 <div

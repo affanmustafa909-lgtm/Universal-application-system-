@@ -94,7 +94,7 @@ export function StoreCheckoutModal({
     }
 
     if (isCredit && !hasCustomer) {
-      setPaymentError("Select a customer before credit sale (udhaar).");
+      setPaymentError("Select a customer before credit sale.");
       return;
     }
 

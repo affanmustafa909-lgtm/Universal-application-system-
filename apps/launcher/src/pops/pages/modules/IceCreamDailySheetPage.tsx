@@ -54,7 +54,7 @@ export function IceCreamDailySheetPage(): JSX.Element {
         businessDate: date,
         branchCode,
         branchName,
-        managerName: email?.split("@")[0] ?? "مینجر",
+        managerName: email?.split("@")[0] ?? "Manager",
       }),
     );
   }, [branchCode, branchName, date, email]);
@@ -90,7 +90,7 @@ export function IceCreamDailySheetPage(): JSX.Element {
     };
     saveDailySheet(next);
     setSheet(next);
-    setNotice(`روزمرہ شیٹ محفوظ ہو گئی · ${date} · ${branchName}`);
+    setNotice(`Daily sheet saved · ${date} · ${branchName}`);
   }
 
   const syncExpenses = useMutation({
@@ -104,14 +104,14 @@ export function IceCreamDailySheetPage(): JSX.Element {
           amount: sheet.expenses[line.key],
           expenseDate: date,
           vendor: "Shehryar Ice Cream Daily Sheet",
-          description: `${line.labelUr} (${line.labelEn}) · daily sheet ${date}`,
+          description: `${line.labelEn} · daily sheet ${date}`,
         });
       }
       return lines.length;
     },
     onSuccess: (n) => {
       onSaveLocal();
-      setNotice(`${n} خرچے accounting میں بھیجے گئے · شیٹ محفوظ`);
+      setNotice(`${n} expense(s) sent to accounting · sheet saved`);
     },
     onError: (err: Error) => setError(err.message),
   });
@@ -119,15 +119,15 @@ export function IceCreamDailySheetPage(): JSX.Element {
   const inputClass = `${fieldInputClass} w-full text-sm`;
 
   return (
-    <div className="space-y-4" dir="rtl">
+    <div className="space-y-4">
       <PageHeader
-        title="شہریار آئسکریم — روزمرہ شیٹ"
-        subtitle="پرنٹ فارم جیسا ڈیجیٹل روزانہ ریکارڈ · خرچہ · کپ · دودھ / کریم"
+        title="Shehryar Ice Cream — Daily sheet"
+        subtitle="Digital daily record matching the print form · expenses · cups · milk / cream"
       />
 
       <details className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-950/40">
         <summary className="cursor-pointer text-sm font-medium text-slate-700 dark:text-slate-200">
-          اصل پرنٹ فارم کی تصویر (حوالہ)
+          Original print form image (reference)
         </summary>
         <img
           src="/shehryar/daily-sheet.jpg"
@@ -150,12 +150,12 @@ export function IceCreamDailySheetPage(): JSX.Element {
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950/40">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
           <div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">شہریار آئسکریم</h2>
-            <p className="text-xs text-slate-500">Shehryar Ice Cream · Daily sheet</p>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Shehryar Ice Cream</h2>
+            <p className="text-xs text-slate-500">Daily sheet</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <label className="text-xs text-slate-500">
-              مورخہ
+              Date
               <input
                 type="date"
                 className={`${inputClass} mt-1 min-w-[10rem]`}
@@ -164,11 +164,11 @@ export function IceCreamDailySheetPage(): JSX.Element {
               />
             </label>
             <label className="text-xs text-slate-500">
-              برانچ
+              Branch
               <input className={`${inputClass} mt-1 min-w-[8rem]`} value={branchName} readOnly />
             </label>
             <label className="text-xs text-slate-500">
-              نام مینیجر
+              Manager name
               <input
                 className={`${inputClass} mt-1 min-w-[10rem]`}
                 value={sheet.managerName}
@@ -182,9 +182,9 @@ export function IceCreamDailySheetPage(): JSX.Element {
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="bg-slate-50 text-slate-600 dark:bg-slate-900/80 dark:text-slate-300">
-                <th className="border border-slate-200 px-2 py-1.5 dark:border-slate-700">نمبر شمار</th>
-                <th className="border border-slate-200 px-2 py-1.5 text-right dark:border-slate-700">نام اشیاء</th>
-                <th className="border border-slate-200 px-2 py-1.5 dark:border-slate-700">رقم</th>
+                <th className="border border-slate-200 px-2 py-1.5 dark:border-slate-700">#</th>
+                <th className="border border-slate-200 px-2 py-1.5 text-left dark:border-slate-700">Item</th>
+                <th className="border border-slate-200 px-2 py-1.5 dark:border-slate-700">Amount</th>
               </tr>
             </thead>
             <tbody>
@@ -194,17 +194,13 @@ export function IceCreamDailySheetPage(): JSX.Element {
                     {idx + 1}
                   </td>
                   <td className="border border-slate-200 px-2 py-1 dark:border-slate-700">
-                    <div className="font-medium text-slate-900 dark:text-white">{line.labelUr}</div>
-                    <div className="text-[10px] text-slate-400" dir="ltr">
-                      {line.labelEn}
-                    </div>
+                    <div className="font-medium text-slate-900 dark:text-white">{line.labelEn}</div>
                   </td>
                   <td className="border border-slate-200 px-2 py-1 dark:border-slate-700">
                     <input
                       type="number"
                       min={0}
                       className={`${inputClass} text-left tabular-nums`}
-                      dir="ltr"
                       value={sheet.expenses[line.key] || ""}
                       onChange={(e) => setExpense(line.key, num(e.target.value))}
                     />
@@ -217,27 +213,25 @@ export function IceCreamDailySheetPage(): JSX.Element {
 
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
           <label className="text-xs text-slate-500">
-            نقد
+            Cash
             <input
               type="number"
               className={`${inputClass} mt-1 text-left tabular-nums`}
-              dir="ltr"
               value={sheet.cashPkr || ""}
               onChange={(e) => patch({ cashPkr: num(e.target.value) })}
             />
           </label>
           <label className="text-xs text-slate-500">
-            ٹوٹل سیل
+            Total sale
             <input
               type="number"
               className={`${inputClass} mt-1 text-left tabular-nums`}
-              dir="ltr"
               value={sheet.totalSalePkr || ""}
               onChange={(e) => patch({ totalSalePkr: num(e.target.value) })}
             />
           </label>
           <label className="text-xs text-slate-500">
-            دستخط
+            Signature
             <input
               className={`${inputClass} mt-1`}
               value={sheet.signature}
@@ -247,25 +241,25 @@ export function IceCreamDailySheetPage(): JSX.Element {
         </div>
 
         <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
-          ٹوٹل خرچہ:{" "}
-          <span className="tabular-nums" dir="ltr">
+          Total expense:{" "}
+          <span className="tabular-nums">
             Rs {totalExpense.toLocaleString()}
           </span>
         </div>
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950/40">
-        <h3 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">کپ انوینٹری</h3>
+        <h3 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">Cup inventory</h3>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {(
             [
-              ["previous", "سابقہ کپ"],
-              ["dailyIn", "ڈیلی آنے والا کپ"],
-              ["total", "ٹوٹل کپ"],
-              ["sold", "سیل کپ"],
-              ["remaining", "بقایا کپ"],
-              ["extra", "اضافی کپ"],
-              ["short", "کمی کپ"],
+              ["previous", "Previous cups"],
+              ["dailyIn", "Daily incoming cups"],
+              ["total", "Total cups"],
+              ["sold", "Sold cups"],
+              ["remaining", "Remaining cups"],
+              ["extra", "Extra cups"],
+              ["short", "Short cups"],
             ] as const
           ).map(([field, label]) => (
             <label key={field} className="text-xs text-slate-500">
@@ -277,7 +271,6 @@ export function IceCreamDailySheetPage(): JSX.Element {
                 className={`${inputClass} mt-1 text-left tabular-nums ${
                   field === "total" || field === "remaining" ? "bg-slate-50 dark:bg-slate-900" : ""
                 }`}
-                dir="ltr"
                 value={sheet.cups[field] || ""}
                 onChange={(e) => setCup(field, num(e.target.value))}
               />
@@ -287,44 +280,40 @@ export function IceCreamDailySheetPage(): JSX.Element {
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950/40">
-        <h3 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">دودھ / کریم</h3>
+        <h3 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">Milk / cream</h3>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <label className="text-xs text-slate-500">
-            ڈیلی ٹوٹل دودھ
+            Daily total milk
             <input
               type="number"
               className={`${inputClass} mt-1 text-left tabular-nums`}
-              dir="ltr"
               value={sheet.milkQty || ""}
               onChange={(e) => patch({ milkQty: num(e.target.value) })}
             />
           </label>
           <label className="text-xs text-slate-500">
-            دودھ پیسے رقم
+            Milk amount
             <input
               type="number"
               className={`${inputClass} mt-1 text-left tabular-nums`}
-              dir="ltr"
               value={sheet.milkAmountPkr || ""}
               onChange={(e) => patch({ milkAmountPkr: num(e.target.value) })}
             />
           </label>
           <label className="text-xs text-slate-500">
-            ڈیلی ٹوٹل کریم
+            Daily total cream
             <input
               type="number"
               className={`${inputClass} mt-1 text-left tabular-nums`}
-              dir="ltr"
               value={sheet.creamQty || ""}
               onChange={(e) => patch({ creamQty: num(e.target.value) })}
             />
           </label>
           <label className="text-xs text-slate-500">
-            کریم پیسے رقم
+            Cream amount
             <input
               type="number"
               className={`${inputClass} mt-1 text-left tabular-nums`}
-              dir="ltr"
               value={sheet.creamAmountPkr || ""}
               onChange={(e) => patch({ creamAmountPkr: num(e.target.value) })}
             />
@@ -332,7 +321,7 @@ export function IceCreamDailySheetPage(): JSX.Element {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2" dir="ltr">
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
           className="rounded-md bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400"
@@ -356,7 +345,7 @@ export function IceCreamDailySheetPage(): JSX.Element {
               businessDate: date,
               branchCode,
               branchName,
-              managerName: sheet.managerName || "مینجر",
+              managerName: sheet.managerName || "Manager",
             });
             setSheet(filled);
             saveDailySheet(filled);

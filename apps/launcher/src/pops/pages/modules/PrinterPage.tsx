@@ -2723,7 +2723,7 @@ function PrintQueueTab({ branchCode }: { branchCode: string }): JSX.Element {
               Print queue monitor
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              Order, KOT, receipt, PRA/FBR — pass/fail, slow, timeout, aur queue stuck yahan dikhega.
+              Order, KOT, receipt, PRA/FBR — pass/fail, slow, timeout, and stuck queue jobs appear here.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -2813,7 +2813,7 @@ function PrintQueueTab({ branchCode }: { branchCode: string }): JSX.Element {
             {missedCloud.length > 0 ? ` · ${missedCloud.length} failed on cloud queue` : ""}
             {missedLive.length > 0 ? ` · ${missedLive.length} failed on branch queue` : ""}
             {pendingStuck.length > 0
-              ? ` · ${pendingStuck.length} stuck in queue — EXE online / printer check karein`
+              ? ` · ${pendingStuck.length} stuck in queue — check that the EXE is online / printer is ready`
               : ""}
             .
           </div>
@@ -3213,8 +3213,8 @@ function PrinterManagement({ branchCode }: { branchCode: string }): JSX.Element 
           <div>
             <div className="font-semibold text-sky-50">Browser mode</div>
             <p className="mt-1 text-xs leading-relaxed text-sky-100/85">
-              PDF / XPS link kar sakte ho. Silent USB print aur Branch Server ke liye desktop{" "}
-              <span className="font-medium text-white">.exe</span> use karo.
+              You can link PDF / XPS. For silent USB print and Branch Server, use the desktop{" "}
+              <span className="font-medium text-white">.exe</span>.
             </p>
           </div>
         </div>

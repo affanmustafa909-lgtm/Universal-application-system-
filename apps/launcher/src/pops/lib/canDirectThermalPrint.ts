@@ -63,20 +63,20 @@ export function describeAutoPrintReadiness(input: {
   if (!isDesktopAppRuntime()) {
     return {
       ready: false,
-      hint: "Browser silent print nahi karta — Desktop EXE (v0.3.37) install karke wahan se chalayein.",
+      hint: "The browser cannot silent-print — install the Desktop EXE (v0.3.37) and run it from there.",
     };
   }
   const osName = (input.systemPrinterName ?? "").trim();
   if (!osName) {
     return {
       ready: false,
-      hint: "Receipt printer par Windows OS printer link karein: Printer → Receipt → Link OS printer (EPSON/XP name).",
+      hint: "Link a Windows OS printer on the Receipt printer: Printer → Receipt → Link OS printer (EPSON/XP name).",
     };
   }
   if (isVirtualSystemPrinter(osName)) {
     return {
       ready: false,
-      hint: `“${osName}” PDF/XPS hai — physical thermal printer link karein.`,
+      hint: `“${osName}” is PDF/XPS — link a physical thermal printer.`,
     };
   }
   if (!canDirectThermalPrint(input.claims, input.displayRole)) {
@@ -85,7 +85,7 @@ export function describeAutoPrintReadiness(input: {
   if (!isPosPrintStationEnabled()) {
     return {
       ready: false,
-      hint: "Printer settings mein “This PC is POS print station” ON karein.",
+      hint: "Turn on “This PC is POS print station” in Printer settings.",
     };
   }
   return { ready: true };

@@ -564,7 +564,7 @@ export function OrdersPage(): JSX.Element {
         (ordersQuery.data ?? []).find((b) => b.id === quickPrintBillId && b.status === "completed");
       const bill = fromSelection ?? fromFocus ?? null;
       if (!bill) {
-        setNotice("Pehle completed bill select/open karein, phir P dabayein (quick print).");
+        setNotice("Select or open a completed bill first, then press P (quick print).");
         return;
       }
       e.preventDefault();
