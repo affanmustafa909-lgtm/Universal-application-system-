@@ -1,0 +1,17 @@
+{
+  "name": "universal-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "cross-env PLATFORM_EDITION=suite pnpm --filter @platform/launcher exec vite --host 127.0.0.1 --port 1420 --strictPort --config ../../apps/launcher/vite.config.ts",
+    "build": "node ./scripts/build.mjs",
+    "preview": "vite preview --outDir dist --port 1420"
+  },
+  "devDependencies": {
+    "cross-env": "^7.0.3"
+  }
+}
