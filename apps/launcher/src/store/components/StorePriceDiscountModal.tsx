@@ -81,7 +81,7 @@ export function StorePriceDiscountModal({ line, onClose, onSave }: Props): JSX.E
         <div className="space-y-4 p-4">
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Choose Quick Discount</p>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {QUICK_DISCOUNTS.map((pct) => (
                 <button
                   key={pct}
@@ -106,7 +106,7 @@ export function StorePriceDiscountModal({ line, onClose, onSave }: Props): JSX.E
 
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Edit Price or Discount Amount</p>
-            <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-end gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-end">
               <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
                 Quantity
                 <input
@@ -138,7 +138,7 @@ export function StorePriceDiscountModal({ line, onClose, onSave }: Props): JSX.E
               </label>
             </div>
 
-            <div className="mt-3 grid grid-cols-3 gap-2">
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
               <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
                 Discount
                 <input

@@ -308,7 +308,7 @@ export function StorePurchaseOrdersPage(): JSX.Element {
 
           {lines.length > 0 ? (
             <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-              <table className="w-full min-w-[36rem] text-left text-xs sm:min-w-[48rem] lg:min-w-[960px]">
+              <table className="w-full min-w-0 text-left text-xs sm:min-w-[36rem] lg:min-w-[48rem] xl:min-w-[960px]">
                 <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   <tr>
                     <th className="px-3 py-2">
@@ -848,7 +848,7 @@ export function StoreGrnPage(): JSX.Element {
         ) : null}
 
         <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-          <table className="w-full min-w-[36rem] text-left text-xs sm:min-w-[48rem] lg:min-w-[980px]">
+          <table className="w-full min-w-0 text-left text-xs sm:min-w-[36rem] lg:min-w-[48rem] xl:min-w-[980px]">
             <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <tr>
                 <th className="px-3 py-2">Item</th>

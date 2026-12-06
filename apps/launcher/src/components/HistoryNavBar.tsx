@@ -60,10 +60,10 @@ export function HistoryNavBar(): JSX.Element | null {
   if (posImmersive) return null;
 
   return (
-    <header className="sticky top-0 z-[100] grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-slate-200 bg-white/95 px-3 py-2 backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:border-slate-800/90 dark:bg-slate-900/95 dark:supports-[backdrop-filter]:bg-slate-900/80">
-      <div className="flex min-w-0 items-center gap-1 justify-self-start">
+    <header className="sticky top-0 z-[100] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 border-b border-slate-200 bg-white/95 px-2 py-2 backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:border-slate-800/90 dark:bg-slate-900/95 dark:supports-[backdrop-filter]:bg-slate-900/80 sm:gap-2 sm:px-3">
+      <div className="flex min-w-0 items-center gap-1 justify-self-start overflow-hidden sm:gap-2">
         <button type="button" className={navBtnClass} onClick={goBack} disabled={!canGoBack} aria-label="Go back">
-          ← Back
+          ← <span className="hidden sm:inline">Back</span>
         </button>
         <button
           type="button"
@@ -72,7 +72,7 @@ export function HistoryNavBar(): JSX.Element | null {
           disabled={!canGoForward}
           aria-label="Go forward"
         >
-          Forward →
+          <span className="hidden sm:inline">Forward </span>→
         </button>
       </div>
 

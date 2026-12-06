@@ -262,7 +262,7 @@ export function PharmacyDoctorsPage(): JSX.Element {
           </section>
 
           <section>
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <h3 className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Commission ledger</h3>
               <button
                 type="button"

@@ -186,7 +186,7 @@ export function ChangeOrderTableModal({
               {sectionTables.length === 0 ? (
                 <p className="floor-modal-body-text">No tables in this section.</p>
               ) : (
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
                   {sectionTables.map((t) => {
                     const isCurrent = currentTableNumber != null && t.tableNumber === currentTableNumber;
                     const booked = t.bookingStatus === "booked" && !isCurrent;

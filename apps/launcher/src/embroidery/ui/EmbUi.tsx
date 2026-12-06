@@ -115,7 +115,7 @@ export function EmbDataTable<T extends object>({
 }): JSX.Element {
   return (
     <div className="-mx-1 overflow-x-auto rounded-lg border border-slate-200 bg-white sm:mx-0 dark:border-slate-800 dark:bg-slate-950/30">
-      <table className="w-full min-w-[20rem] border-collapse text-left text-sm">
+      <table className="w-full min-w-0 border-collapse text-left text-sm sm:min-w-[32rem]">
         <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:bg-slate-900/90">
           <tr>
             {columns.map((c) => (

@@ -60,7 +60,7 @@ export function StoreSalesReceiptTable({
     <div className="space-y-3">
       {/* Desktop / tablet table */}
       <div className="hidden overflow-x-auto rounded-xl border border-slate-200 shadow-sm dark:border-slate-800 md:block">
-        <table className="w-full min-w-[36rem] border-collapse text-left text-[11px] sm:min-w-[48rem] lg:min-w-[960px]">
+        <table className="w-full min-w-0 border-collapse text-left text-[11px] md:min-w-[36rem] lg:min-w-[48rem] xl:min-w-[960px]">
           <thead className="bg-amber-50 text-[10px] font-bold uppercase tracking-wide text-slate-600 dark:bg-amber-950/25 dark:text-slate-300">
             <tr>
               {visibleCols.map((col) => (

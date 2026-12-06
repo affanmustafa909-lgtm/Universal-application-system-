@@ -3696,7 +3696,7 @@ export function PosPage(): JSX.Element {
                 className={
                   cartLayout === "list"
                     ? "flex flex-col gap-1.5"
-                    : "grid grid-cols-3 gap-2"
+                    : "grid grid-cols-2 gap-2 sm:grid-cols-3"
                 }
                 style={
                   cartLayout === "grid"

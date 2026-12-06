@@ -412,19 +412,22 @@ export function PosCheckoutModal({
                   {showDenominations ? (
                     <div className="mt-2 space-y-1">
                       {PKR_CASH_DENOMINATIONS.map((d) => (
-                        <div key={d.value} className="grid grid-cols-12 items-center gap-2">
-                          <span className="col-span-3 text-[10px] text-slate-400">Rs {d.label}</span>
+                        <div
+                          key={d.value}
+                          className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-12"
+                        >
+                          <span className="text-[10px] text-slate-400 sm:col-span-3">Rs {d.label}</span>
                           <input
                             type="number"
                             min={0}
-                            className="col-span-4 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-right text-[10px] text-white"
+                            className="min-w-0 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-right text-[10px] text-white sm:col-span-4"
                             value={denomQty[d.value] ?? ""}
                             onChange={(e) =>
                               setDenomQty((prev) => ({ ...prev, [d.value]: e.target.value }))
                             }
                             placeholder="Qty"
                           />
-                          <span className="col-span-5 text-right text-[10px] tabular-nums text-slate-500">
+                          <span className="text-right text-[10px] tabular-nums text-slate-500 sm:col-span-5">
                             Rs {rowTotalForDenomination(d.value, denomQty[d.value] ?? "").toLocaleString()}
                           </span>
                         </div>

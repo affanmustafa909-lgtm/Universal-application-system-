@@ -87,7 +87,7 @@ export function DistMasterDrawer({
 
 export function DistDrawerField({ label, value }: { label: string; value?: ReactNode }): JSX.Element {
   return (
-    <div className="grid grid-cols-[7rem_1fr] gap-2 border-b border-slate-100 py-1.5 text-sm last:border-0 dark:border-slate-800">
+    <div className="grid grid-cols-1 gap-0.5 border-b border-slate-100 py-1.5 text-sm last:border-0 dark:border-slate-800 sm:grid-cols-[7rem_1fr] sm:gap-2">
       <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
       <dd className="text-slate-800 dark:text-slate-200">{value ?? "—"}</dd>
     </div>

@@ -229,9 +229,9 @@ export function PosSplitBillModal({
                     </div>
                     <div className="mt-2 space-y-1">
                       {(paymentsBySplit[split.index] ?? []).map((row, pi) => (
-                        <div key={pi} className="grid grid-cols-12 gap-1">
+                        <div key={pi} className="grid grid-cols-[1fr_1fr_auto] gap-1 sm:grid-cols-12">
                           <select
-                            className="col-span-5 rounded border border-slate-700 bg-slate-950 px-1 py-1 text-[10px] text-white"
+                            className="min-w-0 rounded border border-slate-700 bg-slate-950 px-1 py-1 text-[10px] text-white sm:col-span-5"
                             value={row.method}
                             onChange={(e) =>
                               updatePayment(split.index, pi, {
@@ -248,7 +248,7 @@ export function PosSplitBillModal({
                           <input
                             type="number"
                             min={0}
-                            className="col-span-5 rounded border border-slate-700 bg-slate-950 px-1 py-1 text-right text-[10px] text-white"
+                            className="min-w-0 rounded border border-slate-700 bg-slate-950 px-1 py-1 text-right text-[10px] text-white sm:col-span-5"
                             value={row.amount || ""}
                             onChange={(e) =>
                               updatePayment(split.index, pi, { amount: Number(e.target.value) || 0 })
@@ -257,7 +257,7 @@ export function PosSplitBillModal({
                           {(paymentsBySplit[split.index] ?? []).length > 1 ? (
                             <button
                               type="button"
-                              className="col-span-2 text-red-300"
+                              className="px-1 text-red-300 sm:col-span-2"
                               onClick={() =>
                                 setPaymentsBySplit((prev) => ({
                                   ...prev,
@@ -268,7 +268,7 @@ export function PosSplitBillModal({
                               ✕
                             </button>
                           ) : (
-                            <span className="col-span-2" />
+                            <span className="sm:col-span-2" />
                           )}
                         </div>
                       ))}

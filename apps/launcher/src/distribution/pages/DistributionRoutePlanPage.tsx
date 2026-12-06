@@ -76,7 +76,7 @@ export function DistributionRoutePlanPage(): JSX.Element {
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-xs text-slate-500">
           Route
-          <DistSelect className="mt-1 min-w-[16rem]" value={routeId} onChange={(e) => setRouteId(e.target.value)}>
+          <DistSelect className="mt-1 w-full min-w-0 sm:min-w-[16rem]" value={routeId} onChange={(e) => setRouteId(e.target.value)}>
             <option value="">Select a route from Geography</option>
             {(routes.data ?? []).map((r: { id: string; name: string; code?: string }) => (
               <option key={r.id} value={r.id}>
@@ -87,7 +87,7 @@ export function DistributionRoutePlanPage(): JSX.Element {
         </label>
         <label className="text-xs text-slate-500">
           Add customer
-          <DistSelect className="mt-1 min-w-[16rem]" value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+          <DistSelect className="mt-1 w-full min-w-0 sm:min-w-[16rem]" value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
             <option value="">Customer</option>
             {(customers.data ?? []).map((c: { id: string; name: string; code?: string }) => (
               <option key={c.id} value={c.id}>

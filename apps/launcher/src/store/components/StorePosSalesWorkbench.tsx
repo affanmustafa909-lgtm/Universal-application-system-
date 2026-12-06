@@ -341,7 +341,7 @@ export function StorePosSalesWorkbench(props: Props): JSX.Element {
             <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
               <div className="space-y-2">{discountControls}</div>
 
-              <div className="ml-auto min-w-[14rem] space-y-0.5 text-right text-xs text-slate-600 dark:text-slate-400">
+              <div className="w-full min-w-0 space-y-0.5 text-right text-xs text-slate-600 dark:text-slate-400 sm:ml-auto sm:w-auto sm:min-w-[14rem]">
                 <div className="flex justify-end gap-8">
                   <span>No. of Items Sold</span>
                   <span className="w-24 tabular-nums font-medium text-slate-900 dark:text-slate-100">

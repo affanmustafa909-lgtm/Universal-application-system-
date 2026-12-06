@@ -908,7 +908,7 @@ export function DistributionPsWindowPage(): JSX.Element {
                 ) : (
                   <>
                     {fieldQ.data ? (
-                      <div className="mb-3 grid grid-cols-3 gap-2 text-center text-xs">
+                      <div className="mb-3 grid grid-cols-1 gap-2 text-center text-xs sm:grid-cols-3">
                         <div className="rounded-md bg-slate-50 py-2 dark:bg-slate-900/50">
                           <div className="font-semibold tabular-nums">{fieldQ.data.summary.planned}</div>
                           <div className="text-slate-500">Planned</div>

@@ -550,9 +550,15 @@
 
 .taq-table {
   width: 100%;
-  min-width: 18rem;
+  min-width: 0;
   border-collapse: collapse;
   font-size: 0.8rem;
+}
+
+@media (min-width: 640px) {
+  .taq-table {
+    min-width: 32rem;
+  }
 }
 
 .taq-table thead {

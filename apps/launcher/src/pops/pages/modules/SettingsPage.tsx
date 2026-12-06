@@ -722,7 +722,7 @@ export function SettingsPage(): JSX.Element {
             order type must stay on.
           </p>
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[320px] text-left text-xs text-slate-400">
+            <table className="w-full min-w-0 text-left text-xs text-slate-400 sm:min-w-[320px]">
               <thead>
                 <tr className="border-b border-slate-700/80 text-[10px] uppercase tracking-wide text-slate-500">
                   <th className="pb-2 pr-2 font-medium">Order type</th>
@@ -794,7 +794,7 @@ export function SettingsPage(): JSX.Element {
               Discount) on Distribution Sale Window.
             </p>
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[320px] text-left text-xs text-slate-400">
+              <table className="w-full min-w-0 text-left text-xs text-slate-400 sm:min-w-[320px]">
                 <thead>
                   <tr className="border-b border-slate-700/80 text-[10px] uppercase tracking-wide text-slate-500">
                     <th className="pb-2 pr-2 font-medium">Panel</th>
@@ -1043,7 +1043,7 @@ export function SettingsPage(): JSX.Element {
               />
             </label>
             <div className="overflow-x-auto rounded-lg border border-slate-700/60">
-              <table className="w-full min-w-[360px] text-left text-xs text-slate-400">
+              <table className="w-full min-w-0 text-left text-xs text-slate-400 sm:min-w-[360px]">
                 <thead>
                   <tr className="border-b border-slate-700/80 text-[10px] uppercase tracking-wide text-slate-500">
                     <th className="px-3 py-2 font-medium">Order type</th>

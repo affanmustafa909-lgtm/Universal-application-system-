@@ -248,7 +248,7 @@ export function PharmacyCustomersPage(): JSX.Element {
 
       {historyId && historyQuery.data ? (
         <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">History — {historyQuery.data.patient.name}</h2>
             <button type="button" className="text-xs text-slate-500" onClick={() => setHistoryId(null)}>
               Close
@@ -275,7 +275,7 @@ export function PharmacyCustomersPage(): JSX.Element {
 
       <div className="flex flex-wrap items-center gap-2">
         <input
-          className={`${pharmacyInputClass} min-w-[12rem] flex-1 sm:max-w-xs`}
+          className={`${pharmacyInputClass} w-full min-w-0 flex-1 sm:min-w-[12rem] sm:max-w-xs`}
           placeholder="Search code, name, phone…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}

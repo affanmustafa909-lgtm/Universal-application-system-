@@ -352,7 +352,7 @@ export function MedicinesPage(): JSX.Element {
               <PharmacyInput type="number" min={0} value={form.dealerPrice} onChange={(e) => setForm({ ...form, dealerPrice: e.target.value })} />
             </PharmacyField>
             <PharmacyField label="Cost / min / MRP">
-              <div className="grid grid-cols-3 gap-1">
+              <div className="grid grid-cols-1 gap-1 sm:grid-cols-3">
                 <PharmacyInput type="number" min={0} placeholder="Cost" value={form.costPrice} onChange={(e) => setForm({ ...form, costPrice: e.target.value })} />
                 <PharmacyInput type="number" min={0} placeholder="Min" value={form.minSalePrice} onChange={(e) => setForm({ ...form, minSalePrice: e.target.value })} />
                 <PharmacyInput type="number" min={0} placeholder="MRP" value={form.maxRetailPrice} onChange={(e) => setForm({ ...form, maxRetailPrice: e.target.value })} />

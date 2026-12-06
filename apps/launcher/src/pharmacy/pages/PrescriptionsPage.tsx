@@ -484,7 +484,7 @@ export function PrescriptionsPage(): JSX.Element {
                 </div>
 
                 <div className="mt-3 overflow-x-auto">
-                  <table className="w-full min-w-[28rem] border-collapse text-sm">
+                  <table className="w-full min-w-0 border-collapse text-sm sm:min-w-[28rem]">
                     <thead>
                       <tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                         <th className="pb-2 pr-3">Medicine</th>

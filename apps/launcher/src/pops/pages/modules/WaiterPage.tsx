@@ -1170,7 +1170,7 @@ export function WaiterPage(): JSX.Element {
                 No tables yet. Add them under Tables.
               </p>
             ) : (
-              <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                 {floorTables.map((t) => {
                   const active = tableId === t.tableNumber;
                   const hasDraft = (drafts[t.tableNumber]?.cart.length ?? 0) > 0;
