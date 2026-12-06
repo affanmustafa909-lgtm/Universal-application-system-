@@ -38,6 +38,9 @@ import { isSuperAdminClaims } from "./lib/jwt";
 const AcceptInvitePage = lazy(() =>
   import("./pages/AcceptInvitePage").then((m) => ({ default: m.AcceptInvitePage })),
 );
+const PublicMenuPage = lazy(() =>
+  import("./pages/PublicMenuPage").then((m) => ({ default: m.PublicMenuPage })),
+);
 const DashboardPage = lazy(() =>
   import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })),
 );
@@ -154,6 +157,14 @@ export function App(): JSX.Element {
           <Routes>
           <Route path="/role" element={<RoleSelectPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/m/:menuToken"
+            element={
+              <Suspense fallback={<div className={screenCenterClass}>Loading menu…</div>}>
+                <PublicMenuPage />
+              </Suspense>
+            }
+          />
           <Route path="/" element={<SystemSelectPage />} />
           <Route
             path="/super-admin"

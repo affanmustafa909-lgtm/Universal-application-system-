@@ -21,6 +21,7 @@ import {
   updateMenuItem,
   uploadMenuImage,
 } from "../../api/menu";
+import { RestaurantMenuQrCard } from "../../components/RestaurantMenuQrCard";
 import { accentValueClass, amberPillActiveClass, linkActionClass, linkDangerClass, linkWarningClass, mutedClass, noticeSuccessClass, pillInactiveClass } from "../../lib/themeClasses";
 import { Badge } from "../../ui/Badge";
 import { MenuImagePicker, MenuImageThumb } from "../../ui/MenuImagePicker";
@@ -1111,6 +1112,8 @@ export function MenuPage(): JSX.Element {
           </>
         }
       />
+
+      <RestaurantMenuQrCard branchCode={branch.code} />
 
       {menuTransferNotice ? (
         <p className={noticeSuccessClass}>{menuTransferNotice}</p>

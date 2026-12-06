@@ -25,10 +25,12 @@ export function ThemeToggle({ compact = false }: Props): JSX.Element {
   const isIceCream = systemId === "ice-cream-bar";
   const [scheme, setScheme] = useState<IceCreamScheme>(getStoredIceCreamScheme);
 
+  const btnPad = compact ? "h-7 px-2" : "px-2 py-1";
+
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className={`flex items-center gap-1.5 ${compact ? "h-8 flex-nowrap" : "flex-wrap"}`}>
       <div
-        className="inline-flex rounded-md border border-[color:var(--line)] bg-[var(--brand-cream)] p-0.5"
+        className={`inline-flex items-center rounded-md border border-[color:var(--line)] bg-[var(--brand-cream)] p-0.5 ${compact ? "h-8" : ""}`}
         role="group"
         aria-label="Theme"
       >
@@ -42,7 +44,8 @@ export function ThemeToggle({ compact = false }: Props): JSX.Element {
               title={`${option.label} mode`}
               onClick={() => setMode(option.id)}
               className={[
-                "inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition",
+                "inline-flex items-center gap-1 rounded text-xs font-medium transition",
+                btnPad,
                 active
                   ? "bg-[var(--brand)] text-[color:var(--brand-fg,#fff)] shadow-sm"
                   : "text-[color:var(--muted)] hover:bg-[var(--card)] hover:text-[color:var(--ink)]",
@@ -57,7 +60,7 @@ export function ThemeToggle({ compact = false }: Props): JSX.Element {
 
       {isIceCream ? (
         <div
-          className="inline-flex rounded-md border border-[color:var(--line)] bg-[var(--brand-cream)] p-0.5"
+          className={`inline-flex items-center rounded-md border border-[color:var(--line)] bg-[var(--brand-cream)] p-0.5 ${compact ? "h-8" : ""}`}
           role="group"
           aria-label="Color scheme"
         >
@@ -74,7 +77,8 @@ export function ThemeToggle({ compact = false }: Props): JSX.Element {
                   setScheme(option.id);
                 }}
                 className={[
-                  "inline-flex items-center gap-1 rounded px-2 py-1 text-[10px] font-semibold transition",
+                  "inline-flex items-center gap-1 rounded text-[10px] font-semibold transition",
+                  btnPad,
                   active
                     ? "bg-[var(--brand)] text-[color:var(--brand-fg,#fff)] shadow-sm"
                     : "text-[color:var(--muted)] hover:bg-[var(--card)] hover:text-[color:var(--ink)]",

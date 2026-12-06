@@ -58,6 +58,8 @@ export function HistoryNavBar(): JSX.Element | null {
 
   // After all hooks — true full-screen POS must cover light-mode top chrome.
   if (posImmersive) return null;
+  // Customer QR menu page — no staff chrome.
+  if (location.pathname.startsWith("/m/")) return null;
 
   return (
     <header className="sticky top-0 z-[100] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 border-b border-slate-200 bg-white/95 px-2 py-2 backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:border-slate-800/90 dark:bg-slate-900/95 dark:supports-[backdrop-filter]:bg-slate-900/80 sm:gap-2 sm:px-3">

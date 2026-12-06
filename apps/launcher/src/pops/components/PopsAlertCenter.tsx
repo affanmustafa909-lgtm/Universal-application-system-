@@ -110,7 +110,7 @@ export function PopsAlertCenter(): JSX.Element {
       <div className="relative" ref={panelRef}>
         <button
           type="button"
-          className="relative inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-xs text-slate-300 transition hover:border-slate-700 hover:text-white"
+          className="relative inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-800 bg-slate-900/60 px-2.5 text-xs text-slate-300 transition hover:border-slate-700 hover:text-white"
           aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} active` : ""}`}
           onClick={() => setOpen((v) => !v)}
         >

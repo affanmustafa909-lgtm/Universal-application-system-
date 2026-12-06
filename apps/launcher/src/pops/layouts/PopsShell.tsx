@@ -351,11 +351,11 @@ export function PopsShell(): JSX.Element {
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {showHeader ? (
-          <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[color:var(--line)] bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900/30 sm:gap-3 sm:px-4 sm:py-3 md:px-6">
+          <header className="flex h-14 min-h-14 shrink-0 items-center justify-between gap-3 overflow-hidden border-b border-[color:var(--line)] bg-white px-3 dark:border-slate-800 dark:bg-slate-900/30 sm:px-4 md:px-6">
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <button
                 type="button"
-                className="inline-flex rounded-lg border border-[color:var(--line)] bg-white p-2 text-[color:var(--muted)] transition hover:border-[color:var(--brand)] hover:bg-[var(--bg)] hover:text-[color:var(--ink)] dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-white sm:hidden"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[color:var(--line)] bg-white text-[color:var(--muted)] transition hover:border-[color:var(--brand)] hover:bg-[var(--bg)] hover:text-[color:var(--ink)] dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-white sm:hidden"
                 aria-label="Open menu"
                 title="Open menu"
                 onClick={() => setMobileOpen(true)}
@@ -365,7 +365,7 @@ export function PopsShell(): JSX.Element {
               {!sidebarOpen ? (
                 <button
                   type="button"
-                  className="hidden rounded-lg border border-[color:var(--line)] bg-white p-2 text-[color:var(--muted)] transition hover:border-[color:var(--brand)] hover:bg-[var(--bg)] hover:text-[color:var(--ink)] dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-white sm:inline-flex"
+                  className="hidden h-8 w-8 items-center justify-center rounded-lg border border-[color:var(--line)] bg-white text-[color:var(--muted)] transition hover:border-[color:var(--brand)] hover:bg-[var(--bg)] hover:text-[color:var(--ink)] dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-white sm:inline-flex"
                   aria-label="Open sidebar"
                   title="Open sidebar"
                   onClick={() => setSidebarOpen(true)}
@@ -374,59 +374,65 @@ export function PopsShell(): JSX.Element {
                 </button>
               ) : null}
               <div className="min-w-0">
-                <div className="truncate text-sm font-semibold text-[color:var(--ink)] dark:text-white">
+                <div className="truncate text-sm font-semibold leading-tight text-[color:var(--ink)] dark:text-white">
                   {branch?.name ?? "—"}
                 </div>
-                <div className="truncate text-xs text-[color:var(--muted)] dark:text-slate-400">
+                <div className="truncate text-xs leading-tight text-[color:var(--muted)] dark:text-slate-400">
                   {branch?.city} · Role:{" "}
                   <span className="text-[color:var(--ink)] dark:text-slate-200">{displayRole}</span>
                 </div>
               </div>
             </div>
-            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-              <VendorBrandMark compact className="mr-1 hidden sm:block" />
-              {systemId === "distribution" ? (
-                <div className="hidden min-w-0 md:block">
-                  <DistGlobalSearch />
-                </div>
-              ) : null}
-              <LiveServerBadge compact />
-              <div className="hidden sm:block">
-                <UiZoomControls compact />
-              </div>
-              <ThemeToggle compact />
-              <PopsAlertCenter />
-              <Button
-                variant="ghost"
-                className="hidden text-xs md:inline-flex"
-                onClick={() => go("/pops/branches")}
-              >
-                Switch branch
-              </Button>
-              {systemLocked ? null : (
-                <Button
-                  variant="ghost"
-                  className="hidden text-xs md:inline-flex"
-                  onClick={() => go("/")}
-                >
-                  Switch system
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                className="hidden text-xs lg:inline-flex"
-                onClick={() => go("/platform")}
-              >
-                Module runtime
-              </Button>
-              <Button variant="ghost" className="hidden text-xs sm:inline-flex" onClick={signOut}>
-                Sign out
-              </Button>
 
-              <div className="relative sm:hidden" ref={moreRef}>
+            <div className="flex min-w-0 shrink-0 flex-nowrap items-center justify-end gap-2 overflow-hidden">
+              <div className="flex flex-nowrap items-center gap-2">
+                <VendorBrandMark compact className="hidden sm:block" />
+                {systemId === "distribution" ? (
+                  <div className="hidden min-w-0 max-w-[12rem] lg:block xl:max-w-[16rem]">
+                    <DistGlobalSearch />
+                  </div>
+                ) : null}
+                <LiveServerBadge compact />
+                <div className="hidden sm:block">
+                  <UiZoomControls compact />
+                </div>
+                <ThemeToggle compact />
+                <PopsAlertCenter />
+              </div>
+
+              <div className="hidden flex-nowrap items-center gap-0.5 lg:flex">
                 <Button
                   variant="ghost"
-                  className="text-xs"
+                  className="h-8 px-2 text-xs"
+                  onClick={() => go("/pops/branches")}
+                >
+                  Switch branch
+                </Button>
+                {systemLocked ? null : (
+                  <Button
+                    variant="ghost"
+                    className="h-8 px-2 text-xs"
+                    onClick={() => go("/")}
+                  >
+                    Switch system
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  className="h-8 px-2 text-xs"
+                  onClick={() => go("/platform")}
+                >
+                  Module runtime
+                </Button>
+                <Button variant="ghost" className="h-8 px-2 text-xs" onClick={signOut}>
+                  Sign out
+                </Button>
+              </div>
+
+              <div className="relative lg:hidden" ref={moreRef}>
+                <Button
+                  variant="ghost"
+                  className="h-8 px-2 text-xs"
                   aria-expanded={headerMoreOpen}
                   aria-haspopup="menu"
                   onClick={() => setHeaderMoreOpen((v) => !v)}

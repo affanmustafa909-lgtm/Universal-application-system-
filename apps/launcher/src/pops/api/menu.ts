@@ -2,14 +2,20 @@ import {
   branchMenuSchema,
   menuCategorySchema,
   menuItemSchema,
+  publicRestaurantMenuSchema,
+  restaurantMenuQrSchema,
   type BranchMenu,
   type CreateMenuCategory,
   type CreateMenuItem,
   type MenuCategory,
   type MenuItem,
+  type PublicRestaurantMenu,
+  type RestaurantMenuQr,
   type UpdateMenuCategory,
   type UpdateMenuItem,
 } from "@platform/contracts";
+import { platformFetch } from "@platform/auth-client";
+import { getApiBaseUrl } from "../../lib/apiBase";
 import { authFetch } from "../../lib/authFetch";
 import {
   applyMenuItemOptions,
@@ -287,4 +293,28 @@ export async function uploadMenuImage(file: File): Promise<string> {
   const json = (await res.json()) as { imageUrl?: string };
   if (!json.imageUrl) throw new Error("Upload failed: no image URL returned");
   return json.imageUrl;
+}
+
+/** Staff: unique restaurant QR token (one per business, same for all tables). */
+export async function fetchRestaurantMenuQr(branchCode?: string): Promise<RestaurantMenuQr> {
+  const params = new URLSearchParams();
+  if (branchCode?.trim()) params.set("branchCode", branchCode.trim());
+  const qs = params.toString();
+  const res = await authFetch(`/v1/menu/public-qr${qs ? `?${qs}` : ""}`);
+  if (!res.ok) {
+    const err = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(err?.message ?? `Menu QR failed: ${res.status}`);
+  }
+  return restaurantMenuQrSchema.parse(await res.json());
+}
+
+/** Public (no auth): customer view-only menu for a restaurant QR token. */
+export async function fetchPublicRestaurantMenu(menuToken: string): Promise<PublicRestaurantMenu> {
+  const token = encodeURIComponent(menuToken.trim());
+  const res = await platformFetch(`${getApiBaseUrl()}/v1/public/menu/${token}`);
+  if (!res.ok) {
+    const err = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(err?.message ?? `Public menu failed: ${res.status}`);
+  }
+  return publicRestaurantMenuSchema.parse(await res.json());
 }
