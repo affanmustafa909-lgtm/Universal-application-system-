@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getApiBaseUrl } from "../lib/apiBase";
 import { fetchPublicRestaurantMenu } from "../pops/api/menu";
+import "./publicMenu.css";
 
 function formatPrice(pkr: number): string {
   return `Rs ${pkr.toLocaleString("en-PK")}`;
@@ -15,8 +16,15 @@ function resolveImageUrl(url: string | null | undefined): string | null {
   return url;
 }
 
+function businessLetter(name: string): string {
+  const t = name.trim();
+  return t ? t.slice(0, 1).toUpperCase() : "M";
+}
+
 export function PublicMenuPage(): JSX.Element {
   const { menuToken = "" } = useParams<{ menuToken: string }>();
+  const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
+
   const menuQuery = useQuery({
     queryKey: ["public-menu", menuToken],
     enabled: Boolean(menuToken.trim()),
@@ -38,32 +46,80 @@ export function PublicMenuPage(): JSX.Element {
     return map;
   }, [items]);
 
+  const visibleCategories = useMemo(
+    () => categories.filter((c) => (itemsByCategory.get(c.id)?.length ?? 0) > 0),
+    [categories, itemsByCategory],
+  );
+
+  useEffect(() => {
+    if (visibleCategories.length === 0) return;
+    if (!activeCategoryId || !visibleCategories.some((c) => c.id === activeCategoryId)) {
+      setActiveCategoryId(visibleCategories[0]?.id ?? null);
+    }
+  }, [visibleCategories, activeCategoryId]);
+
+  useEffect(() => {
+    if (visibleCategories.length === 0) return;
+    const nodes = visibleCategories
+      .map((c) => document.getElementById(`pm-cat-${c.id}`))
+      .filter((n): n is HTMLElement => Boolean(n));
+    if (nodes.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        const top = visible[0]?.target.id?.replace(/^pm-cat-/, "");
+        if (top) setActiveCategoryId(top);
+      },
+      { rootMargin: "-30% 0px -55% 0px", threshold: [0.1, 0.35, 0.6] },
+    );
+    for (const node of nodes) observer.observe(node);
+    return () => observer.disconnect();
+  }, [visibleCategories, menuQuery.dataUpdatedAt]);
+
+  function scrollToCategory(categoryId: string): void {
+    setActiveCategoryId(categoryId);
+    document.getElementById(`pm-cat-${categoryId}`)?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }
+
   if (!menuToken.trim()) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <h1 className="text-xl font-semibold text-slate-900">Menu not found</h1>
-        <p className="mt-2 text-sm text-slate-500">This QR link is missing a restaurant code.</p>
+      <div className="public-menu-state">
+        <div>
+          <h1>Menu not found</h1>
+          <p>This QR link is missing a restaurant code.</p>
+        </div>
       </div>
     );
   }
 
   if (menuQuery.isLoading) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center text-sm text-slate-500">
-        Loading menu…
+      <div className="public-menu-state">
+        <div>
+          <h1>Opening menu</h1>
+          <p>Loading this restaurant’s dishes…</p>
+        </div>
       </div>
     );
   }
 
   if (menuQuery.isError || !menuQuery.data) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <h1 className="text-xl font-semibold text-slate-900">Menu unavailable</h1>
-        <p className="mt-2 text-sm text-slate-500">
-          {menuQuery.error instanceof Error
-            ? menuQuery.error.message
-            : "This restaurant menu could not be loaded."}
-        </p>
+      <div className="public-menu-state">
+        <div>
+          <h1>Menu unavailable</h1>
+          <p>
+            {menuQuery.error instanceof Error
+              ? menuQuery.error.message
+              : "This restaurant menu could not be loaded."}
+          </p>
+        </div>
       </div>
     );
   }
@@ -71,81 +127,89 @@ export function PublicMenuPage(): JSX.Element {
   const data = menuQuery.data;
 
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-amber-50 via-white to-slate-50 text-slate-900">
-      <header className="border-b border-amber-100/80 bg-white/90 px-4 py-5 backdrop-blur">
-        <div className="mx-auto max-w-2xl">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-700">
-            Digital menu
-          </p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
-            {data.restaurantName}
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            {data.branchName} · View only
+    <div className="public-menu">
+      <header className="public-menu-hero">
+        <div className="public-menu-hero-inner">
+          <p className="public-menu-kicker">Digital menu · View only</p>
+          <h1 className="public-menu-title">{data.restaurantName}</h1>
+          <p className="public-menu-sub">
+            {data.branchName}. Browse dishes and prices — ordering from this QR is not available.
           </p>
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl space-y-8 px-4 py-6 pb-16">
-        {categories.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">
-            No menu items are published yet.
-          </p>
+      {visibleCategories.length > 1 ? (
+        <nav className="public-menu-chip-row" aria-label="Menu categories">
+          {visibleCategories.map((category) => (
+            <button
+              key={category.id}
+              type="button"
+              className={`public-menu-chip${activeCategoryId === category.id ? " is-active" : ""}`}
+              onClick={() => scrollToCategory(category.id)}
+            >
+              {category.name}
+            </button>
+          ))}
+        </nav>
+      ) : null}
+
+      <main className="public-menu-main">
+        {visibleCategories.length === 0 ? (
+          <p className="public-menu-empty">No menu items are published yet.</p>
         ) : (
-          categories.map((category) => {
+          visibleCategories.map((category, index) => {
             const catItems = itemsByCategory.get(category.id) ?? [];
-            if (catItems.length === 0) return null;
             const catImage = resolveImageUrl(category.imageUrl);
             return (
-              <section key={category.id} className="space-y-3">
-                <div className="flex items-center gap-3">
-                  {catImage ? (
-                    <img
-                      src={catImage}
-                      alt=""
-                      className="h-10 w-10 rounded-lg object-cover"
-                    />
-                  ) : null}
-                  <h2 className="text-lg font-bold text-slate-900">{category.name}</h2>
+              <section
+                key={category.id}
+                id={`pm-cat-${category.id}`}
+                className="public-menu-section"
+                style={{ animationDelay: `${Math.min(index, 6) * 0.04}s` }}
+              >
+                <div className="public-menu-section-head">
+                  {catImage ? <img src={catImage} alt="" /> : null}
+                  <h2>{category.name}</h2>
                 </div>
-                <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <ul className="public-menu-list">
                   {catItems.map((item) => {
                     const image = resolveImageUrl(item.imageUrl);
                     const variants = (item.variants ?? []).filter((v) => v.isActive !== false);
-                    const priceLabel =
-                      variants.length > 1
-                        ? variants.map((v) => `${v.label} ${formatPrice(v.price)}`).join(" · ")
-                        : formatPrice(item.price);
+                    const showVariants = variants.length > 1;
                     return (
-                      <li key={item.id} className="flex gap-3 px-3 py-3 sm:px-4">
+                      <li key={item.id} className="public-menu-item">
                         {image ? (
-                          <img
-                            src={image}
-                            alt=""
-                            className="h-16 w-16 shrink-0 rounded-xl object-cover"
-                          />
+                          <img className="public-menu-item-media" src={image} alt="" />
                         ) : (
-                          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-xs font-bold text-amber-800">
-                            {item.name.slice(0, 1)}
+                          <div className="public-menu-item-fallback" aria-hidden>
+                            {businessLetter(item.name)}
                           </div>
                         )}
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-start justify-between gap-2">
+                        <div className="public-menu-item-body">
+                          <div className="public-menu-item-top">
                             <div className="min-w-0">
-                              <p className="truncate font-semibold text-slate-900">{item.name}</p>
+                              <p className="public-menu-item-name">{item.name}</p>
                               {item.secondaryName ? (
-                                <p className="truncate text-xs text-slate-500" dir="auto">
+                                <p className="public-menu-item-secondary" dir="auto">
                                   {item.secondaryName}
                                 </p>
                               ) : null}
                             </div>
                             {item.featured ? (
-                              <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                                Featured
-                              </span>
+                              <span className="public-menu-featured">Featured</span>
                             ) : null}
                           </div>
-                          <p className="mt-1 text-sm font-medium text-slate-700">{priceLabel}</p>
+                          {showVariants ? (
+                            <div className="public-menu-variants">
+                              {variants.map((v) => (
+                                <span key={v.id ?? `${v.label}-${v.price}`} className="public-menu-variant">
+                                  {v.label} · {formatPrice(v.price)}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="public-menu-price">{formatPrice(item.price)}</p>
+                          )}
                         </div>
                       </li>
                     );
@@ -156,8 +220,8 @@ export function PublicMenuPage(): JSX.Element {
           })
         )}
 
-        <p className="text-center text-[11px] text-slate-400">
-          Scan shows this restaurant’s menu only. Ordering is not available from this QR.
+        <p className="public-menu-footer">
+          Unique restaurant QR · menu view only · powered for walk-in browsing
         </p>
       </main>
     </div>
