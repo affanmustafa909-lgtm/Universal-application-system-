@@ -303,7 +303,9 @@ export function assignedSystemAllows(
 ): boolean {
   if (!assigned) return true;
   if (assigned === selected) return true;
-  return assigned === "restaurant" && selected === "ice-cream-bar";
+  // Restaurant family shares POS/menu staff — allow either direction.
+  if (isRestaurantFamilySystem(assigned) && isRestaurantFamilySystem(selected)) return true;
+  return false;
 }
 
 export function getBusinessSystem(id: BusinessSystemId): BusinessSystem {
