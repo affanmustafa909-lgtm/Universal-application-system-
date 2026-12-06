@@ -131,7 +131,7 @@ export default function LoginScreen() {
   function selectRole(role: StaffRole): void {
     setRoleTab(role);
     setEmail(ROLE_DEFAULTS[role].email);
-    setPassword("changeme-please-01");
+    setPassword("Staff@12345");
     setPin("");
     setError(null);
   }

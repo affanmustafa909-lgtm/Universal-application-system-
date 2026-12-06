@@ -64,10 +64,11 @@ const DEMO_EMAIL: Partial<Record<PopsRole, string>> = {
 
 /** Demo password matching Railway / production seed (SEED_USER_PASSWORD). */
 export const DEMO_OWNER_PASSWORD = "Owner@12345";
-/** Demo staff password matching Railway / production seed (Staff@12345). */
+/** Demo staff password matching Railway / production seed (SEED_STAFF_PASSWORD). */
 export const DEMO_STAFF_PASSWORD = "Staff@12345";
 export const DEMO_SUPER_ADMIN_EMAIL = "superadmin@pops.platform";
-export const DEMO_SUPER_ADMIN_PASSWORD = "Owner@12345";
+/** Matches SEED_SUPER_ADMIN_PASSWORD / railway.env.example. */
+export const DEMO_SUPER_ADMIN_PASSWORD = "SuperAdmin@123";
 
 const DEMO_ADMIN_EMAIL_BY_SYSTEM: Record<BusinessSystemId, string> = {
   restaurant: "admin.restaurant@pops.demo",
@@ -380,18 +381,8 @@ export function loginRolesForSystem(systemId: BusinessSystemId): {
               : id === "accountant"
                 ? "Piece-rate and factory accounting"
                 : (STAFF_DESCRIPTIONS[id] ?? `${byId[id] ?? id} access`),
-        demoEmail:
-          id === "production_manager"
-            ? "production@factory.demo"
-            : id === "digitizer"
-              ? "digitizer@factory.demo"
-              : id === "machine_operator"
-                ? "operator@factory.demo"
-                : id === "qc"
-                  ? "qc@factory.demo"
-                  : id === "cashier"
-                    ? "jobs@factory.demo"
-                    : DEMO_EMAIL[id],
+        // Only autofill emails that backend actually seeds (factory staff are not seeded).
+        demoEmail: DEMO_EMAIL[id],
       })),
     };
   }
