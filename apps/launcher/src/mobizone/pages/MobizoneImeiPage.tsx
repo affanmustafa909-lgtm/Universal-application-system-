@@ -89,7 +89,7 @@ export function MobizoneImeiPage(): JSX.Element {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") onSearch();
                 }}
-                className="min-w-[260px] font-mono"
+                className="w-full min-w-0 font-mono sm:min-w-[260px]"
                 placeholder="Scan barcode / type IMEI…"
                 autoFocus
               />

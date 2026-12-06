@@ -86,7 +86,7 @@ export function PharmacyCodeLookupPage(): JSX.Element {
         }}
       >
         <input
-          className={`${pharmacyInputClass} min-w-[220px] flex-1 font-mono uppercase`}
+          className={`${pharmacyInputClass} w-full min-w-0 flex-1 font-mono uppercase sm:min-w-[220px]`}
           placeholder="e.g. DOC-000001, PAT-12, MED-001, INV-…"
           value={q}
           onChange={(e) => setQ(e.target.value)}

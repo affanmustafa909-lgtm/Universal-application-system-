@@ -1,8 +1,6 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { DashboardPage } from "./pages/DashboardPage";
 import { SystemSelectPage } from "./pages/SystemSelectPage";
-import { AcceptInvitePage } from "./pages/AcceptInvitePage";
 import { RoleSelectPage } from "./pages/RoleSelectPage";
 import { LoginPage } from "./pages/LoginPage";
 import { SystemGate } from "./components/SystemGate";
@@ -33,21 +31,57 @@ import { NavigationHistoryProvider } from "./hooks/useNavigationHistory";
 import { RootErrorBoundary } from "./components/RootErrorBoundary";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { ErpPaletteSync } from "./components/ErpPaletteSync";
+import { RouteFallback } from "./components/RouteFallback";
 import { screenCenterClass } from "./pops/lib/themeClasses";
 import { isSuperAdminClaims } from "./lib/jwt";
-import { SuperAdminShell } from "./super-admin/SuperAdminShell";
-import { SuperAdminOverviewPage } from "./super-admin/SuperAdminOverviewPage";
-import { SuperAdminBusinessesPage } from "./super-admin/SuperAdminBusinessesPage";
-import { SuperAdminBusinessDetailPage } from "./super-admin/SuperAdminBusinessDetailPage";
-import { SuperAdminUsersPage } from "./super-admin/SuperAdminUsersPage";
-import { SuperAdminLicencesPage } from "./super-admin/SuperAdminLicencesPage";
-import { SuperAdminSettingsPage } from "./super-admin/SuperAdminSettingsPage";
-import { SuperAdminHealthPage } from "./super-admin/SuperAdminHealthPage";
-import { SuperAdminTaxMapPage } from "./super-admin/SuperAdminTaxMapPage";
-import { SuperAdminPaymentsPage } from "./super-admin/SuperAdminPaymentsPage";
-import { SuperAdminSecurityPage } from "./super-admin/SuperAdminSecurityPage";
-import { SuperAdminBroadcastPage } from "./super-admin/SuperAdminBroadcastPage";
-import { SuperAdminFilesPage } from "./super-admin/SuperAdminFilesPage";
+
+const AcceptInvitePage = lazy(() =>
+  import("./pages/AcceptInvitePage").then((m) => ({ default: m.AcceptInvitePage })),
+);
+const DashboardPage = lazy(() =>
+  import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })),
+);
+const SuperAdminShell = lazy(() =>
+  import("./super-admin/SuperAdminShell").then((m) => ({ default: m.SuperAdminShell })),
+);
+const SuperAdminOverviewPage = lazy(() =>
+  import("./super-admin/SuperAdminOverviewPage").then((m) => ({ default: m.SuperAdminOverviewPage })),
+);
+const SuperAdminBusinessesPage = lazy(() =>
+  import("./super-admin/SuperAdminBusinessesPage").then((m) => ({ default: m.SuperAdminBusinessesPage })),
+);
+const SuperAdminBusinessDetailPage = lazy(() =>
+  import("./super-admin/SuperAdminBusinessDetailPage").then((m) => ({
+    default: m.SuperAdminBusinessDetailPage,
+  })),
+);
+const SuperAdminUsersPage = lazy(() =>
+  import("./super-admin/SuperAdminUsersPage").then((m) => ({ default: m.SuperAdminUsersPage })),
+);
+const SuperAdminLicencesPage = lazy(() =>
+  import("./super-admin/SuperAdminLicencesPage").then((m) => ({ default: m.SuperAdminLicencesPage })),
+);
+const SuperAdminSettingsPage = lazy(() =>
+  import("./super-admin/SuperAdminSettingsPage").then((m) => ({ default: m.SuperAdminSettingsPage })),
+);
+const SuperAdminHealthPage = lazy(() =>
+  import("./super-admin/SuperAdminHealthPage").then((m) => ({ default: m.SuperAdminHealthPage })),
+);
+const SuperAdminTaxMapPage = lazy(() =>
+  import("./super-admin/SuperAdminTaxMapPage").then((m) => ({ default: m.SuperAdminTaxMapPage })),
+);
+const SuperAdminPaymentsPage = lazy(() =>
+  import("./super-admin/SuperAdminPaymentsPage").then((m) => ({ default: m.SuperAdminPaymentsPage })),
+);
+const SuperAdminSecurityPage = lazy(() =>
+  import("./super-admin/SuperAdminSecurityPage").then((m) => ({ default: m.SuperAdminSecurityPage })),
+);
+const SuperAdminBroadcastPage = lazy(() =>
+  import("./super-admin/SuperAdminBroadcastPage").then((m) => ({ default: m.SuperAdminBroadcastPage })),
+);
+const SuperAdminFilesPage = lazy(() =>
+  import("./super-admin/SuperAdminFilesPage").then((m) => ({ default: m.SuperAdminFilesPage })),
+);
 
 function Protected({ children }: { children: JSX.Element }): JSX.Element {
   const sessionReady = useSessionReady();
@@ -120,35 +154,130 @@ export function App(): JSX.Element {
           <Routes>
           <Route path="/role" element={<RoleSelectPage />} />
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/accept-invite" element={<AcceptInvitePage />} />
           <Route path="/" element={<SystemSelectPage />} />
           <Route
             path="/super-admin"
             element={
               <SuperAdminOnly>
-                <SuperAdminShell />
+                <Suspense fallback={<div className={screenCenterClass}>Loading…</div>}>
+                  <SuperAdminShell />
+                </Suspense>
               </SuperAdminOnly>
             }
           >
-            <Route index element={<SuperAdminOverviewPage />} />
-            <Route path="businesses" element={<SuperAdminBusinessesPage />} />
-            <Route path="businesses/:businessId" element={<SuperAdminBusinessDetailPage />} />
-            <Route path="users" element={<SuperAdminUsersPage />} />
-            <Route path="files" element={<SuperAdminFilesPage />} />
-            <Route path="licences" element={<SuperAdminLicencesPage />} />
-            <Route path="tax" element={<SuperAdminTaxMapPage />} />
-            <Route path="payments" element={<SuperAdminPaymentsPage />} />
-            <Route path="health" element={<SuperAdminHealthPage />} />
-            <Route path="security" element={<SuperAdminSecurityPage />} />
-            <Route path="broadcast" element={<SuperAdminBroadcastPage />} />
-            <Route path="settings" element={<SuperAdminSettingsPage />} />
+            <Route
+              index
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <SuperAdminOverviewPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="businesses"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <SuperAdminBusinessesPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="businesses/:businessId"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <SuperAdminBusinessDetailPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="users"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <SuperAdminUsersPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="files"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <SuperAdminFilesPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="licences"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <SuperAdminLicencesPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="tax"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <SuperAdminTaxMapPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="payments"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <SuperAdminPaymentsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="health"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <SuperAdminHealthPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="security"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <SuperAdminSecurityPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="broadcast"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <SuperAdminBroadcastPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="settings"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <SuperAdminSettingsPage />
+                </Suspense>
+              }
+            />
           </Route>
           <Route
             path="/platform"
             element={
               <Protected>
-                <DashboardPage />
+                <Suspense fallback={<div className={screenCenterClass}>Loading…</div>}>
+                  <DashboardPage />
+                </Suspense>
               </Protected>
+            }
+          />
+          <Route
+            path="/accept-invite"
+            element={
+              <Suspense fallback={<div className={screenCenterClass}>Loading…</div>}>
+                <AcceptInvitePage />
+              </Suspense>
             }
           />
           <Route
@@ -162,16 +291,8 @@ export function App(): JSX.Element {
             <Route index element={<PopsRootRedirect />} />
             <Route path="branches" element={<BranchSelectPage />} />
             <Route element={<BranchGate />}>
-              <Route
-                element={
-                  <Suspense fallback={<div className={screenCenterClass}>Loading…</div>}>
-                    <PopsShell />
-                  </Suspense>
-                }
-              >
-                {/* Edition-gated module routes. A locked installer only registers
-                    its own system, so other modules are neither routable nor
-                    bundled into that build. */}
+              {/* PopsShell stays mounted; page chunks suspend only inside the content pane. */}
+              <Route element={<PopsShell />}>
                 {sharedRoutes()}
                 {HAS_RESTAURANT ? restaurantRoutes() : null}
                 {HAS_PHARMACY ? pharmacyRoutes() : null}

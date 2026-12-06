@@ -1590,7 +1590,7 @@ function PrinterProfilesTab({
         ) : null}
 
         <div className="mt-4 overflow-x-auto rounded-lg border border-slate-800">
-          <table className="w-full min-w-[56rem] text-left text-xs">
+          <table className="w-full min-w-0 text-left text-xs sm:min-w-[40rem] lg:min-w-[56rem]">
             <thead className="bg-slate-900/60 text-[10px] uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-2.5 py-2">Printer name</th>
@@ -2086,7 +2086,7 @@ function PrinterAssignmentTab({
           {isStore ? "Staff → Assigned printers" : "User → Assigned printers"}
         </div>
         <div className="mt-3 overflow-x-auto rounded-lg border border-slate-800">
-          <table className="w-full min-w-[48rem] text-left text-xs">
+          <table className="w-full min-w-0 text-left text-xs sm:min-w-[36rem] lg:min-w-[48rem]">
             <thead className="bg-slate-900/60 text-[10px] uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-2.5 py-2">{isStore ? "User / Cashier" : "User / Waiter"}</th>
@@ -2251,7 +2251,7 @@ function PrinterAssignmentTab({
           Change roll / text size here — applies when that printer prints.
         </p>
         <div className="mt-3 overflow-x-auto rounded-lg border border-slate-800">
-          <table className="w-full min-w-[52rem] text-left text-xs">
+          <table className="w-full min-w-0 text-left text-xs sm:min-w-[36rem] lg:min-w-[52rem]">
             <thead className="bg-slate-900/60 text-[10px] uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-2.5 py-2">Printer</th>

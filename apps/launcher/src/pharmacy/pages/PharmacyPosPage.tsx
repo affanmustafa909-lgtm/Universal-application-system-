@@ -544,7 +544,7 @@ export function PharmacyPosPage(): JSX.Element {
               />
             </PharmacyField>
 
-            <ul className="mt-3 max-h-[420px] space-y-1 overflow-y-auto">
+            <ul className="mt-3 max-h-[min(420px,50dvh)] space-y-1 overflow-y-auto">
               {matches.map((m) => {
                 const loc = formatMedicineLocation(m);
                 return (

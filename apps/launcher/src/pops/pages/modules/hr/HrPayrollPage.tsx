@@ -443,7 +443,7 @@ export function HrPayrollPage(): JSX.Element {
             </p>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-slate-800">
-              <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
+              <table className="w-full min-w-0 border-collapse text-left text-sm sm:min-w-[40rem]">
                 <thead className="border-b border-slate-800 bg-slate-900/60 text-[11px] uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="px-3 py-2">Pay</th>

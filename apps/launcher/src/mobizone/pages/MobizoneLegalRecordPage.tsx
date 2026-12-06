@@ -88,7 +88,7 @@ export function MobizoneLegalRecordPage(): JSX.Element {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") runSearch();
                 }}
-                className="min-w-[280px] font-mono sm:min-w-[360px]"
+                className="w-full min-w-0 font-mono sm:min-w-[280px]"
                 placeholder="Scan IMEI or type seller CNIC / phone…"
                 autoFocus
               />
@@ -164,7 +164,7 @@ function LegalRecordDetail({
         </MzSecondaryButton>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <KycChip ok={completeness.hasPhone} label="Phone" />
         <KycChip ok={completeness.hasCnic} label="CNIC no." />
         <KycChip ok={completeness.hasSellerPhoto} label="Seller photo" />

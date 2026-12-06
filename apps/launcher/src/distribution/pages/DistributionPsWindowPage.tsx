@@ -655,7 +655,7 @@ export function DistributionPsWindowPage(): JSX.Element {
                       to="/pops/distribution/expiry?focus=near"
                     />
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-5">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
                     {(
                       [
                         ["Expired", stockQ.data.expiry.expired, "expired"],

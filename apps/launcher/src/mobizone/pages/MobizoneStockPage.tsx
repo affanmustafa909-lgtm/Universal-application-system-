@@ -108,7 +108,7 @@ export function MobizoneStockPage(): JSX.Element {
                 if (e.key === "Enter") openFromScan(q);
               }}
               placeholder="Scan barcode or type IMEI, brand, model…"
-              className="min-w-[260px] font-mono"
+              className="w-full min-w-0 font-mono sm:min-w-[260px]"
             />
             <MzOptionalCameraImeiScan label="Camera scan barcode" onDetected={openFromScan} />
           </div>

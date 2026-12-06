@@ -259,7 +259,7 @@ export function PosCheckoutModal({
       role="presentation"
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-panel dark:border-slate-700 dark:bg-slate-900"
+        className="flex max-h-[min(90vh,100dvh)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-panel dark:border-slate-700 dark:bg-slate-900"
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
@@ -356,9 +356,9 @@ export function PosCheckoutModal({
               </div>
               <ul className="space-y-2">
                 {payments.map((row, index) => (
-                  <li key={index} className="grid grid-cols-12 gap-2">
+                  <li key={index} className="grid grid-cols-[1fr_1fr_auto] gap-2 sm:grid-cols-12">
                     <select
-                      className="col-span-5 rounded-lg border border-[var(--line)] bg-white px-2 py-1.5 text-xs text-[var(--ink)] dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                      className="min-w-0 rounded-lg border border-[var(--line)] bg-white px-2 py-1.5 text-xs text-[var(--ink)] dark:border-slate-700 dark:bg-slate-950 dark:text-white sm:col-span-5"
                       value={row.method}
                       onChange={(e) =>
                         updatePayment(index, { method: e.target.value as PaymentMethod })
@@ -373,7 +373,7 @@ export function PosCheckoutModal({
                     <input
                       type="number"
                       min={0}
-                      className="col-span-5 rounded-lg border border-[var(--line)] bg-white px-2 py-1.5 text-right text-xs text-[var(--ink)] dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                      className="min-w-0 rounded-lg border border-[var(--line)] bg-white px-2 py-1.5 text-right text-xs text-[var(--ink)] dark:border-slate-700 dark:bg-slate-950 dark:text-white sm:col-span-5"
                       value={row.amount || ""}
                       onChange={(e) => updatePayment(index, { amount: Number(e.target.value) || 0 })}
                       placeholder="Amount"
@@ -381,13 +381,13 @@ export function PosCheckoutModal({
                     {payments.length > 1 ? (
                       <button
                         type="button"
-                        className="col-span-2 text-[10px] text-red-300"
+                        className="px-1 text-[10px] text-red-300 sm:col-span-2"
                         onClick={() => setPayments((prev) => prev.filter((_, i) => i !== index))}
                       >
                         ✕
                       </button>
                     ) : (
-                      <span className="col-span-2" />
+                      <span className="sm:col-span-2" />
                     )}
                   </li>
                 ))}

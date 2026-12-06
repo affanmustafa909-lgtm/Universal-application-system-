@@ -121,7 +121,7 @@ export function StoreDataTable({
 }): JSX.Element {
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800/70 dark:bg-slate-900/20">
-      <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
+      <table className="w-full min-w-0 border-collapse text-left text-sm sm:min-w-[32rem]">
         <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:border-slate-800/80 dark:bg-slate-900/50 dark:text-slate-400">
           <tr>
             {columns.map((c) => (

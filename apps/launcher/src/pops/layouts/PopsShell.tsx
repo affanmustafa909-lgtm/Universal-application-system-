@@ -1,7 +1,8 @@
 import { Button } from "@platform/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState, startTransition } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { RouteFallback } from "../../components/RouteFallback";
 import { getBusinessSystem } from "../../lib/businessSystems";
 import { resolveAssignedBusinessSystemId } from "../../lib/assignedSystem";
 import { businessLogoLetter } from "../../lib/businessLogoLetter";
@@ -11,6 +12,7 @@ import { SOFTWARE_VENDOR_NAME } from "../../lib/productBrand";
 import {
   loadUiZoomIndex,
   UI_ZOOM_CHANGED_EVENT,
+  UI_ZOOM_DEFAULT_INDEX,
   uiZoomScale,
   type UiZoomChangedDetail,
 } from "../../lib/uiZoom";
@@ -34,7 +36,7 @@ import {
 import { DistGlobalSearch } from "../../distribution/components/DistGlobalSearch";
 import { useConnectivity } from "../../hooks/useConnectivity";
 import { useDataModeStore } from "../../stores/dataModeStore";
-import { PopsMobileNav, PopsSidebarNav } from "./PopsNavMenu";
+import { PopsSidebarNav } from "./PopsNavMenu";
 
 const SIDEBAR_STORAGE_KEY = "pops-sidebar-visible";
 
@@ -76,6 +78,20 @@ function readSidebarVisible(): boolean {
   }
 }
 
+function useIsNarrow(maxPx: number): boolean {
+  const [narrow, setNarrow] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia(`(max-width: ${maxPx}px)`).matches : false,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia(`(max-width: ${maxPx}px)`);
+    const onChange = () => setNarrow(mq.matches);
+    onChange();
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [maxPx]);
+  return narrow;
+}
+
 export function PopsShell(): JSX.Element {
   const navigate = useNavigate();
   const location = useLocation();
@@ -99,11 +115,16 @@ export function PopsShell(): JSX.Element {
       ? assignedSystemId !== "restaurant"
       : Boolean(getEffectiveSystemLock());
   const [sidebarOpen, setSidebarOpen] = useState(readSidebarVisible);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [headerMoreOpen, setHeaderMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement | null>(null);
   const [posHeaderVisible, setPosHeaderVisibleState] = useState(loadPosHeaderVisible);
   const [uiZoomIndex, setUiZoomIndexState] = useState(loadUiZoomIndex);
+  const isPhone = useIsNarrow(639);
   const isPosRoute = /\/pos(?:\/|$)/.test(location.pathname);
   const showHeader = !isPosRoute || posHeaderVisible;
-  const uiZoom = uiZoomScale(uiZoomIndex);
+  const effectiveZoomIndex = isPhone ? Math.min(uiZoomIndex, UI_ZOOM_DEFAULT_INDEX) : uiZoomIndex;
+  const uiZoom = uiZoomScale(effectiveZoomIndex);
 
   const businessProfile = useQuery({
     queryKey: ["operations", "business-profile"],
@@ -124,6 +145,11 @@ export function PopsShell(): JSX.Element {
   }, [sidebarOpen]);
 
   useEffect(() => {
+    setMobileOpen(false);
+    setHeaderMoreOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
     function onHeaderVisible(event: Event): void {
       const visible = Boolean((event as CustomEvent<{ visible?: boolean }>).detail?.visible);
       setPosHeaderVisibleState(visible);
@@ -141,6 +167,17 @@ export function PopsShell(): JSX.Element {
     window.addEventListener(UI_ZOOM_CHANGED_EVENT, onZoomChanged);
     return () => window.removeEventListener(UI_ZOOM_CHANGED_EVENT, onZoomChanged);
   }, []);
+
+  useEffect(() => {
+    if (!headerMoreOpen) return;
+    function onDocClick(e: MouseEvent): void {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setHeaderMoreOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [headerMoreOpen]);
 
   // Lock document scroll so only sidebar + main panes scroll (avoids a 2nd browser scrollbar).
   useEffect(() => {
@@ -164,17 +201,21 @@ export function PopsShell(): JSX.Element {
     };
   }, []);
 
+  function go(to: string, opts?: { replace?: boolean }): void {
+    startTransition(() => {
+      navigate(to, opts);
+    });
+  }
+
   function signOut(): void {
-    // The device stays bound to its installed system, so sign-out returns to
-    // this system's role/login screen — never the picker or Super Admin login.
     const returnTo = getEffectiveSystemLock() ?? systemId;
     clearSession();
     clearBranch();
-    navigate(roleSelectPath(returnTo), { replace: true });
+    startTransition(() => {
+      navigate(roleSelectPath(returnTo), { replace: true });
+    });
   }
 
-  // CSS `zoom` scales layout size; compensate so the shell still fits one viewport
-  // (otherwise the browser gets a second scrollbar that moves with the main pane).
   const shellBox = {
     zoom: uiZoom,
     width: `${100 / uiZoom}dvw`,
@@ -182,6 +223,101 @@ export function PopsShell(): JSX.Element {
     maxWidth: `${100 / uiZoom}dvw`,
     maxHeight: `${100 / uiZoom}dvh`,
   } as const;
+
+  const brandBlock = (
+    <div className="flex min-w-0 items-center gap-3">
+      <div
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${system.gradientClass} text-base font-extrabold text-slate-950 shadow-md`}
+        title={brandTitle}
+        aria-hidden
+      >
+        {brandLetter}
+      </div>
+      <div className="min-w-0">
+        <div
+          className="truncate text-sm font-extrabold leading-tight text-[color:var(--sidebar-fg,var(--ink))] dark:text-white"
+          title={brandTitle}
+        >
+          {brandTitle}
+        </div>
+        <div className={`mt-0.5 truncate text-[10px] font-semibold uppercase tracking-[0.14em] ${system.accentClass}`}>
+          {system.name}
+        </div>
+        <div className="mt-0.5 truncate text-[10px] font-bold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-300">
+          {SOFTWARE_VENDOR_NAME}
+        </div>
+      </div>
+    </div>
+  );
+
+  const syncCard = (
+    <button
+      type="button"
+      onClick={() => {
+        setMobileOpen(false);
+        go("/pops/sync");
+      }}
+      className="w-full rounded-lg border border-[color:var(--sidebar-line,var(--line))] bg-[var(--card,#ffffff)] px-3 py-2 text-left transition hover:border-[color:var(--brand)] dark:border-slate-600 dark:bg-slate-700"
+      title="Open Connection & Sync"
+    >
+      <div className="flex items-center gap-2">
+        <span className="relative flex h-2 w-2">
+          {showOffline ? null : (
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--success)] opacity-40" />
+          )}
+          <span
+            className={`relative inline-flex h-2 w-2 rounded-full ${
+              showOffline ? "bg-amber-500" : "bg-[var(--success)]"
+            }`}
+          />
+        </span>
+        <span className="text-[11px] font-semibold text-[color:var(--ink)] dark:text-slate-100">
+          {showOffline ? "Offline" : "Online"}
+        </span>
+      </div>
+      <p className="mt-1 text-[10px] font-medium leading-relaxed text-[color:var(--muted)] dark:text-slate-300">
+        {showOffline
+          ? connectionMode === "local_only"
+            ? "Local only · SQLite queue"
+            : "SQLite · sync when online"
+          : "SQLite · sync outbox"}
+      </p>
+    </button>
+  );
+
+  const sidebarInner = (opts: { closeable: boolean; onNavigate?: () => void }) => (
+    <>
+      <div className="shrink-0 border-b border-[color:var(--sidebar-line,var(--line))] bg-[var(--sidebar,#ffffff)] px-4 py-4 dark:border-slate-800 dark:bg-slate-800">
+        <div className="flex items-start justify-between gap-2">
+          {brandBlock}
+          {opts.closeable ? (
+            <button
+              type="button"
+              className="shrink-0 rounded-lg p-1.5 text-[color:var(--sidebar-muted,var(--muted))] transition hover:bg-[var(--nav-active,white)] hover:text-[color:var(--nav-active-fg,var(--ink))] dark:hover:bg-slate-700 dark:hover:text-white"
+              aria-label="Close sidebar"
+              title="Close sidebar"
+              onClick={() => {
+                setSidebarOpen(false);
+                setMobileOpen(false);
+              }}
+            >
+              <CloseIcon />
+            </button>
+          ) : null}
+        </div>
+      </div>
+      <nav
+        className="pops-sidebar-scroll min-h-0 flex-1 overflow-y-scroll overscroll-contain px-3 py-3"
+        aria-label="Module navigation"
+      >
+        <PopsSidebarNav onNavigate={opts.onNavigate} />
+      </nav>
+      <div className="shrink-0 border-t border-[color:var(--sidebar-line,var(--line))] bg-[var(--sidebar,#ffffff)] px-4 py-3 dark:border-slate-800 dark:bg-slate-800">
+        <VendorBrandMark className="mb-2 px-1" />
+        {syncCard}
+      </div>
+    </>
+  );
 
   return (
     <div
@@ -192,84 +328,40 @@ export function PopsShell(): JSX.Element {
       <BranchPrintBootstrap />
       {sidebarOpen ? (
         <aside className="hidden h-full min-h-0 w-60 shrink-0 flex-col overflow-hidden border-r border-[color:var(--sidebar-line,var(--line))] bg-[var(--sidebar,#ffffff)] text-[color:var(--sidebar-fg,var(--ink))] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:flex">
-          <div className="shrink-0 border-b border-[color:var(--sidebar-line,var(--line))] bg-[var(--sidebar,#ffffff)] px-4 py-4 dark:border-slate-800 dark:bg-slate-800">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-3">
-                <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${system.gradientClass} text-base font-extrabold text-slate-950 shadow-md`}
-                  title={brandTitle}
-                  aria-hidden
-                >
-                  {brandLetter}
-                </div>
-                <div className="min-w-0">
-                  <div className="truncate text-sm font-extrabold leading-tight text-[color:var(--sidebar-fg,var(--ink))] dark:text-white" title={brandTitle}>
-                    {brandTitle}
-                  </div>
-                  <div className={`mt-0.5 truncate text-[10px] font-semibold uppercase tracking-[0.14em] ${system.accentClass}`}>
-                    {system.name}
-                  </div>
-                  <div className="mt-0.5 truncate text-[10px] font-bold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-300">
-                    {SOFTWARE_VENDOR_NAME}
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="shrink-0 rounded-lg p-1.5 text-[color:var(--sidebar-muted,var(--muted))] transition hover:bg-[var(--nav-active,white)] hover:text-[color:var(--nav-active-fg,var(--ink))] dark:hover:bg-slate-700 dark:hover:text-white"
-                aria-label="Close sidebar"
-                title="Close sidebar"
-                onClick={() => setSidebarOpen(false)}
-              >
-                <CloseIcon />
-              </button>
-            </div>
-          </div>
-          <nav
-            className="pops-sidebar-scroll min-h-0 flex-1 overflow-y-scroll overscroll-contain px-3 py-3"
-            aria-label="Module navigation"
-          >
-            <PopsSidebarNav />
-          </nav>
-          <div className="shrink-0 border-t border-[color:var(--sidebar-line,var(--line))] bg-[var(--sidebar,#ffffff)] px-4 py-3 dark:border-slate-800 dark:bg-slate-800">
-            <VendorBrandMark className="mb-2 px-1" />
-            <button
-              type="button"
-              onClick={() => navigate("/pops/sync")}
-              className="w-full rounded-lg border border-[color:var(--sidebar-line,var(--line))] bg-[var(--card,#ffffff)] px-3 py-2 text-left transition hover:border-[color:var(--brand)] dark:border-slate-600 dark:bg-slate-700"
-              title="Open Connection & Sync"
-            >
-              <div className="flex items-center gap-2">
-                <span className="relative flex h-2 w-2">
-                  {showOffline ? null : (
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--success)] opacity-40" />
-                  )}
-                  <span
-                    className={`relative inline-flex h-2 w-2 rounded-full ${
-                      showOffline ? "bg-amber-500" : "bg-[var(--success)]"
-                    }`}
-                  />
-                </span>
-                <span className="text-[11px] font-semibold text-[color:var(--ink)] dark:text-slate-100">
-                  {showOffline ? "Offline" : "Online"}
-                </span>
-              </div>
-              <p className="mt-1 text-[10px] font-medium leading-relaxed text-[color:var(--muted)] dark:text-slate-300">
-                {showOffline
-                  ? connectionMode === "local_only"
-                    ? "Local only · SQLite queue"
-                    : "SQLite · sync when online"
-                  : "SQLite · sync outbox"}
-              </p>
-            </button>
-          </div>
+          {sidebarInner({ closeable: true })}
         </aside>
+      ) : null}
+
+      {mobileOpen ? (
+        <div className="fixed inset-0 z-50 flex sm:hidden">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/50"
+            aria-label="Close menu"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="relative z-10 flex h-full w-[min(18rem,88vw)] flex-col overflow-hidden border-r border-[color:var(--sidebar-line,var(--line))] bg-[var(--sidebar,#ffffff)] text-[color:var(--sidebar-fg,var(--ink))] shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
+            {sidebarInner({
+              closeable: true,
+              onNavigate: () => setMobileOpen(false),
+            })}
+          </aside>
+        </div>
       ) : null}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {showHeader ? (
-          <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--line)] bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900/30 md:px-6">
-            <div className="flex min-w-0 items-center gap-3">
+          <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[color:var(--line)] bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900/30 sm:gap-3 sm:px-4 sm:py-3 md:px-6">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+              <button
+                type="button"
+                className="inline-flex rounded-lg border border-[color:var(--line)] bg-white p-2 text-[color:var(--muted)] transition hover:border-[color:var(--brand)] hover:bg-[var(--bg)] hover:text-[color:var(--ink)] dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-white sm:hidden"
+                aria-label="Open menu"
+                title="Open menu"
+                onClick={() => setMobileOpen(true)}
+              >
+                <MenuIcon />
+              </button>
               {!sidebarOpen ? (
                 <button
                   type="button"
@@ -282,42 +374,139 @@ export function PopsShell(): JSX.Element {
                 </button>
               ) : null}
               <div className="min-w-0">
-                <div className="truncate text-sm font-semibold text-[color:var(--ink)] dark:text-white">{branch?.name ?? "—"}</div>
-                <div className="text-xs text-[color:var(--muted)] dark:text-slate-400">
-                  {branch?.city} · Role: <span className="text-[color:var(--ink)] dark:text-slate-200">{displayRole}</span>
+                <div className="truncate text-sm font-semibold text-[color:var(--ink)] dark:text-white">
+                  {branch?.name ?? "—"}
+                </div>
+                <div className="truncate text-xs text-[color:var(--muted)] dark:text-slate-400">
+                  {branch?.city} · Role:{" "}
+                  <span className="text-[color:var(--ink)] dark:text-slate-200">{displayRole}</span>
                 </div>
               </div>
             </div>
-            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
               <VendorBrandMark compact className="mr-1 hidden sm:block" />
-              {systemId === "distribution" ? <DistGlobalSearch /> : null}
+              {systemId === "distribution" ? (
+                <div className="hidden min-w-0 md:block">
+                  <DistGlobalSearch />
+                </div>
+              ) : null}
               <LiveServerBadge compact />
-              <UiZoomControls compact />
+              <div className="hidden sm:block">
+                <UiZoomControls compact />
+              </div>
               <ThemeToggle compact />
               <PopsAlertCenter />
-              <Button variant="ghost" className="text-xs" onClick={() => navigate("/pops/branches")}>
+              <Button
+                variant="ghost"
+                className="hidden text-xs md:inline-flex"
+                onClick={() => go("/pops/branches")}
+              >
                 Switch branch
               </Button>
               {systemLocked ? null : (
-                <Button variant="ghost" className="text-xs" onClick={() => navigate("/")}>
+                <Button
+                  variant="ghost"
+                  className="hidden text-xs md:inline-flex"
+                  onClick={() => go("/")}
+                >
                   Switch system
                 </Button>
               )}
-              <Button variant="ghost" className="text-xs" onClick={() => navigate("/platform")}>
+              <Button
+                variant="ghost"
+                className="hidden text-xs lg:inline-flex"
+                onClick={() => go("/platform")}
+              >
                 Module runtime
               </Button>
-              <Button variant="ghost" className="text-xs" onClick={signOut}>
+              <Button variant="ghost" className="hidden text-xs sm:inline-flex" onClick={signOut}>
                 Sign out
               </Button>
+
+              <div className="relative sm:hidden" ref={moreRef}>
+                <Button
+                  variant="ghost"
+                  className="text-xs"
+                  aria-expanded={headerMoreOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setHeaderMoreOpen((v) => !v)}
+                >
+                  More
+                </Button>
+                {headerMoreOpen ? (
+                  <div
+                    role="menu"
+                    className="absolute right-0 z-40 mt-1 w-48 overflow-hidden rounded-xl border border-[color:var(--line)] bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
+                      onClick={() => {
+                        setHeaderMoreOpen(false);
+                        go("/pops/branches");
+                      }}
+                    >
+                      Switch branch
+                    </button>
+                    {systemLocked ? null : (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
+                        onClick={() => {
+                          setHeaderMoreOpen(false);
+                          go("/");
+                        }}
+                      >
+                        Switch system
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
+                      onClick={() => {
+                        setHeaderMoreOpen(false);
+                        go("/platform");
+                      }}
+                    >
+                      Module runtime
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="block w-full px-3 py-2 text-left text-xs font-medium text-rose-600 hover:bg-[var(--bg)] dark:text-rose-400 dark:hover:bg-slate-800"
+                      onClick={() => {
+                        setHeaderMoreOpen(false);
+                        signOut();
+                      }}
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             </div>
           </header>
         ) : isPosRoute ? (
-          /* POS can hide the full header — keep zoom reachable in a slim strip. */
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[color:var(--line)] bg-white px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900/30">
-            <VendorBrandMark compact />
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="inline-flex rounded-lg border border-[color:var(--line)] bg-white p-1.5 text-[color:var(--muted)] sm:hidden dark:border-slate-700"
+                aria-label="Open menu"
+                onClick={() => setMobileOpen(true)}
+              >
+                <MenuIcon />
+              </button>
+              <VendorBrandMark compact />
+            </div>
             <div className="flex items-center gap-2">
               <LiveServerBadge compact />
-              <UiZoomControls compact />
+              <div className="hidden sm:block">
+                <UiZoomControls compact />
+              </div>
             </div>
           </div>
         ) : null}
@@ -326,22 +515,18 @@ export function PopsShell(): JSX.Element {
           <LicencePaymentAlertBanner />
         </div>
 
-        <div className="shrink-0 border-b border-[color:var(--line)] bg-[var(--bg)] px-2 py-2 sm:hidden dark:border-slate-800 dark:bg-slate-900/50">
-          <div className="flex gap-1 overflow-x-auto pb-1">
-            <PopsMobileNav />
-          </div>
-        </div>
-
         <main
           className={
             isPosRoute
               ? "flex min-h-0 flex-1 flex-col overflow-hidden px-0 py-0 md:px-0 md:py-0"
-              : "flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-4 md:px-6 md:py-5"
+              : "flex min-h-0 flex-1 flex-col overflow-hidden px-3 py-3 sm:px-4 sm:py-4 md:px-6 md:py-5"
           }
         >
           <div className="pops-main-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
             <div className="pops-main-scroll-inner flex min-h-0 min-w-0 flex-1 flex-col">
-              <SystemRouteGuard />
+              <Suspense fallback={<RouteFallback />}>
+                <SystemRouteGuard />
+              </Suspense>
             </div>
           </div>
         </main>

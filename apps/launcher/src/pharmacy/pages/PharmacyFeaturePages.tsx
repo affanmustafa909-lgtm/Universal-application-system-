@@ -733,7 +733,7 @@ export function PharmacyExpiredProductsPage(): JSX.Element {
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900/30">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[48rem] border-collapse text-left text-sm">
+            <table className="w-full min-w-0 border-collapse text-left text-sm sm:min-w-[36rem] lg:min-w-[48rem]">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-900/60">
                   <th className="px-4 py-3">Medicine</th>

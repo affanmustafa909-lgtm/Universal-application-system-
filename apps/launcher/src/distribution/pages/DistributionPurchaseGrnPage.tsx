@@ -335,7 +335,7 @@ export function DistributionPurchaseGrnPage(): JSX.Element {
 
         {lines.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[48rem] text-left text-xs">
+            <table className="w-full min-w-0 text-left text-xs sm:min-w-[36rem] lg:min-w-[48rem]">
               <thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-900">
                 <tr>
                   <th className="px-2 py-1.5">Product</th>

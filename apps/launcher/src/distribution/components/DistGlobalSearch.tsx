@@ -100,7 +100,7 @@ export function DistGlobalSearch(): JSX.Element {
   }
 
   return (
-    <div className="relative min-w-[12rem] flex-1 max-w-md">
+    <div className="relative w-full min-w-0 flex-1 max-w-md md:min-w-[12rem]">
       <label className="sr-only" htmlFor={listId}>
         Global search
       </label>

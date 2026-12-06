@@ -538,7 +538,7 @@ export function DistributionPurchaseOrdersPage(): JSX.Element {
           </div>
 
           <div className="overflow-x-auto rounded-md border border-slate-200 dark:border-slate-800">
-            <table className="w-full min-w-[32rem] text-left text-xs">
+            <table className="w-full min-w-0 text-left text-xs sm:min-w-[32rem]">
               <thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-900">
                 <tr>
                   <th className="px-2 py-1.5">Product</th>

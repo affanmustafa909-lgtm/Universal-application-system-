@@ -4,6 +4,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { applyOrgModuleCeiling, canManageOrgUsers, permissionsForPopsRole } from "@platform/contracts";
 import { fetchEducationModules } from "../../education/api/education";
 import { getNavItemsForSystem } from "../../lib/businessSystems";
+import { prefetchPopsPath } from "../../lib/routePrefetch";
 import { useActiveSystemId } from "../../hooks/useActiveSystemId";
 import { useSessionStore } from "../../stores/sessionStore";
 import { usePopsStore } from "../../stores/popsStore";
@@ -13,6 +14,10 @@ import { useOrgModuleCeiling } from "../hooks/useOrgModuleCeiling";
 import { filterNavItemsByPermissions } from "../lib/roleAccess";
 import { type PopsNavGroup, type PopsNavItem } from "../spec/modules";
 import { PopsNavIcon } from "./popsNavIcons";
+
+function warmLink(to: string): void {
+  prefetchPopsPath(to);
+}
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   [
@@ -46,7 +51,13 @@ function isGroupActive(group: PopsNavGroup, pathname: string): boolean {
   return groupPaths(group).some((p) => pathname === `/pops/${p}` || pathname.startsWith(`/pops/${p}/`));
 }
 
-function PopsNavGroupSidebar({ group }: { group: PopsNavGroup }): JSX.Element {
+function PopsNavGroupSidebar({
+  group,
+  onNavigate,
+}: {
+  group: PopsNavGroup;
+  onNavigate?: () => void;
+}): JSX.Element {
   const { pathname } = useLocation();
   const active = isGroupActive(group, pathname);
   const [open, setOpen] = useState(active);
@@ -86,7 +97,15 @@ function PopsNavGroupSidebar({ group }: { group: PopsNavGroup }): JSX.Element {
       {open ? (
         <div className="ml-4 mt-0.5 space-y-0.5 border-l-2 border-[color:var(--line)] pl-1 dark:border-slate-600">
           {group.children.map((child) => (
-            <NavLink key={child.path} to={`/pops/${child.path}`} end className={childNavLinkClass}>
+            <NavLink
+              key={child.path}
+              to={`/pops/${child.path}`}
+              end
+              className={childNavLinkClass}
+              onPointerEnter={() => warmLink(`/pops/${child.path}`)}
+              onFocus={() => warmLink(`/pops/${child.path}`)}
+              onClick={() => onNavigate?.()}
+            >
               {child.label}
             </NavLink>
           ))}
@@ -129,16 +148,24 @@ function PopsNavGroupMobile({ group }: { group: PopsNavGroup }): JSX.Element {
   );
 }
 
-function renderSidebarItem(item: PopsNavItem): JSX.Element {
+function renderSidebarItem(item: PopsNavItem, onNavigate?: () => void): JSX.Element {
   if (item.type === "link") {
+    const to = `/pops/${item.path}`;
     return (
-      <NavLink key={item.path} to={`/pops/${item.path}`} className={navLinkClass}>
+      <NavLink
+        key={item.path}
+        to={to}
+        className={navLinkClass}
+        onPointerEnter={() => warmLink(to)}
+        onFocus={() => warmLink(to)}
+        onClick={() => onNavigate?.()}
+      >
         <PopsNavIcon label={item.label} className="h-4 w-4" />
         <span className="truncate">{item.label}</span>
       </NavLink>
     );
   }
-  return <PopsNavGroupSidebar key={item.label} group={item} />;
+  return <PopsNavGroupSidebar key={item.label} group={item} onNavigate={onNavigate} />;
 }
 
 function renderMobileItem(item: PopsNavItem): JSX.Element {
@@ -219,11 +246,15 @@ function useSystemNavItems(): PopsNavItem[] {
   ]);
 }
 
-export function PopsSidebarNav(): JSX.Element {
+export function PopsSidebarNav(props: { onNavigate?: () => void } = {}): JSX.Element {
+  const { onNavigate } = props;
   const navItems = useSystemNavItems();
-  return <div className="space-y-0.5">{navItems.map(renderSidebarItem)}</div>;
+  return (
+    <div className="space-y-0.5">{navItems.map((item) => renderSidebarItem(item, onNavigate))}</div>
+  );
 }
 
+/** @deprecated Prefer drawer sidebar on phone; kept for rare top-level shortcuts. */
 export function PopsMobileNav(): JSX.Element {
   const navItems = useSystemNavItems();
   return <>{navItems.map(renderMobileItem)}</>;

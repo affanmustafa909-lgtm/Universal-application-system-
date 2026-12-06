@@ -93,10 +93,10 @@ export const modalTableBtnClass =
 export const modalBodyTextClass = "text-sm text-[color:var(--muted)] dark:text-slate-400";
 
 export const filterBarClass =
-  "flex flex-wrap items-center gap-2 rounded-xl border border-[color:var(--line)] bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900/50";
+  "flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-[color:var(--line)] bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900/50";
 
 export const moduleSearchClass =
-  "h-8 min-w-[10rem] flex-1 rounded-lg border border-[color:var(--line)] bg-white px-3 text-xs text-[color:var(--ink)] outline-none transition placeholder:text-[color:var(--muted)] focus:border-[color:var(--brand)] focus:ring-1 focus:ring-[color:var(--brand)]/25 dark:border-slate-700/80 dark:bg-slate-950/80 dark:text-white sm:max-w-xs";
+  "h-8 w-full min-w-0 flex-1 rounded-lg border border-[color:var(--line)] bg-white px-3 text-xs text-[color:var(--ink)] outline-none transition placeholder:text-[color:var(--muted)] focus:border-[color:var(--brand)] focus:ring-1 focus:ring-[color:var(--brand)]/25 dark:border-slate-700/80 dark:bg-slate-950/80 dark:text-white sm:min-w-[10rem] sm:max-w-xs";
 
 export const countBadgeClass =
   "rounded-full bg-[var(--brand-cream)] px-2.5 py-1 text-[11px] tabular-nums text-[color:var(--muted)] dark:bg-slate-800/80 dark:text-slate-400";

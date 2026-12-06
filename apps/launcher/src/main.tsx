@@ -38,9 +38,10 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 0,
-      staleTime: 15_000,
-      gcTime: 10 * 60_000,
-      refetchOnWindowFocus: true,
+      // Fresh for 60s so module hops reuse cache instead of waiting on the network.
+      staleTime: 60_000,
+      gcTime: 15 * 60_000,
+      refetchOnWindowFocus: false,
       refetchOnReconnect: true,
     },
   },

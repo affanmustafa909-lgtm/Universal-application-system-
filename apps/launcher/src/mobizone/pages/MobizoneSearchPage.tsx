@@ -142,7 +142,7 @@ export function MobizoneSearchPage(): JSX.Element {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") runSearch();
                 }}
-                className="min-w-[280px] flex-1 sm:min-w-[360px]"
+                className="w-full min-w-0 flex-1 sm:min-w-[280px]"
                 placeholder="Person: Kashif · Mobile: Samsung A54 / IMEI"
                 autoFocus
               />
