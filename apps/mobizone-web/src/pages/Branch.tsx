@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { ThemeToggle } from "../components/ThemeToggle";
 import {
   clearBranch,
   clearSession,
@@ -51,25 +52,43 @@ export function BranchPage(): React.JSX.Element {
   }
 
   return (
-    <main>
-      <p className="brand">Select branch</p>
-      <p className="tag">Same shop branches as desktop EXE / Android APK.</p>
-      {loading ? <p className="muted">Loading…</p> : null}
-      {error ? <p className="error">{error}</p> : null}
-      {branches.map((b) => (
-        <button
-          key={b.code}
-          type="button"
-          className="list-btn"
-          onClick={() => {
-            saveBranch(b);
-            navigate("/home", { replace: true });
-          }}
-        >
-          <strong>{b.name}</strong>
-          <div className="muted">{b.code}</div>
-        </button>
-      ))}
+    <main className="mz-page auth-page">
+      <header className="mz-navy">
+        <div>
+          <p className="eyebrow" style={{ color: "var(--accent-bright)" }}>
+            Zivra MobiZone
+          </p>
+          <h1>Select branch</h1>
+          <p className="sub">Same shops as desktop EXE / Android APK</p>
+        </div>
+        <div className="mz-navy-actions">
+          <ThemeToggle className="icon-btn ghost" />
+        </div>
+      </header>
+
+      {loading ? <p className="muted">Loading branches…</p> : null}
+      {error ? <p className="banner danger">{error}</p> : null}
+
+      <div>
+        {branches.map((b) => (
+          <button
+            key={b.code}
+            type="button"
+            className="list-btn"
+            onClick={() => {
+              saveBranch(b);
+              navigate("/home", { replace: true });
+            }}
+          >
+            <strong>{b.name}</strong>
+            <div className="muted">{b.code}</div>
+          </button>
+        ))}
+        {!loading && branches.length === 0 && !error ? (
+          <p className="empty">No branches available for this account.</p>
+        ) : null}
+      </div>
+
       <button type="button" className="btn btn-ghost" onClick={logout}>
         Sign out
       </button>

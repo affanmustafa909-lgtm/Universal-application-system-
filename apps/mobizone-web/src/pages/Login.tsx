@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { clearBranch, clearSession, loadSession, passwordLogin } from "../lib/auth";
 
 export function LoginPage(): React.JSX.Element {
@@ -39,19 +40,30 @@ export function LoginPage(): React.JSX.Element {
   }
 
   return (
-    <main>
-      <p className="eyebrow">Zivra</p>
-      <p className="brand">MobiZone</p>
-      <p className="tag">iPhone Safari shop app — syncs with Android APK & desktop.</p>
-      <form className="card" onSubmit={onSubmit}>
-        <p style={{ margin: 0, fontWeight: 800 }}>Sign in</p>
-        <p className="muted">Use your shop login. Fields stay empty — no autofill.</p>
+    <main className="mz-page auth-page">
+      <div className="row-between login-hero">
+        <div>
+          <p className="eyebrow">Zivra</p>
+          <h1 className="brand">MobiZone</h1>
+          <p className="tag">iPhone shop app — syncs with Android APK & desktop EXE.</p>
+        </div>
+        <ThemeToggle />
+      </div>
+
+      <form className="card stack-gap" onSubmit={onSubmit} style={{ gap: 0 }}>
+        <div>
+          <p style={{ margin: 0, fontWeight: 800, fontSize: 17 }}>Sign in</p>
+          <p className="muted" style={{ margin: "6px 0 0" }}>
+            Use your shop login. Fields stay empty — no autofill.
+          </p>
+        </div>
         <div className="field">
           <label htmlFor="email">Email</label>
           <input
             id="email"
             type="email"
             autoComplete="username"
+            placeholder="you@shop.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -63,6 +75,7 @@ export function LoginPage(): React.JSX.Element {
             id="password"
             type="password"
             autoComplete="current-password"
+            placeholder="••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
