@@ -1,12 +1,13 @@
 import { Navigate, useSearchParams } from "react-router-dom";
 import { ThemeToggle } from "../components/ThemeToggle";
 import {
-  businessSystemIdFromSystemType,
+  getBusinessSystem,
   getErpEntryPath,
   isRestaurantFamilySystem,
   type BusinessSystem,
   type BusinessSystemId,
 } from "../lib/businessSystems";
+import { resolveAssignedBusinessSystemId } from "../lib/assignedSystem";
 import { getAvailableSystems, isSingleSystemEdition } from "../lib/edition";
 import {
   clearDeviceInstall,
@@ -73,9 +74,12 @@ export function SystemSelectPage(): JSX.Element {
   const [params] = useSearchParams();
   const accessToken = useSessionStore((s) => s.accessToken);
   const claims = useSessionStore((s) => s.claims);
+  const clearSession = useSessionStore((s) => s.clear);
   const branch = usePopsStore((s) => s.branch);
+  const clearBranch = usePopsStore((s) => s.clearBranch);
   const displayRole = usePopsStore((s) => s.displayRole);
   const setSystem = useSystemStore((s) => s.setSystem);
+  const persistedSystemId = useSystemStore((s) => s.systemId);
 
   // Support/re-provisioning hatch: `/?reset-install=1` unbinds this machine.
   if (params.get("reset-install") === "1" && getInstalledSystemId()) {
@@ -98,32 +102,68 @@ export function SystemSelectPage(): JSX.Element {
     return <Navigate to="/super-admin" replace />;
   }
 
-  // Pharmacy / store / ice-cream admins stay locked to their assigned system.
-  // Restaurant JWT also covers Ice Cream Bar — keep the picker so they can choose.
-  const assignedSystemId = businessSystemIdFromSystemType(claims?.systemType);
-  if (
-    accessToken &&
-    assignedSystemId &&
-    (assignedSystemId === "ice-cream-bar" || !isRestaurantFamilySystem(assignedSystemId))
-  ) {
-    return <Navigate to={entryPath(assignedSystemId)} replace />;
+  const assignedSystemId = resolveAssignedBusinessSystemId(claims, {
+    preferred: persistedSystemId ?? getInstalledSystemId(),
+  });
+  const activeSystemId = assignedSystemId ?? persistedSystemId ?? lockedSystemId;
+
+  // Active login must leave the system picker. Switching verticals requires sign-out first
+  // so users are not bounced back by SystemRouteGuard after picking another card.
+  if (accessToken && activeSystemId) {
+    const activeSystem = getBusinessSystem(activeSystemId);
+    const returnPath = entryPath(activeSystemId);
+
+    function signOutToPickSystem(): void {
+      clearSession();
+      clearBranch();
+      window.location.assign("/");
+    }
+
+    return (
+      <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-center bg-slate-50 px-6 py-10 dark:bg-slate-950">
+        <div className="mb-6 flex justify-end">
+          <ThemeToggle compact />
+        </div>
+        <div className="rounded-2xl border border-amber-500/40 bg-white p-6 shadow-sm dark:border-amber-500/30 dark:bg-slate-900/60">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-700 dark:text-amber-400">
+            Session active
+          </p>
+          <h1 className="mt-2 text-xl font-semibold text-slate-900 dark:text-white">
+            Sign out before opening another system
+          </h1>
+          <p className={`mt-3 text-sm leading-relaxed ${mutedClass}`}>
+            You are signed into <span className="font-semibold text-slate-800 dark:text-slate-100">{activeSystem.name}</span>.
+            Only one business system can be open at a time. Return to it, or sign out first to choose a different system.
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <a
+              href={returnPath}
+              className="inline-flex flex-1 items-center justify-center rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-700"
+            >
+              Return to {activeSystem.shortName}
+            </a>
+            <button
+              type="button"
+              onClick={signOutToPickSystem}
+              className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   // Single-system installers, and pharmacy/store device locks, skip the picker.
   // Restaurant-family locks still show Restaurant + Ice Cream Bar in suite.
   if (lockedSystemId && (isSingleSystemEdition() || !isRestaurantFamilySystem(lockedSystemId))) {
-    return (
-      <Navigate
-        to={accessToken ? entryPath(lockedSystemId) : roleSelectPath(lockedSystemId)}
-        replace
-      />
-    );
+    return <Navigate to={roleSelectPath(lockedSystemId)} replace />;
   }
 
   function onSelect(id: BusinessSystemId): void {
     setSystem(id);
-    const next = accessToken ? entryPath(id) : roleSelectPath(id);
-    window.location.assign(next);
+    window.location.assign(roleSelectPath(id));
   }
 
   return (
@@ -137,7 +177,7 @@ export function SystemSelectPage(): JSX.Element {
             Choose your business system
           </h1>
           <p className={`mt-2 max-w-xl text-sm ${mutedClass}`}>
-            Sign in to the system you administer. System admins cannot switch modules after login.
+            Sign in to the system you administer. After login you must sign out before opening another system.
           </p>
         </div>
         <ThemeToggle compact />

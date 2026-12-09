@@ -2,19 +2,33 @@ import { useEffect } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { useSystemReady } from "../hooks/useSystemReady";
-import { getBusinessSystem, isBusinessSystemId } from "../lib/businessSystems";
-import { clearDeviceInstall, getEffectiveSystemLock } from "../lib/deviceInstall";
+import {
+  getBusinessSystem,
+  getErpEntryPath,
+  isBusinessSystemId,
+} from "../lib/businessSystems";
+import { resolveAssignedBusinessSystemId } from "../lib/assignedSystem";
+import {
+  clearDeviceInstall,
+  getEffectiveSystemLock,
+  getInstalledSystemId,
+} from "../lib/deviceInstall";
 import { isSingleSystemEdition } from "../lib/edition";
 import { loginPathForRole, loginRolesForSystem } from "../lib/loginRoles";
+import { erpEntryPathForRole } from "../pops/lib/roleAccess";
 import { mutedClass, screenCenterClass } from "../pops/lib/themeClasses";
 import { useSystemStore } from "../stores/systemStore";
 import { useSessionStore } from "../stores/sessionStore";
+import { usePopsStore } from "../stores/popsStore";
 import type { PopsRole } from "../stores/popsStore";
 
 export function RoleSelectPage(): JSX.Element {
   const [params] = useSearchParams();
   const systemReady = useSystemReady();
   const accessToken = useSessionStore((s) => s.accessToken);
+  const claims = useSessionStore((s) => s.claims);
+  const branch = usePopsStore((s) => s.branch);
+  const displayRole = usePopsStore((s) => s.displayRole);
   const setSystem = useSystemStore((s) => s.setSystem);
   const persistedSystemId = useSystemStore((s) => s.systemId);
   const querySystem = params.get("system");
@@ -31,8 +45,17 @@ export function RoleSelectPage(): JSX.Element {
     }
   }, [querySystem, persistedSystemId, setSystem]);
 
+  // Already signed in — send them back to their active system (picker is blocked while logged in).
   if (accessToken) {
-    return <Navigate to="/pops" replace />;
+    const activeId =
+      resolveAssignedBusinessSystemId(claims, {
+        preferred: persistedSystemId ?? getInstalledSystemId(),
+      }) ??
+      persistedSystemId ??
+      systemId;
+    if (!activeId) return <Navigate to="/" replace />;
+    const dest = branch ? erpEntryPathForRole(activeId, displayRole) : getErpEntryPath(activeId, false);
+    return <Navigate to={dest} replace />;
   }
 
   if (!systemReady && !systemId) {

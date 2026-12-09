@@ -412,6 +412,7 @@ export function PopsShell(): JSX.Element {
                   <Button
                     variant="ghost"
                     className="h-8 px-2 text-xs"
+                    title="Sign out is required before opening another system"
                     onClick={() => go("/")}
                   >
                     Switch system

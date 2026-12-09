@@ -42,7 +42,7 @@ import {
 import { useSessionStore } from "../stores/sessionStore";
 import { usePopsStore } from "../stores/popsStore";
 import { findUserIdByPin, isValidPin, loadBranchPinMap } from "../pops/lib/posPinAuth";
-import { isPopsRole } from "../pops/lib/roleAccess";
+import { erpEntryPathForRole, isPopsRole } from "../pops/lib/roleAccess";
 import { normalizeMembershipRole } from "../lib/loginRoles";
 import { isLocalDataMode } from "../stores/dataModeStore";
 
@@ -54,9 +54,12 @@ export function LoginPage(): JSX.Element {
   const systemReady = useSystemReady();
   const isSuperAdminLogin = params.get("role") === "super_admin";
   const selectedRole = parseLoginRoleParam(params.get("role"));
+  const accessToken = useSessionStore((s) => s.accessToken);
+  const claims = useSessionStore((s) => s.claims);
   const setTokens = useSessionStore((s) => s.setTokens);
   const clearSession = useSessionStore((s) => s.clear);
   const branch = usePopsStore((s) => s.branch);
+  const displayRole = usePopsStore((s) => s.displayRole);
   const setDisplayRole = usePopsStore((s) => s.setDisplayRole);
   const setSystem = useSystemStore((s) => s.setSystem);
   const persistedSystemId = useSystemStore((s) => s.systemId);
@@ -125,6 +128,30 @@ export function LoginPage(): JSX.Element {
 
   if (!systemReady && !isSuperAdminLogin && !systemId) {
     return <div className="mx-auto flex min-h-screen max-w-md items-center justify-center text-sm text-slate-500">Loading…</div>;
+  }
+
+  // Already signed in — never open another login form until the user signs out.
+  if (accessToken && claims) {
+    if (isSuperAdminClaims(claims)) {
+      if (isSingleSystemEdition()) {
+        const locked = getEffectiveSystemLock() ?? getInstalledSystemId();
+        return <Navigate to={locked ? roleSelectPath(locked) : "/"} replace />;
+      }
+      return <Navigate to="/super-admin" replace />;
+    }
+    const activeId =
+      resolveAssignedBusinessSystemId(claims, {
+        preferred: systemId ?? getInstalledSystemId(),
+      }) ??
+      systemId ??
+      persistedSystemId;
+    if (activeId) {
+      const dest = branch
+        ? erpEntryPathForRole(activeId, displayRole)
+        : getErpEntryPath(activeId, false);
+      return <Navigate to={dest} replace />;
+    }
+    return <Navigate to="/" replace />;
   }
 
   // Locked client installers cannot open Super Admin at all.
