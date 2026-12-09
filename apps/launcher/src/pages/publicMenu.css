@@ -738,6 +738,38 @@
   font-size: 0.95rem;
 }
 
+.public-menu-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.public-menu-mode-btn {
+  border: 1px solid var(--pm-line);
+  border-radius: 0.7rem;
+  background: var(--pm-panel);
+  color: var(--pm-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.55rem 0.4rem;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.public-menu-mode-btn.is-active {
+  background: var(--pm-deep);
+  border-color: var(--pm-deep);
+  color: #f4faf7;
+}
+
+.public-menu-mode-hint {
+  margin: 0.4rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--pm-muted);
+}
+
 .public-menu-cart-list {
   list-style: none;
   margin: 0.65rem 0;

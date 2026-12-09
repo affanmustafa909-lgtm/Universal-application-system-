@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
   PAYMENT_METHOD_LABELS,
+  type GuestOrderMode,
   type MenuItem,
   type PaymentMethod,
 } from "@platform/contracts";
@@ -85,13 +86,22 @@ export function PublicMenuPage(): JSX.Element {
     { id: "p1", method: "cash", amount: "" },
   ]);
   const [payNote, setPayNote] = useState("");
+  const [orderMode, setOrderMode] = useState<GuestOrderMode>("dine-in");
 
   useEffect(() => {
     if (!hasTable || !menuToken.trim()) return;
     try {
       const raw = sessionStorage.getItem(storageKey(menuToken, tableToken));
       if (!raw) return;
-      const parsed = JSON.parse(raw) as { guestOrderToken?: string; orderRef?: string; step?: JourneyStep };
+      const parsed = JSON.parse(raw) as {
+        guestOrderToken?: string;
+        orderRef?: string;
+        step?: JourneyStep;
+        orderMode?: GuestOrderMode;
+      };
+      if (parsed.orderMode === "takeaway" || parsed.orderMode === "dine-in") {
+        setOrderMode(parsed.orderMode);
+      }
       if (parsed.guestOrderToken) {
         setGuestOrderToken(parsed.guestOrderToken);
         setOrderRef(parsed.orderRef ?? parsed.guestOrderToken);
@@ -103,16 +113,16 @@ export function PublicMenuPage(): JSX.Element {
   }, [hasTable, menuToken, tableToken]);
 
   useEffect(() => {
-    if (!hasTable || !menuToken.trim() || !guestOrderToken) return;
+    if (!hasTable || !menuToken.trim()) return;
     try {
       sessionStorage.setItem(
         storageKey(menuToken, tableToken),
-        JSON.stringify({ guestOrderToken, orderRef, step }),
+        JSON.stringify({ guestOrderToken, orderRef, step, orderMode }),
       );
     } catch {
       /* ignore */
     }
-  }, [hasTable, menuToken, tableToken, guestOrderToken, orderRef, step]);
+  }, [hasTable, menuToken, tableToken, guestOrderToken, orderRef, step, orderMode]);
 
   const menuQuery = useQuery({
     queryKey: ["public-menu", menuToken, tableToken || ""],
@@ -219,6 +229,7 @@ export function PublicMenuPage(): JSX.Element {
       createGuestOrder({
         menuToken,
         tableToken,
+        orderMode,
         lines: cart.map((l) => ({
           menuItemId: l.menuItemId,
           label: l.label,
@@ -233,7 +244,12 @@ export function PublicMenuPage(): JSX.Element {
       setCart([]);
       setNotes("");
       setStep("status");
-      setActionMsg("Order sent to kitchen");
+      const modeLabel = res.orderMode === "takeaway" ? "Takeaway" : "Dine-in";
+      setActionMsg(
+        res.priority === "priority"
+          ? `${modeLabel} order updated — kitchen marked as priority`
+          : `${modeLabel} order sent to kitchen`,
+      );
     },
     onError: (err: Error) => setActionMsg(err.message),
   });
@@ -436,7 +452,11 @@ export function PublicMenuPage(): JSX.Element {
           <h2>Order status</h2>
           <p className="public-menu-panel-lead">
             {statusQuery.data
-              ? `Ref ${statusQuery.data.orderRef} · ${formatPrice(statusQuery.data.totalPkr)}`
+              ? `Ref ${statusQuery.data.orderRef} · ${
+                  statusQuery.data.orderMode === "takeaway" ? "Takeaway" : "Dine-in"
+                } · ${formatPrice(statusQuery.data.totalPkr)}${
+                  statusQuery.data.priority === "priority" ? " · Priority" : ""
+                }`
               : "Checking kitchen…"}
           </p>
 
@@ -826,7 +846,7 @@ export function PublicMenuPage(): JSX.Element {
 
           <p className="public-menu-footer">
             {guestMode
-              ? `Table ${tableNumber} · guest ordering · powered for dine-in`
+              ? `Table ${tableNumber} · guest ordering · dine-in or takeaway`
               : "Unique restaurant QR · menu view only · powered for walk-in browsing"}
           </p>
         </main>
@@ -839,6 +859,28 @@ export function PublicMenuPage(): JSX.Element {
               <strong>Your order</strong>
               <span>{formatPrice(cartTotal)}</span>
             </div>
+            <div className="public-menu-mode" role="group" aria-label="Order type">
+              <button
+                type="button"
+                className={`public-menu-mode-btn${orderMode === "dine-in" ? " is-active" : ""}`}
+                onClick={() => setOrderMode("dine-in")}
+              >
+                Dine-in
+              </button>
+              <button
+                type="button"
+                className={`public-menu-mode-btn${orderMode === "takeaway" ? " is-active" : ""}`}
+                onClick={() => setOrderMode("takeaway")}
+              >
+                Takeaway
+              </button>
+            </div>
+            <p className="public-menu-mode-hint">
+              {orderMode === "takeaway"
+                ? "Pickup at counter — kitchen sees Takeaway"
+                : `Serve at Table ${tableNumber ?? "—"}`}
+              {guestOrderToken ? " · Adding more marks this order Priority" : ""}
+            </p>
             <ul className="public-menu-cart-list">
               {cart.map((line) => (
                 <li key={line.key}>
@@ -870,7 +912,11 @@ export function PublicMenuPage(): JSX.Element {
               disabled={placeOrderMutation.isPending}
               onClick={() => placeOrderMutation.mutate()}
             >
-              {placeOrderMutation.isPending ? "Sending…" : "Send to kitchen"}
+              {placeOrderMutation.isPending
+                ? "Sending…"
+                : guestOrderToken
+                  ? `Add to ${orderMode === "takeaway" ? "takeaway" : "table"} order`
+                  : `Send ${orderMode === "takeaway" ? "takeaway" : "dine-in"} order`}
             </button>
           </div>
         </aside>
