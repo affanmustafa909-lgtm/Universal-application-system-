@@ -393,7 +393,7 @@ export function PopsShell(): JSX.Element {
               </div>
             </div>
 
-            <div className="flex min-w-0 shrink-0 flex-nowrap items-center justify-end gap-2 overflow-hidden">
+            <div className="flex min-w-0 shrink-0 flex-nowrap items-center justify-end gap-2">
               <div className="flex flex-nowrap items-center gap-2">
                 <VendorBrandMark compact className="hidden sm:block" />
                 {systemId === "distribution" ? (

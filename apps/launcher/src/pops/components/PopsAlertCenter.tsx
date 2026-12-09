@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { usePopsAlerts, type PopsToast } from "../hooks/usePopsAlerts";
@@ -100,53 +100,73 @@ function ToastCard({ toast, onDismiss }: { toast: PopsToast; onDismiss: () => vo
 export function PopsAlertCenter(): JSX.Element {
   const { alerts, toasts, dismissToast, unreadCount, isLoading } = usePopsAlerts();
   const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const [panelPos, setPanelPos] = useState<{ top: number; right: number } | null>(null);
 
-  useEffect(() => {
-    function onDocClick(event: MouseEvent): void {
-      if (!panelRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
+  useLayoutEffect(() => {
+    if (!open || !buttonRef.current) {
+      setPanelPos(null);
+      return;
     }
-    if (open) document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
+    const rect = buttonRef.current.getBoundingClientRect();
+    setPanelPos({
+      top: rect.bottom + 8,
+      right: Math.max(8, window.innerWidth - rect.right),
+    });
   }, [open]);
 
-  const toastHost =
-    typeof document !== "undefined"
+  useEffect(() => {
+    if (!open) return;
+
+    function onDocPointer(event: MouseEvent | TouchEvent): void {
+      const target = event.target as Node;
+      if (buttonRef.current?.contains(target) || panelRef.current?.contains(target)) return;
+      setOpen(false);
+    }
+
+    function onKey(event: KeyboardEvent): void {
+      if (event.key === "Escape") setOpen(false);
+    }
+
+    function onReposition(): void {
+      if (!buttonRef.current) return;
+      const rect = buttonRef.current.getBoundingClientRect();
+      setPanelPos({
+        top: rect.bottom + 8,
+        right: Math.max(8, window.innerWidth - rect.right),
+      });
+    }
+
+    // Defer so the opening click does not immediately close the panel.
+    const timer = window.setTimeout(() => {
+      document.addEventListener("mousedown", onDocPointer);
+      document.addEventListener("touchstart", onDocPointer);
+    }, 0);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onReposition);
+    window.addEventListener("scroll", onReposition, true);
+
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("mousedown", onDocPointer);
+      document.removeEventListener("touchstart", onDocPointer);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onReposition);
+      window.removeEventListener("scroll", onReposition, true);
+    };
+  }, [open]);
+
+  const dropdown =
+    open && panelPos && typeof document !== "undefined"
       ? createPortal(
           <div
-            className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+3.25rem)] z-[200] flex flex-col items-center gap-2 px-3 sm:items-end sm:px-4"
-            aria-live="polite"
+            ref={panelRef}
+            role="dialog"
+            aria-label="Live alerts"
+            className="fixed z-[220] w-[min(22rem,calc(100vw-1rem))] animate-[pops-toast-in_0.2s_ease-out] rounded-xl border border-[color:var(--line)] bg-[var(--card,#fff)] shadow-2xl dark:border-slate-800 dark:bg-slate-950"
+            style={{ top: panelPos.top, right: panelPos.right }}
           >
-            {toasts.map((toast) => (
-              <ToastCard key={toast.toastId} toast={toast} onDismiss={() => dismissToast(toast.toastId)} />
-            ))}
-          </div>,
-          document.body,
-        )
-      : null;
-
-  return (
-    <>
-      <div className="relative" ref={panelRef}>
-        <button
-          type="button"
-          className="relative inline-flex h-8 items-center gap-1.5 rounded-md border border-[color:var(--line)] bg-[var(--card,#fff)] px-2.5 text-xs text-[color:var(--muted)] transition hover:border-[color:var(--brand)] hover:text-[color:var(--ink)] dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:border-slate-700 dark:hover:text-white"
-          aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} active` : ""}`}
-          onClick={() => setOpen((v) => !v)}
-        >
-          <BellIcon />
-          <span className="hidden sm:inline">Alerts</span>
-          {unreadCount > 0 ? (
-            <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
-              {unreadCount > 9 ? "9+" : unreadCount}
-            </span>
-          ) : null}
-        </button>
-
-        {open ? (
-          <div className="absolute right-0 z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-[color:var(--line)] bg-[var(--card,#fff)] shadow-xl dark:border-slate-800 dark:bg-slate-950">
             <div className="flex items-center justify-between border-b border-[color:var(--line)] px-3 py-2 dark:border-slate-800">
               <span className="text-xs font-semibold text-[color:var(--ink)] dark:text-white">Live alerts</span>
               <span className="text-[10px] text-[color:var(--muted)]">
@@ -166,14 +186,55 @@ export function PopsAlertCenter(): JSX.Element {
             </div>
             <div className="border-t border-[color:var(--line)] px-3 py-2 text-[10px] text-[color:var(--muted)] dark:border-slate-800">
               Guest calls · kitchen · prints · stock ·{" "}
-              <Link to="/pops/notifications" onClick={() => setOpen(false)} className="text-[color:var(--brand)] hover:underline">
+              <Link
+                to="/pops/notifications"
+                onClick={() => setOpen(false)}
+                className="text-[color:var(--brand)] hover:underline"
+              >
                 Message log
               </Link>
             </div>
-          </div>
-        ) : null}
-      </div>
+          </div>,
+          document.body,
+        )
+      : null;
 
+  const toastHost =
+    typeof document !== "undefined"
+      ? createPortal(
+          <div
+            className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+3.25rem)] z-[200] flex flex-col items-center gap-2 px-3 sm:items-end sm:px-4"
+            aria-live="polite"
+          >
+            {toasts.map((toast) => (
+              <ToastCard key={toast.toastId} toast={toast} onDismiss={() => dismissToast(toast.toastId)} />
+            ))}
+          </div>,
+          document.body,
+        )
+      : null;
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        className="relative inline-flex h-8 items-center gap-1.5 rounded-md border border-[color:var(--line)] bg-[var(--card,#fff)] px-2.5 text-xs text-[color:var(--muted)] transition hover:border-[color:var(--brand)] hover:text-[color:var(--ink)] dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:border-slate-700 dark:hover:text-white"
+        aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} active` : ""}`}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <BellIcon />
+        <span className="hidden sm:inline">Alerts</span>
+        {unreadCount > 0 ? (
+          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
+        ) : null}
+      </button>
+
+      {dropdown}
       {toastHost}
     </>
   );

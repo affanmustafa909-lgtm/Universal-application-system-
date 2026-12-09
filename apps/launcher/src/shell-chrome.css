@@ -112,7 +112,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  overflow: hidden;
+  /* Keep horizontal clip for accent, but allow alert menus to escape vertically. */
+  overflow: visible;
   border-bottom: 1px solid var(--line, #e2e8f0);
   background: color-mix(in srgb, var(--card, #fff) 96%, transparent);
   padding: 0.55rem 0.75rem;
