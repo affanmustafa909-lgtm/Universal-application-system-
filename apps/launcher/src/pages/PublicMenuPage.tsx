@@ -31,6 +31,20 @@ type JourneyStep = "menu" | "status" | "pay" | "feedback" | "done";
 
 const GUEST_PAY_METHODS: PaymentMethod[] = ["cash", "card", "wallet", "bank"];
 
+const METHOD_HINTS: Record<PaymentMethod, string> = {
+  cash: "Pay cash at table or counter",
+  card: "Card machine with staff",
+  wallet: "JazzCash / EasyPaisa wallet transfer",
+  bank: "Bank transfer — share reference in note",
+};
+
+const STATUS_STEPS = [
+  { id: "new", label: "Received", hint: "Kitchen has your order" },
+  { id: "cooking", label: "Cooking", hint: "Being prepared" },
+  { id: "ready", label: "Ready", hint: "Ask staff to serve" },
+  { id: "done", label: "Done", hint: "Completed" },
+] as const;
+
 function formatPrice(pkr: number): string {
   return `Rs ${pkr.toLocaleString("en-PK")}`;
 }
@@ -348,69 +362,101 @@ export function PublicMenuPage(): JSX.Element {
 
   const data = menuQuery.data;
   const tableNumber = data.table?.number;
+  const kitchenStatus = statusQuery.data?.status ?? "new";
+  const statusOrder = STATUS_STEPS.map((s) => s.id);
+  const currentStatusIdx = statusOrder.indexOf(kitchenStatus);
+  const primaryMethod = payRows[0]?.method ?? "cash";
+
+  function selectPrimaryMethod(method: PaymentMethod): void {
+    if (payRows.length <= 1) {
+      setPayRows([{ id: "p1", method, amount: dueTotal > 0 ? String(dueTotal) : "" }]);
+      return;
+    }
+    setPayRows((prev) => prev.map((r, i) => (i === 0 ? { ...r, method } : r)));
+  }
 
   return (
     <div className={`public-menu${guestMode ? " is-guest" : ""}`}>
       <header className="public-menu-hero">
         <div className="public-menu-hero-inner">
-          <p className="public-menu-kicker">
-            {guestMode
-              ? `Table ${tableNumber ?? "—"} · Order here`
-              : "Digital menu · View only"}
-          </p>
+          <div className="public-menu-brand-row">
+            {guestMode ? (
+              <span className="public-menu-table-badge">Table {tableNumber ?? "—"}</span>
+            ) : (
+              <span className="public-menu-view-badge">View only</span>
+            )}
+          </div>
           <h1 className="public-menu-title">{data.restaurantName}</h1>
           <p className="public-menu-sub">
             {guestMode
-              ? `${data.branchName}. Order from your table, track kitchen status, call staff, then pay at counter.`
-              : `${data.branchName}. Browse dishes and prices — ordering from this QR is not available.`}
+              ? "Order from your seat, follow kitchen status, call staff, then pay."
+              : "Browse dishes and prices — ordering is only on table QR codes."}
           </p>
-          {guestMode ? (
-            <div className="public-menu-steps" aria-label="Guest journey">
-              {(
-                [
-                  ["menu", "Order"],
-                  ["status", "Status"],
-                  ["pay", "Pay"],
-                  ["feedback", "Review"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={`public-menu-step${step === id || (id === "menu" && step === "menu") ? " is-active" : ""}${
-                    guestOrderToken && id !== "menu" ? "" : id !== "menu" && !guestOrderToken ? " is-locked" : ""
-                  }`}
-                  disabled={id !== "menu" && !guestOrderToken && id !== "feedback"}
-                  onClick={() => {
-                    if (id === "menu") setStep("menu");
-                    else if (guestOrderToken) setStep(id);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          ) : null}
+          <p className="public-menu-branch">{data.branchName}</p>
         </div>
       </header>
+
+      {guestMode ? (
+        <nav className="public-menu-journey" aria-label="Guest journey">
+          <ol className="public-menu-journey-list">
+            {(
+              [
+                ["menu", "Order"],
+                ["status", "Status"],
+                ["pay", "Pay"],
+                ["feedback", "Review"],
+              ] as const
+            ).map(([id, label], index) => {
+              const locked = id !== "menu" && !guestOrderToken && id !== "feedback";
+              return (
+                <li key={id} className="public-menu-journey-item">
+                  <button
+                    type="button"
+                    className={`public-menu-journey-btn${step === id ? " is-active" : ""}`}
+                    disabled={locked}
+                    onClick={() => {
+                      if (id === "menu") setStep("menu");
+                      else if (guestOrderToken || id === "feedback") setStep(id);
+                    }}
+                  >
+                    <span className="public-menu-journey-num">0{index + 1}</span>
+                    <span className="public-menu-journey-label">{label}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      ) : null}
 
       {actionMsg ? <p className="public-menu-toast">{actionMsg}</p> : null}
 
       {guestMode && step === "status" && guestOrderToken ? (
         <section className="public-menu-panel">
           <h2>Order status</h2>
-          {statusQuery.isLoading ? <p>Checking kitchen…</p> : null}
-          {statusQuery.data ? (
-            <>
-              <p className="public-menu-status-label">{statusQuery.data.statusLabel}</p>
-              <p className="public-menu-status-meta">
-                Ref {statusQuery.data.orderRef} · {formatPrice(statusQuery.data.totalPkr)}
-              </p>
-              {statusQuery.data.readyHint ? (
-                <p className="public-menu-status-hint">{statusQuery.data.readyHint}</p>
-              ) : null}
-            </>
-          ) : null}
+          <p className="public-menu-panel-lead">
+            {statusQuery.data
+              ? `Ref ${statusQuery.data.orderRef} · ${formatPrice(statusQuery.data.totalPkr)}`
+              : "Checking kitchen…"}
+          </p>
+          <ul className="public-menu-status-list">
+            {STATUS_STEPS.map((s, idx) => {
+              const done = currentStatusIdx > idx;
+              const current = currentStatusIdx === idx;
+              return (
+                <li
+                  key={s.id}
+                  className={done ? "is-done" : current ? "is-current" : undefined}
+                >
+                  <span className="public-menu-status-dot" aria-hidden />
+                  <div>
+                    <strong>{s.label}</strong>
+                    <span>{current && statusQuery.data?.readyHint ? statusQuery.data.readyHint : s.hint}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
           <div className="public-menu-actions">
             <button
               type="button"
@@ -422,7 +468,7 @@ export function PublicMenuPage(): JSX.Element {
             </button>
             <button
               type="button"
-              className="public-menu-btn public-menu-btn-secondary"
+              className="public-menu-btn public-menu-btn-accent"
               onClick={() => setStep("pay")}
             >
               Ready to pay
@@ -441,13 +487,16 @@ export function PublicMenuPage(): JSX.Element {
       {guestMode && step === "pay" ? (
         <section className="public-menu-panel">
           <h2>Payment</h2>
-          <p>
+          <p className="public-menu-panel-lead">
             {statusQuery.data?.paid
               ? "This bill is already paid."
-              : data.paymentHint ??
-                "Pay at table / counter, or record a split. Online JazzCash gateway comes next."}
+              : "Pick a method from the list, or split the bill across methods."}
           </p>
-          <p className="public-menu-status-meta">Amount due · {formatPrice(dueTotal)}</p>
+
+          <div className="public-menu-due">
+            <span>Amount due</span>
+            <strong>{formatPrice(dueTotal)}</strong>
+          </div>
 
           {statusQuery.data?.paid ? (
             <div className="public-menu-actions">
@@ -457,16 +506,51 @@ export function PublicMenuPage(): JSX.Element {
             </div>
           ) : (
             <>
-              <div className="public-menu-pay-tools">
-                <button type="button" className="public-menu-btn public-menu-btn-secondary" onClick={() => splitEven(2)}>
-                  Split 2 ways
-                </button>
-                <button type="button" className="public-menu-btn public-menu-btn-secondary" onClick={() => splitEven(3)}>
-                  Split 3 ways
-                </button>
-                <button type="button" className="public-menu-btn public-menu-btn-secondary" onClick={() => splitEven(4)}>
-                  Split 4 ways
-                </button>
+              <ul className="public-menu-method-list" aria-label="Payment methods">
+                {GUEST_PAY_METHODS.map((m) => (
+                  <li key={m}>
+                    <button
+                      type="button"
+                      className={`public-menu-method${primaryMethod === m ? " is-selected" : ""}`}
+                      onClick={() => selectPrimaryMethod(m)}
+                    >
+                      <span>
+                        <strong>{PAYMENT_METHOD_LABELS[m]}</strong>
+                        <small>{METHOD_HINTS[m]}</small>
+                      </span>
+                      {primaryMethod === m ? (
+                        <span className="public-menu-method-check">Selected</span>
+                      ) : null}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="public-menu-split-head">
+                <h3>Split list</h3>
+                <div className="public-menu-pay-tools">
+                  <button type="button" className="public-menu-btn public-menu-btn-secondary" onClick={() => splitEven(2)}>
+                    2 ways
+                  </button>
+                  <button type="button" className="public-menu-btn public-menu-btn-secondary" onClick={() => splitEven(3)}>
+                    3 ways
+                  </button>
+                  <button type="button" className="public-menu-btn public-menu-btn-secondary" onClick={() => splitEven(4)}>
+                    4 ways
+                  </button>
+                  <button
+                    type="button"
+                    className="public-menu-btn public-menu-btn-secondary"
+                    onClick={() =>
+                      setPayRows((prev) => [
+                        ...prev,
+                        { id: `p-${Date.now()}`, method: "card", amount: "0" },
+                      ])
+                    }
+                  >
+                    Add line
+                  </button>
+                </div>
               </div>
 
               <ul className="public-menu-pay-rows">
@@ -508,41 +592,29 @@ export function PublicMenuPage(): JSX.Element {
                       >
                         Remove
                       </button>
-                    ) : null}
+                    ) : (
+                      <span />
+                    )}
                   </li>
                 ))}
               </ul>
 
-              <div className="public-menu-pay-tools">
-                <button
-                  type="button"
-                  className="public-menu-btn public-menu-btn-secondary"
-                  onClick={() =>
-                    setPayRows((prev) => [
-                      ...prev,
-                      { id: `p-${Date.now()}`, method: "card", amount: "0" },
-                    ])
-                  }
-                >
-                  Add split line
-                </button>
-                <span className={`public-menu-pay-sum${payBalanced ? " is-ok" : ""}`}>
-                  Entered {formatPrice(paySum)}
-                  {payBalanced ? " · balanced" : ` · need ${formatPrice(dueTotal)}`}
-                </span>
-              </div>
+              <p className={`public-menu-pay-sum${payBalanced ? " is-ok" : ""}`}>
+                Entered {formatPrice(paySum)}
+                {payBalanced ? " · balanced" : ` · need ${formatPrice(dueTotal)}`}
+              </p>
 
               <textarea
                 className="public-menu-notes"
-                placeholder="Note for staff (optional) — e.g. card machine / bank ref"
+                placeholder="Note for staff (optional) — card machine / bank ref"
                 value={payNote}
                 onChange={(e) => setPayNote(e.target.value)}
                 rows={2}
               />
 
-              <p className="public-menu-status-hint">
-                Online JazzCash / EasyPaisa checkout is not live yet — use Wallet or Bank transfer
-                for digital pay, or Card/Cash with staff.
+              <p className="public-menu-online-note">
+                Online JazzCash checkout is coming soon. For now use Wallet / Bank from the list,
+                or Cash / Card with staff.
               </p>
 
               <div className="public-menu-actions">
@@ -556,19 +628,11 @@ export function PublicMenuPage(): JSX.Element {
                 </button>
                 <button
                   type="button"
-                  className="public-menu-btn public-menu-btn-secondary"
+                  className="public-menu-btn public-menu-btn-accent"
                   disabled={!payBalanced || payMutation.isPending}
                   onClick={() => payMutation.mutate("settle")}
                 >
                   Record payment now
-                </button>
-                <button
-                  type="button"
-                  className="public-menu-btn public-menu-btn-secondary"
-                  disabled
-                  title="Gateway coming soon"
-                >
-                  Online pay (soon)
                 </button>
                 <button
                   type="button"
@@ -586,6 +650,7 @@ export function PublicMenuPage(): JSX.Element {
       {guestMode && step === "feedback" ? (
         <section className="public-menu-panel">
           <h2>How was your visit?</h2>
+          <p className="public-menu-panel-lead">Tap a rating, then send feedback.</p>
           <div className="public-menu-rating">
             {[1, 2, 3, 4, 5].map((n) => (
               <button
