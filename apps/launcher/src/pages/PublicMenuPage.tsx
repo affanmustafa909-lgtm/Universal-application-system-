@@ -652,7 +652,7 @@ export function PublicMenuPage(): JSX.Element {
                   disabled={!payBalanced || payMutation.isPending}
                   onClick={() => payMutation.mutate("request_staff")}
                 >
-                  {payMutation.isPending ? "Sending…" : "Ask staff to collect"}
+                  {payMutation.isPending ? "Calling staff…" : "Ask staff to collect"}
                 </button>
                 <button
                   type="button"
