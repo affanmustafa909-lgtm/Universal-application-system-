@@ -36,6 +36,10 @@ export function prefetchPopsPath(to: string): void {
     warm("menu", () => import("../pops/pages/modules/MenuPage"));
     return;
   }
+  if (path === "customer-menu" || path.startsWith("customer-menu/")) {
+    warm("customer-menu", () => import("../pops/pages/modules/CustomerMenuPage"));
+    return;
+  }
   if (path === "tables" || path.startsWith("tables/")) {
     warm("tables", () => import("../pops/pages/modules/TablesPage"));
     return;

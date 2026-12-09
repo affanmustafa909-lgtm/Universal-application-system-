@@ -2,11 +2,13 @@ import {
   branchMenuSchema,
   menuCategorySchema,
   menuItemSchema,
+  customerMenuLinksSchema,
   publicRestaurantMenuSchema,
   restaurantMenuQrSchema,
   type BranchMenu,
   type CreateMenuCategory,
   type CreateMenuItem,
+  type CustomerMenuLinks,
   type MenuCategory,
   type MenuItem,
   type PublicRestaurantMenu,
@@ -325,4 +327,28 @@ export async function fetchPublicRestaurantMenu(
     throw new Error(err?.message ?? `Public menu failed: ${res.status}`);
   }
   return publicRestaurantMenuSchema.parse(await res.json());
+}
+
+/** Staff: house + table customer links with on/off state. */
+export async function fetchCustomerMenuLinks(branchCode: string): Promise<CustomerMenuLinks> {
+  const params = new URLSearchParams({ branchCode });
+  const res = await authFetch(`/v1/menu/customer-links?${params}`);
+  if (!res.ok) {
+    const err = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(err?.message ?? `Customer links failed: ${res.status}`);
+  }
+  return customerMenuLinksSchema.parse(await res.json());
+}
+
+export async function setPublicMenuEnabled(enabled: boolean): Promise<RestaurantMenuQr> {
+  const res = await authFetch("/v1/menu/public-qr/enabled", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled }),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(err?.message ?? `Toggle house menu failed: ${res.status}`);
+  }
+  return restaurantMenuQrSchema.parse(await res.json());
 }

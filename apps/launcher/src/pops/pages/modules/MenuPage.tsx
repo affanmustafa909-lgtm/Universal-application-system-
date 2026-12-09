@@ -21,7 +21,6 @@ import {
   updateMenuItem,
   uploadMenuImage,
 } from "../../api/menu";
-import { RestaurantMenuQrCard } from "../../components/RestaurantMenuQrCard";
 import { accentValueClass, amberPillActiveClass, linkActionClass, linkDangerClass, linkWarningClass, mutedClass, noticeSuccessClass, pillInactiveClass } from "../../lib/themeClasses";
 import { Badge } from "../../ui/Badge";
 import { MenuImagePicker, MenuImageThumb } from "../../ui/MenuImagePicker";
@@ -1113,7 +1112,10 @@ export function MenuPage(): JSX.Element {
         }
       />
 
-      <RestaurantMenuQrCard branchCode={branch.code} />
+      <p className="rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-2 text-xs text-slate-400">
+        Customer QR links (house + per-table, Active/Inactive) live under{" "}
+        <span className="font-semibold text-slate-200">Customer menu</span> in the sidebar.
+      </p>
 
       {menuTransferNotice ? (
         <p className={noticeSuccessClass}>{menuTransferNotice}</p>

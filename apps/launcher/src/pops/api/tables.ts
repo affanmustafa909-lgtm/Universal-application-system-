@@ -125,3 +125,19 @@ export async function fetchTableCustomerQr(tableId: string): Promise<TableCustom
   }
   return tableCustomerQrSchema.parse(await res.json());
 }
+
+export async function setTableCustomerQrEnabled(
+  tableId: string,
+  enabled: boolean,
+): Promise<RestaurantTable> {
+  const res = await authFetch(`/v1/tables/${tableId}/customer-qr`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled }),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(err?.message ?? `Toggle table QR failed: ${res.status}`);
+  }
+  return restaurantTableSchema.parse(await res.json());
+}
