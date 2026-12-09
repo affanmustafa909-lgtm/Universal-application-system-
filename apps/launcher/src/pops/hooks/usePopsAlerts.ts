@@ -4,6 +4,7 @@ import { useAdaptiveRefetchInterval } from "../../lib/useAdaptiveRefetchInterval
 import { authFetch } from "../../lib/authFetch";
 import { useActiveSystemId } from "../../hooks/useActiveSystemId";
 import { isRestaurantFamilySystem } from "../../lib/businessSystems";
+import { isRestaurantFamilySystemType } from "@platform/contracts";
 import { usePopsStore } from "../../stores/popsStore";
 import { useSessionStore } from "../../stores/sessionStore";
 import { fetchGuestServiceRequests } from "../api/guest";
@@ -33,6 +34,7 @@ import {
 export type PopsToast = PopsAlert & { toastId: string };
 
 const TOAST_TTL_MS = 8_000;
+const GUEST_CALL_TOAST_TTL_MS = 14_000;
 
 function stockAlertsFromIngredients(
   ingredients: {
@@ -127,13 +129,16 @@ export function usePopsAlerts(): {
   clearToasts: () => void;
   unreadCount: number;
   isLoading: boolean;
+  guestCallsError: string | null;
 } {
   const branch = usePopsStore((s) => s.branch);
   const claims = useSessionStore((s) => s.claims);
   const systemId = useActiveSystemId();
-  const restaurantAlerts = isRestaurantFamilySystem(systemId);
+  // Prefer JWT system type so guest/kitchen alerts still run if UI store id is stale.
+  const restaurantAlerts =
+    isRestaurantFamilySystem(systemId) || isRestaurantFamilySystemType(claims?.systemType);
   const kitchenPollMs = useAdaptiveRefetchInterval(5_000);
-  const guestCallPollMs = useAdaptiveRefetchInterval(4_000);
+  const guestCallPollMs = useAdaptiveRefetchInterval(3_000);
   const inventoryPollMs = useAdaptiveRefetchInterval(30_000);
   const printPollMs = useAdaptiveRefetchInterval(8_000);
   const [toasts, setToasts] = useState<PopsToast[]>([]);
@@ -209,6 +214,9 @@ export function usePopsAlerts(): {
     enabled: restaurantAlerts && Boolean(branch?.code),
     queryFn: () => fetchGuestServiceRequests(branch!.code),
     refetchInterval: restaurantAlerts ? guestCallPollMs : false,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+    retry: 2,
   });
 
   const tickets = kitchenQuery.data ?? [];
@@ -242,7 +250,7 @@ export function usePopsAlerts(): {
 
   const unreadCount = alerts.length;
 
-  function pushToast(alert: PopsAlert, toastKey: string): void {
+  function pushToast(alert: PopsAlert, toastKey: string, ttlMs = TOAST_TTL_MS): void {
     if (toastedKeysRef.current.has(toastKey)) return;
     toastedKeysRef.current.add(toastKey);
 
@@ -251,7 +259,7 @@ export function usePopsAlerts(): {
 
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.toastId !== toastId));
-    }, TOAST_TTL_MS);
+    }, ttlMs);
   }
 
   useEffect(() => {
@@ -289,7 +297,7 @@ export function usePopsAlerts(): {
 
     for (const alert of visible) {
       if (!prevGuestCallIdsRef.current.has(alert.id)) {
-        pushToast(alert, `guest-${alert.id}`);
+        pushToast(alert, `guest-${alert.id}`, GUEST_CALL_TOAST_TTL_MS);
       }
     }
 
@@ -409,6 +417,11 @@ export function usePopsAlerts(): {
     dismissToast,
     clearToasts,
     unreadCount,
-    isLoading: kitchenQuery.isLoading,
+    isLoading: kitchenQuery.isLoading || guestCallsQuery.isLoading,
+    guestCallsError: guestCallsQuery.isError
+      ? guestCallsQuery.error instanceof Error
+        ? guestCallsQuery.error.message
+        : "Guest call alerts failed"
+      : null,
   };
 }

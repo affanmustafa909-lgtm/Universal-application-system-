@@ -33,21 +33,16 @@ const GUEST_CALL_TITLES: Record<GuestStaffServiceRequest["kind"], string> = {
   help: "Help requested",
 };
 
-/** Show call to assigned waiter; system-routed calls go to everyone; managers see all. */
+/**
+ * Floor-wide: every logged-in restaurant staff sees table calls in Alerts / Waiter.
+ * Assignment is shown as a label only — never hide the ping from the rest of the floor.
+ */
 export function guestCallVisibleToUser(
-  call: GuestStaffServiceRequest,
-  userId: string | undefined,
-  role: string | undefined,
+  _call: GuestStaffServiceRequest,
+  _userId: string | undefined,
+  _role: string | undefined,
 ): boolean {
-  const isFloorLead =
-    role === "admin" ||
-    role === "manager" ||
-    role === "owner" ||
-    role === "cashier" ||
-    !role;
-  if (isFloorLead) return true;
-  if (call.routeTarget === "system" || !call.assignedWaiterId) return true;
-  return Boolean(userId && call.assignedWaiterId === userId);
+  return true;
 }
 
 export function guestCallAlerts(

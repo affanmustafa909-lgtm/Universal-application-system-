@@ -98,7 +98,7 @@ function ToastCard({ toast, onDismiss }: { toast: PopsToast; onDismiss: () => vo
 }
 
 export function PopsAlertCenter(): JSX.Element {
-  const { alerts, toasts, dismissToast, unreadCount, isLoading } = usePopsAlerts();
+  const { alerts, toasts, dismissToast, unreadCount, isLoading, guestCallsError } = usePopsAlerts();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -174,9 +174,14 @@ export function PopsAlertCenter(): JSX.Element {
               </span>
             </div>
             <div className="max-h-80 space-y-2 overflow-y-auto p-2">
+              {guestCallsError ? (
+                <p className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-2 text-[11px] text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
+                  Guest call feed error: {guestCallsError}
+                </p>
+              ) : null}
               {alerts.length === 0 ? (
                 <p className="px-2 py-6 text-center text-xs text-[color:var(--muted)]">
-                  No alerts — kitchen, stock, and prints look good.
+                  No alerts — kitchen, stock, guest calls, and prints look good.
                 </p>
               ) : (
                 alerts.map((alert) => (

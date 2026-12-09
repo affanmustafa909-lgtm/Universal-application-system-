@@ -16,7 +16,6 @@ import {
   type UpdateGuestStaffServiceRequest,
 } from "@platform/contracts";
 import { platformFetch } from "@platform/auth-client";
-import { z } from "zod";
 import { authFetch } from "../../lib/authFetch";
 import { getApiBaseUrl } from "../../lib/apiBase";
 
@@ -90,6 +89,30 @@ export async function submitGuestPay(input: GuestPay): Promise<GuestPayResponse>
   return guestPayResponseSchema.parse(await res.json());
 }
 
+function normalizeGuestStaffRow(row: unknown): unknown {
+  if (!row || typeof row !== "object") return row;
+  const r = row as Record<string, unknown>;
+  const assignedWaiterId =
+    typeof r.assignedWaiterId === "string" && r.assignedWaiterId.trim()
+      ? r.assignedWaiterId.trim()
+      : null;
+  return {
+    ...r,
+    tableId: typeof r.tableId === "string" && r.tableId.trim() ? r.tableId : null,
+    kind: typeof r.kind === "string" && r.kind.trim() ? r.kind : "call_waiter",
+    note: typeof r.note === "string" ? r.note : r.note === null ? null : null,
+    status:
+      r.status === "acked" || r.status === "done" || r.status === "open" ? r.status : "open",
+    routeTarget: r.routeTarget === "waiter" ? "waiter" : "system",
+    assignedWaiterId,
+    assignedWaiterName:
+      typeof r.assignedWaiterName === "string" ? r.assignedWaiterName : null,
+    acknowledgedAt:
+      typeof r.acknowledgedAt === "string" ? r.acknowledgedAt : r.acknowledgedAt ?? null,
+    resolvedAt: typeof r.resolvedAt === "string" ? r.resolvedAt : r.resolvedAt ?? null,
+  };
+}
+
 export async function fetchGuestServiceRequests(
   branchCode: string,
 ): Promise<GuestStaffServiceRequest[]> {
@@ -99,7 +122,17 @@ export async function fetchGuestServiceRequests(
     const err = (await res.json().catch(() => null)) as { message?: string } | null;
     throw new Error(err?.message ?? `Guest calls failed: ${res.status}`);
   }
-  return z.array(guestStaffServiceRequestSchema).parse(await res.json());
+  const raw = await res.json();
+  if (!Array.isArray(raw)) {
+    throw new Error("Guest calls response was not a list");
+  }
+  // Soft-parse so one bad row (or older API shape) does not wipe the whole alert feed.
+  const out: GuestStaffServiceRequest[] = [];
+  for (const row of raw) {
+    const parsed = guestStaffServiceRequestSchema.safeParse(normalizeGuestStaffRow(row));
+    if (parsed.success) out.push(parsed.data);
+  }
+  return out;
 }
 
 export async function updateGuestServiceRequest(
