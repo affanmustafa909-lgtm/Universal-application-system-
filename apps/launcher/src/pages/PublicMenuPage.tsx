@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
@@ -42,8 +42,8 @@ const METHOD_HINTS: Record<PaymentMethod, string> = {
 const STATUS_STEPS = [
   { id: "new", label: "Received", hint: "Kitchen has your order" },
   { id: "cooking", label: "Cooking", hint: "Being prepared" },
-  { id: "ready", label: "Ready", hint: "Ask staff to serve" },
-  { id: "done", label: "Done", hint: "Completed" },
+  { id: "ready", label: "Ready", hint: "Waiter bringing your order" },
+  { id: "done", label: "Delivered", hint: "Served to your table" },
 ] as const;
 
 function formatPrice(pkr: number): string {
@@ -71,6 +71,7 @@ export function PublicMenuPage(): JSX.Element {
     menuToken: string;
     tableToken?: string;
   }>();
+  const queryClient = useQueryClient();
   const hasTable = Boolean(tableToken.trim());
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -257,9 +258,23 @@ export function PublicMenuPage(): JSX.Element {
   const callStaffMutation = useMutation({
     mutationFn: (kind: "call_waiter" | "request_bill" | "water" | "help") =>
       createGuestServiceRequest({ menuToken, tableToken, kind }),
-    onSuccess: () => setActionMsg("Staff notified — someone will come shortly"),
+    onSuccess: () => {
+      setActionMsg("Staff notified — someone will come shortly");
+      void queryClient.invalidateQueries({ queryKey: ["guest-order-status", guestOrderToken] });
+    },
     onError: (err: Error) => setActionMsg(err.message),
   });
+
+  const staffCall = statusQuery.data?.staffCall ?? null;
+  const staffCallBanner = staffCall
+    ? staffCall.status === "acked"
+      ? "Waiter is on the way to your table"
+      : "Staff notified — someone will come shortly"
+    : null;
+
+  useEffect(() => {
+    if (staffCall) setActionMsg(null);
+  }, [staffCall]);
 
   const dueTotal = statusQuery.data?.totalPkr ?? 0;
   const payAmounts = payRows.map((r) => Math.max(0, Math.floor(Number(r.amount) || 0)));
@@ -446,7 +461,9 @@ export function PublicMenuPage(): JSX.Element {
         </nav>
       ) : null}
 
-      {actionMsg ? <p className="public-menu-toast">{actionMsg}</p> : null}
+      {staffCallBanner || actionMsg ? (
+        <p className="public-menu-toast">{staffCallBanner ?? actionMsg}</p>
+      ) : null}
 
       {guestMode && step === "status" && guestOrderToken ? (
         <section className="public-menu-panel">
@@ -510,10 +527,14 @@ export function PublicMenuPage(): JSX.Element {
             <button
               type="button"
               className="public-menu-btn"
-              disabled={callStaffMutation.isPending}
+              disabled={callStaffMutation.isPending || Boolean(staffCall)}
               onClick={() => callStaffMutation.mutate("call_waiter")}
             >
-              Call staff
+              {staffCall
+                ? staffCall.status === "acked"
+                  ? "Waiter on the way"
+                  : "Staff called"
+                : "Call staff"}
             </button>
             <button
               type="button"

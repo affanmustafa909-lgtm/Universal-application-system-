@@ -9,7 +9,7 @@ import { allocateUniqueOrderRef } from "../../lib/uniqueOrderRef";
 import { sessionCanManageFloor, sessionCanManageUsers } from "../../lib/roleAccess";
 import { createBill, createWaiter, fetchWaiters, updateWaiter } from "../../api/billing";
 import { fetchGuestServiceRequests, updateGuestServiceRequest } from "../../api/guest";
-import { fetchKitchenTickets, createKitchenTicket } from "../../api/kitchen";
+import { fetchKitchenTickets, createKitchenTicket, updateKitchenTicket } from "../../api/kitchen";
 import { fetchBranchMenu } from "../../api/menu";
 import { fetchBranchFloor } from "../../api/tables";
 import { guestCallVisibleToUser } from "../../lib/popsAlerts";
@@ -284,7 +284,20 @@ export function WaiterPage(): JSX.Element {
       updateGuestServiceRequest(id, { status }),
     onSuccess: (_row, vars) => {
       void queryClient.invalidateQueries({ queryKey: ["guest-service-requests"] });
-      setNotice(vars.status === "done" ? "Guest call resolved." : "Guest call acknowledged.");
+      setNotice(
+        vars.status === "done"
+          ? "Table call marked Attended — customer notified."
+          : "Marked On my way — go to that table.",
+      );
+    },
+    onError: (err: Error) => setNotice(err.message),
+  });
+
+  const deliverOrderMutation = useMutation({
+    mutationFn: (ticketId: string) => updateKitchenTicket(ticketId, { status: "done" }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["kitchen"] });
+      setNotice("Order marked Delivered.");
     },
     onError: (err: Error) => setNotice(err.message),
   });
@@ -422,6 +435,10 @@ export function WaiterPage(): JSX.Element {
     queryFn: () => fetchKitchenTickets(branchCode),
     refetchInterval: kitchenPollMs,
   });
+
+  const readyToDeliver = useMemo(() => {
+    return (kitchenQuery.data ?? []).filter((t) => t.status === "ready");
+  }, [kitchenQuery.data]);
 
   const menuItems = menuQuery.data?.items.filter((m) => m.isActive) ?? [];
 
@@ -773,9 +790,12 @@ export function WaiterPage(): JSX.Element {
       {visibleGuestCalls.length > 0 ? (
         <section className={`${panelClass} space-y-3 border-amber-300/70 bg-amber-50/80 dark:border-amber-500/30 dark:bg-amber-950/20`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className={panelTitleClass}>Guest table calls</h2>
+            <h2 className={panelTitleClass}>Table calls</h2>
             <span className={countBadgeClass}>{visibleGuestCalls.length} open</span>
           </div>
+          <p className={`text-xs ${mutedClass}`}>
+            Customer pressed Call staff — mark On my way, then Attended when you reach the table.
+          </p>
           <ul className="space-y-2">
             {visibleGuestCalls.map((call) => {
               const kindLabel =
@@ -811,25 +831,66 @@ export function WaiterPage(): JSX.Element {
                         variant="ghost"
                         className="h-8 text-xs"
                         disabled={resolveGuestCallMutation.isPending}
-                        onClick={() => resolveGuestCallMutation.mutate({ id: call.id, status: "acked" })}
+                        onClick={() => {
+                          resolveGuestCallMutation.mutate({ id: call.id, status: "acked" });
+                          setTableId(call.tableNumber);
+                        }}
                       >
-                        Acknowledge
+                        On my way
                       </Button>
                     ) : (
-                      <Badge tone="info">Acked</Badge>
+                      <Badge tone="info">On the way</Badge>
                     )}
                     <Button
                       type="button"
                       className="h-8 text-xs"
                       disabled={resolveGuestCallMutation.isPending}
-                      onClick={() => resolveGuestCallMutation.mutate({ id: call.id, status: "done" })}
+                      onClick={() => {
+                        resolveGuestCallMutation.mutate({ id: call.id, status: "done" });
+                        setTableId(call.tableNumber);
+                      }}
                     >
-                      Done
+                      Attended
                     </Button>
                   </div>
                 </li>
               );
             })}
+          </ul>
+        </section>
+      ) : null}
+
+      {readyToDeliver.length > 0 ? (
+        <section className={`${panelClass} space-y-3 border-emerald-300/70 bg-emerald-50/70 dark:border-emerald-500/30 dark:bg-emerald-950/20`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className={panelTitleClass}>Ready to deliver</h2>
+            <span className={countBadgeClass}>{readyToDeliver.length}</span>
+          </div>
+          <p className={`text-xs ${mutedClass}`}>
+            Kitchen marked Ready — after you serve the table, tap Delivered.
+          </p>
+          <ul className="space-y-2">
+            {readyToDeliver.map((ticket) => (
+              <li
+                key={ticket.id}
+                className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-emerald-200/80 bg-white px-3 py-2.5 dark:border-emerald-500/20 dark:bg-slate-950/50"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                    {ticket.stationLabel} · {ticket.orderRef ?? ticket.ticketRef}
+                  </p>
+                  <p className={`mt-0.5 line-clamp-2 text-xs ${mutedClass}`}>{ticket.itemsSummary}</p>
+                </div>
+                <Button
+                  type="button"
+                  className="h-8 text-xs"
+                  disabled={deliverOrderMutation.isPending}
+                  onClick={() => deliverOrderMutation.mutate(ticket.id)}
+                >
+                  {deliverOrderMutation.isPending ? "…" : "Delivered"}
+                </Button>
+              </li>
+            ))}
           </ul>
         </section>
       ) : null}
@@ -1472,14 +1533,32 @@ export function WaiterPage(): JSX.Element {
                         </span>
                         <Badge
                           tone={
-                            k.status === "ready" ? "success" : k.status === "cooking" ? "info" : "warning"
+                            k.status === "ready"
+                              ? "success"
+                              : k.status === "cooking"
+                                ? "info"
+                                : k.status === "done"
+                                  ? "neutral"
+                                  : "warning"
                           }
                         >
-                          {k.status}
+                          {k.status === "done" ? "delivered" : k.status}
                         </Badge>
                       </div>
                       <p className={`mt-2 text-xs ${mutedClass}`}>{k.itemsSummary}</p>
-                      <p className={`mt-1 text-[11px] ${subtleClass}`}>{k.mins} min elapsed</p>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        <p className={`text-[11px] ${subtleClass}`}>{k.mins} min elapsed</p>
+                        {k.status === "ready" ? (
+                          <Button
+                            type="button"
+                            className="h-8 text-xs"
+                            disabled={deliverOrderMutation.isPending}
+                            onClick={() => deliverOrderMutation.mutate(k.id)}
+                          >
+                            {deliverOrderMutation.isPending ? "…" : "Delivered"}
+                          </Button>
+                        ) : null}
+                      </div>
                     </li>
                   ))}
                 </ul>
