@@ -31,6 +31,7 @@ import {
   DEMO_SUPER_ADMIN_PASSWORD,
 } from "../lib/loginRoles";
 import { useSystemStore } from "../stores/systemStore";
+import { SessionLoadingScreen } from "../components/SessionLoadingScreen";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { fieldInputClass, loginCardClass, mutedClass, subtleClass } from "../pops/lib/themeClasses";
 import { getOrCreateDeviceId } from "../lib/deviceId";
@@ -45,12 +46,14 @@ import { findUserIdByPin, isValidPin, loadBranchPinMap } from "../pops/lib/posPi
 import { erpEntryPathForRole, isPopsRole } from "../pops/lib/roleAccess";
 import { normalizeMembershipRole } from "../lib/loginRoles";
 import { isLocalDataMode } from "../stores/dataModeStore";
+import { useSessionReady } from "../hooks/useSessionReady";
 
 type LoginMode = "password" | "pin";
 
 export function LoginPage(): JSX.Element {
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const sessionReady = useSessionReady();
   const systemReady = useSystemReady();
   const isSuperAdminLogin = params.get("role") === "super_admin";
   const selectedRole = parseLoginRoleParam(params.get("role"));
@@ -126,8 +129,8 @@ export function LoginPage(): JSX.Element {
     }
   }, [querySystem, persistedSystemId, setSystem]);
 
-  if (!systemReady && !isSuperAdminLogin && !systemId) {
-    return <div className="mx-auto flex min-h-screen max-w-md items-center justify-center text-sm text-slate-500">Loading…</div>;
+  if (!sessionReady || (!systemReady && !isSuperAdminLogin && !systemId)) {
+    return <SessionLoadingScreen />;
   }
 
   // Already signed in — never open another login form until the user signs out.

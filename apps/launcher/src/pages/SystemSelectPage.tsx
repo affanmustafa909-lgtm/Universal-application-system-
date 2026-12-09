@@ -1,4 +1,5 @@
 import { Navigate, useSearchParams } from "react-router-dom";
+import { SessionLoadingScreen } from "../components/SessionLoadingScreen";
 import { ThemeToggle } from "../components/ThemeToggle";
 import {
   getErpEntryPath,
@@ -13,6 +14,8 @@ import {
   getEffectiveSystemLock,
   getInstalledSystemId,
 } from "../lib/deviceInstall";
+import { useSessionReady } from "../hooks/useSessionReady";
+import { useSystemReady } from "../hooks/useSystemReady";
 import { mutedClass } from "../pops/lib/themeClasses";
 import { erpEntryPathForRole } from "../pops/lib/roleAccess";
 import { roleSelectPath } from "../lib/loginRoles";
@@ -71,6 +74,8 @@ function SystemCard({
 
 export function SystemSelectPage(): JSX.Element {
   const [params] = useSearchParams();
+  const sessionReady = useSessionReady();
+  const systemReady = useSystemReady();
   const accessToken = useSessionStore((s) => s.accessToken);
   const claims = useSessionStore((s) => s.claims);
   const branch = usePopsStore((s) => s.branch);
@@ -81,6 +86,12 @@ export function SystemSelectPage(): JSX.Element {
   // Support/re-provisioning hatch: `/?reset-install=1` unbinds this machine.
   if (params.get("reset-install") === "1" && getInstalledSystemId()) {
     clearDeviceInstall();
+  }
+
+  // Wait for storage hydrate — otherwise a logged-in user briefly sees the picker
+  // (looks like a fake login) before redirecting into their system.
+  if (!sessionReady || !systemReady) {
+    return <SessionLoadingScreen />;
   }
 
   const lockedSystemId = getEffectiveSystemLock();

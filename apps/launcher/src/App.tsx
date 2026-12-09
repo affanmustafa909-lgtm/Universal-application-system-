@@ -33,6 +33,7 @@ import { ThemeProvider } from "./components/ThemeProvider";
 import { ErpPaletteSync } from "./components/ErpPaletteSync";
 import { RouteFallback } from "./components/RouteFallback";
 import { screenCenterClass } from "./pops/lib/themeClasses";
+import { SessionLoadingScreen } from "./components/SessionLoadingScreen";
 import { isSuperAdminClaims } from "./lib/jwt";
 
 const AcceptInvitePage = lazy(() =>
@@ -96,7 +97,7 @@ function Protected({ children }: { children: JSX.Element }): JSX.Element {
   }, [sessionReady]);
 
   if (!sessionReady) {
-    return <div className={screenCenterClass}>Restoring session…</div>;
+    return <SessionLoadingScreen />;
   }
   if (!accessToken) return <Navigate to="/role" replace />;
   // Locked client EXEs must not redirect into Super Admin even if such a token exists.
@@ -117,7 +118,7 @@ function SuperAdminOnly({ children }: { children: JSX.Element }): JSX.Element {
   }, [sessionReady]);
 
   if (!sessionReady) {
-    return <div className={screenCenterClass}>Restoring session…</div>;
+    return <SessionLoadingScreen />;
   }
   // Restaurant / Store / Pharmacy EXEs never expose Super Admin.
   if (isSingleSystemEdition()) return <Navigate to="/" replace />;

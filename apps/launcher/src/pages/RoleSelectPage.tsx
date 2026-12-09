@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
+import { SessionLoadingScreen } from "../components/SessionLoadingScreen";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { useSessionReady } from "../hooks/useSessionReady";
 import { useSystemReady } from "../hooks/useSystemReady";
 import {
   getBusinessSystem,
@@ -16,7 +18,7 @@ import {
 import { isSingleSystemEdition } from "../lib/edition";
 import { loginPathForRole, loginRolesForSystem } from "../lib/loginRoles";
 import { erpEntryPathForRole } from "../pops/lib/roleAccess";
-import { mutedClass, screenCenterClass } from "../pops/lib/themeClasses";
+import { mutedClass } from "../pops/lib/themeClasses";
 import { useSystemStore } from "../stores/systemStore";
 import { useSessionStore } from "../stores/sessionStore";
 import { usePopsStore } from "../stores/popsStore";
@@ -24,6 +26,7 @@ import type { PopsRole } from "../stores/popsStore";
 
 export function RoleSelectPage(): JSX.Element {
   const [params] = useSearchParams();
+  const sessionReady = useSessionReady();
   const systemReady = useSystemReady();
   const accessToken = useSessionStore((s) => s.accessToken);
   const claims = useSessionStore((s) => s.claims);
@@ -45,6 +48,10 @@ export function RoleSelectPage(): JSX.Element {
     }
   }, [querySystem, persistedSystemId, setSystem]);
 
+  if (!sessionReady || !systemReady) {
+    return <SessionLoadingScreen />;
+  }
+
   // Already signed in — send them back to their active system (picker is blocked while logged in).
   if (accessToken) {
     const activeId =
@@ -56,10 +63,6 @@ export function RoleSelectPage(): JSX.Element {
     if (!activeId) return <Navigate to="/" replace />;
     const dest = branch ? erpEntryPathForRole(activeId, displayRole) : getErpEntryPath(activeId, false);
     return <Navigate to={dest} replace />;
-  }
-
-  if (!systemReady && !systemId) {
-    return <div className={screenCenterClass}>Loading…</div>;
   }
 
   if (!systemId || !system) {
