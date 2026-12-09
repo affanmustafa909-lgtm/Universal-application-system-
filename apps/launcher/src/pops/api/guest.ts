@@ -2,11 +2,14 @@ import {
   guestCreateOrderResponseSchema,
   guestFeedbackResponseSchema,
   guestOrderStatusSchema,
+  guestPayResponseSchema,
   type GuestCreateOrder,
   type GuestCreateOrderResponse,
   type GuestFeedback,
   type GuestFeedbackResponse,
   type GuestOrderStatus,
+  type GuestPay,
+  type GuestPayResponse,
   type GuestServiceRequest,
 } from "@platform/contracts";
 import { platformFetch } from "@platform/auth-client";
@@ -66,4 +69,18 @@ export async function submitGuestFeedback(input: GuestFeedback): Promise<GuestFe
     throw new Error(err?.message ?? `Feedback failed: ${res.status}`);
   }
   return guestFeedbackResponseSchema.parse(await res.json());
+}
+
+export async function submitGuestPay(input: GuestPay): Promise<GuestPayResponse> {
+  const res = await platformFetch(publicUrl("/v1/public/table-orders/pay"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => null)) as { message?: string | string[] } | null;
+    const msg = err?.message;
+    throw new Error(Array.isArray(msg) ? msg.join(", ") : msg ?? `Pay failed: ${res.status}`);
+  }
+  return guestPayResponseSchema.parse(await res.json());
 }

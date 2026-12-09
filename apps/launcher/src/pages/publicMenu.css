@@ -546,6 +546,58 @@
   font-weight: 700;
 }
 
+.public-menu-pay-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  margin: 0.85rem 0 0.5rem;
+}
+
+.public-menu-pay-rows {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.public-menu-pay-rows li {
+  display: grid;
+  grid-template-columns: 1fr 6.5rem auto;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.public-menu-pay-rows select,
+.public-menu-pay-rows input {
+  border: 1px solid var(--pm-line);
+  border-radius: 0.65rem;
+  padding: 0.55rem 0.65rem;
+  font: inherit;
+  background: #fffaf6;
+  color: var(--pm-ink);
+}
+
+.public-menu-pay-remove {
+  border: none;
+  background: transparent;
+  color: var(--pm-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.public-menu-pay-sum {
+  font-size: 0.8rem;
+  color: #a15c2a;
+  font-weight: 600;
+}
+
+.public-menu-pay-sum.is-ok {
+  color: #1b5e20;
+}
+
 @media (min-width: 640px) {
   .public-menu-hero {
     padding: 3rem 1.5rem 2.25rem;

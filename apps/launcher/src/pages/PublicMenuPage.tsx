@@ -1,13 +1,18 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import type { MenuItem } from "@platform/contracts";
+import {
+  PAYMENT_METHOD_LABELS,
+  type MenuItem,
+  type PaymentMethod,
+} from "@platform/contracts";
 import { getApiBaseUrl } from "../lib/apiBase";
 import {
   createGuestOrder,
   createGuestServiceRequest,
   fetchGuestOrderStatus,
   submitGuestFeedback,
+  submitGuestPay,
 } from "../pops/api/guest";
 import { fetchPublicRestaurantMenu } from "../pops/api/menu";
 import "./publicMenu.css";
@@ -20,7 +25,11 @@ type CartLine = {
   unitPrice: number;
 };
 
+type PayRow = { id: string; method: PaymentMethod; amount: string };
+
 type JourneyStep = "menu" | "status" | "pay" | "feedback" | "done";
+
+const GUEST_PAY_METHODS: PaymentMethod[] = ["cash", "card", "wallet", "bank"];
 
 function formatPrice(pkr: number): string {
   return `Rs ${pkr.toLocaleString("en-PK")}`;
@@ -58,6 +67,10 @@ export function PublicMenuPage(): JSX.Element {
   const [rating, setRating] = useState(5);
   const [feedbackComment, setFeedbackComment] = useState("");
   const [googleReviewUrl, setGoogleReviewUrl] = useState<string | null>(null);
+  const [payRows, setPayRows] = useState<PayRow[]>([
+    { id: "p1", method: "cash", amount: "" },
+  ]);
+  const [payNote, setPayNote] = useState("");
 
   useEffect(() => {
     if (!hasTable || !menuToken.trim()) return;
@@ -218,6 +231,62 @@ export function PublicMenuPage(): JSX.Element {
     onError: (err: Error) => setActionMsg(err.message),
   });
 
+  const dueTotal = statusQuery.data?.totalPkr ?? 0;
+  const payAmounts = payRows.map((r) => Math.max(0, Math.floor(Number(r.amount) || 0)));
+  const paySum = payAmounts.reduce((s, n) => s + n, 0);
+  const payBalanced = dueTotal > 0 && paySum === dueTotal;
+
+  useEffect(() => {
+    if (step !== "pay" || dueTotal <= 0) return;
+    setPayRows((prev) => {
+      if (prev.length === 1 && !prev[0].amount) {
+        return [{ ...prev[0], amount: String(dueTotal) }];
+      }
+      return prev;
+    });
+  }, [step, dueTotal]);
+
+  function splitEven(parts: number): void {
+    if (dueTotal <= 0 || parts < 2) return;
+    const base = Math.floor(dueTotal / parts);
+    const rows: PayRow[] = [];
+    let left = dueTotal;
+    for (let i = 0; i < parts; i++) {
+      const amount = i === parts - 1 ? left : base;
+      left -= amount;
+      rows.push({
+        id: `split-${i}-${Date.now()}`,
+        method: GUEST_PAY_METHODS[i % GUEST_PAY_METHODS.length]!,
+        amount: String(amount),
+      });
+    }
+    setPayRows(rows);
+  }
+
+  const payMutation = useMutation({
+    mutationFn: (action: "request_staff" | "settle") => {
+      if (!guestOrderToken) throw new Error("No order to pay");
+      if (!payBalanced) throw new Error(`Split must total ${formatPrice(dueTotal)}`);
+      return submitGuestPay({
+        menuToken,
+        tableToken,
+        guestOrderToken,
+        action,
+        payments: payRows.map((r, i) => ({
+          method: r.method,
+          amount: payAmounts[i] ?? 0,
+        })),
+        note: payNote.trim() || undefined,
+      });
+    },
+    onSuccess: (res) => {
+      setActionMsg(res.message);
+      void statusQuery.refetch();
+      if (res.paid) setStep("feedback");
+    },
+    onError: (err: Error) => setActionMsg(err.message),
+  });
+
   const feedbackMutation = useMutation({
     mutationFn: () =>
       submitGuestFeedback({
@@ -372,29 +441,145 @@ export function PublicMenuPage(): JSX.Element {
       {guestMode && step === "pay" ? (
         <section className="public-menu-panel">
           <h2>Payment</h2>
-          <p>{data.paymentHint ?? "Pay at table or counter — ask staff when ready."}</p>
-          {statusQuery.data ? (
-            <p className="public-menu-status-meta">
-              Amount due · {formatPrice(statusQuery.data.totalPkr)}
-            </p>
-          ) : null}
-          <div className="public-menu-actions">
-            <button
-              type="button"
-              className="public-menu-btn"
-              disabled={callStaffMutation.isPending}
-              onClick={() => callStaffMutation.mutate("request_bill")}
-            >
-              Request bill
-            </button>
-            <button
-              type="button"
-              className="public-menu-btn public-menu-btn-secondary"
-              onClick={() => setStep("feedback")}
-            >
-              Leave feedback
-            </button>
-          </div>
+          <p>
+            {statusQuery.data?.paid
+              ? "This bill is already paid."
+              : data.paymentHint ??
+                "Pay at table / counter, or record a split. Online JazzCash gateway comes next."}
+          </p>
+          <p className="public-menu-status-meta">Amount due · {formatPrice(dueTotal)}</p>
+
+          {statusQuery.data?.paid ? (
+            <div className="public-menu-actions">
+              <button type="button" className="public-menu-btn" onClick={() => setStep("feedback")}>
+                Leave feedback
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="public-menu-pay-tools">
+                <button type="button" className="public-menu-btn public-menu-btn-secondary" onClick={() => splitEven(2)}>
+                  Split 2 ways
+                </button>
+                <button type="button" className="public-menu-btn public-menu-btn-secondary" onClick={() => splitEven(3)}>
+                  Split 3 ways
+                </button>
+                <button type="button" className="public-menu-btn public-menu-btn-secondary" onClick={() => splitEven(4)}>
+                  Split 4 ways
+                </button>
+              </div>
+
+              <ul className="public-menu-pay-rows">
+                {payRows.map((row, index) => (
+                  <li key={row.id}>
+                    <select
+                      value={row.method}
+                      onChange={(e) => {
+                        const method = e.target.value as PaymentMethod;
+                        setPayRows((prev) =>
+                          prev.map((r) => (r.id === row.id ? { ...r, method } : r)),
+                        );
+                      }}
+                    >
+                      {GUEST_PAY_METHODS.map((m) => (
+                        <option key={m} value={m}>
+                          {PAYMENT_METHOD_LABELS[m]}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      min={0}
+                      inputMode="numeric"
+                      value={row.amount}
+                      onChange={(e) => {
+                        const amount = e.target.value;
+                        setPayRows((prev) =>
+                          prev.map((r) => (r.id === row.id ? { ...r, amount } : r)),
+                        );
+                      }}
+                      aria-label={`Amount for payment ${index + 1}`}
+                    />
+                    {payRows.length > 1 ? (
+                      <button
+                        type="button"
+                        className="public-menu-pay-remove"
+                        onClick={() => setPayRows((prev) => prev.filter((r) => r.id !== row.id))}
+                      >
+                        Remove
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+
+              <div className="public-menu-pay-tools">
+                <button
+                  type="button"
+                  className="public-menu-btn public-menu-btn-secondary"
+                  onClick={() =>
+                    setPayRows((prev) => [
+                      ...prev,
+                      { id: `p-${Date.now()}`, method: "card", amount: "0" },
+                    ])
+                  }
+                >
+                  Add split line
+                </button>
+                <span className={`public-menu-pay-sum${payBalanced ? " is-ok" : ""}`}>
+                  Entered {formatPrice(paySum)}
+                  {payBalanced ? " · balanced" : ` · need ${formatPrice(dueTotal)}`}
+                </span>
+              </div>
+
+              <textarea
+                className="public-menu-notes"
+                placeholder="Note for staff (optional) — e.g. card machine / bank ref"
+                value={payNote}
+                onChange={(e) => setPayNote(e.target.value)}
+                rows={2}
+              />
+
+              <p className="public-menu-status-hint">
+                Online JazzCash / EasyPaisa checkout is not live yet — use Wallet or Bank transfer
+                for digital pay, or Card/Cash with staff.
+              </p>
+
+              <div className="public-menu-actions">
+                <button
+                  type="button"
+                  className="public-menu-btn"
+                  disabled={!payBalanced || payMutation.isPending}
+                  onClick={() => payMutation.mutate("request_staff")}
+                >
+                  {payMutation.isPending ? "Sending…" : "Ask staff to collect"}
+                </button>
+                <button
+                  type="button"
+                  className="public-menu-btn public-menu-btn-secondary"
+                  disabled={!payBalanced || payMutation.isPending}
+                  onClick={() => payMutation.mutate("settle")}
+                >
+                  Record payment now
+                </button>
+                <button
+                  type="button"
+                  className="public-menu-btn public-menu-btn-secondary"
+                  disabled
+                  title="Gateway coming soon"
+                >
+                  Online pay (soon)
+                </button>
+                <button
+                  type="button"
+                  className="public-menu-btn public-menu-btn-secondary"
+                  onClick={() => setStep("feedback")}
+                >
+                  Skip to feedback
+                </button>
+              </div>
+            </>
+          )}
         </section>
       ) : null}
 
