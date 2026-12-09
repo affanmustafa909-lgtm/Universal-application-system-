@@ -34,7 +34,13 @@ export async function createGuestOrder(input: GuestCreateOrder): Promise<GuestCr
     const msg = err?.message;
     throw new Error(Array.isArray(msg) ? msg.join(", ") : msg ?? `Order failed: ${res.status}`);
   }
-  return guestCreateOrderResponseSchema.parse(await res.json());
+  const raw = (await res.json()) as Record<string, unknown>;
+  // Tolerate older API payloads that omit orderMode / priority.
+  return guestCreateOrderResponseSchema.parse({
+    ...raw,
+    orderMode: raw.orderMode ?? "dine-in",
+    priority: raw.priority ?? "normal",
+  });
 }
 
 export async function fetchGuestOrderStatus(guestOrderToken: string): Promise<GuestOrderStatus> {
