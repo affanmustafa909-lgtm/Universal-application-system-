@@ -1,4 +1,3 @@
-import { Button } from "@platform/ui";
 import {
   LICENCE_PLANS,
   LICENCE_PLAN_META,
@@ -16,8 +15,17 @@ import {
   loadReceiptPoweredBy,
   saveReceiptBranding,
 } from "../pops/lib/receiptBranding";
-import { fieldInputClass, headingClass, mutedClass } from "../pops/lib/themeClasses";
 import { SuperAdminAuthenticatorCard } from "./SuperAdminAuthenticatorCard";
+import {
+  saBtnGhostClass,
+  saBtnPrimaryClass,
+  saCardClass,
+  saHeadingClass,
+  saInputClass,
+  saLabelClass,
+  saMutedClass,
+  saWarnPanelClass,
+} from "./superAdminTheme";
 
 const DEFAULT_KEYS = [
   {
@@ -118,41 +126,41 @@ export function SuperAdminSettingsPage(): JSX.Element {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className={`text-lg font-semibold ${headingClass}`}>Global settings</h2>
-        <p className={`mt-1 text-sm ${mutedClass}`}>
+        <h2 className={saHeadingClass}>Global settings</h2>
+        <p className={`mt-1 text-sm ${saMutedClass}`}>
           Platform-wide configuration applied to every installation.
         </p>
       </div>
 
       <SuperAdminAuthenticatorCard />
 
-      <section className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
+      <section className={`${saWarnPanelClass} space-y-3`}>
         <div>
-          <h3 className={`text-sm font-semibold ${headingClass}`}>Receipt powered-by line</h3>
-          <p className={`mt-1 text-xs ${mutedClass}`}>
+          <h3 className={saHeadingClass}>Receipt powered-by line</h3>
+          <p className={`mt-1 text-xs ${saMutedClass}`}>
             Prints above “Thank you — visit again” on every receipt. Restaurant admins cannot edit this —
             only Super Admin.
           </p>
         </div>
         <label className="block text-sm">
-          <span className="mb-1 block text-slate-600 dark:text-slate-300">Text</span>
+          <span className={saLabelClass}>Text</span>
           <input
-            className={fieldInputClass}
+            className={saInputClass}
             value={poweredBy}
             onChange={(e) => setPoweredBy(e.target.value)}
             placeholder={DEFAULT_RECEIPT_POWERED_BY}
           />
         </label>
         {brandingMessage ? (
-          <p className="text-sm text-emerald-700 dark:text-emerald-400">{brandingMessage}</p>
+          <p className="text-sm text-emerald-700 dark:text-emerald-300">{brandingMessage}</p>
         ) : null}
         <div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={savePoweredBy}>
+          <button type="button" className={saBtnPrimaryClass} onClick={savePoweredBy}>
             Save powered-by
-          </Button>
-          <Button
+          </button>
+          <button
             type="button"
-            variant="ghost"
+            className={saBtnGhostClass}
             onClick={() => {
               setPoweredBy(DEFAULT_RECEIPT_POWERED_BY);
               saveReceiptBranding({ poweredBy: DEFAULT_RECEIPT_POWERED_BY });
@@ -160,20 +168,20 @@ export function SuperAdminSettingsPage(): JSX.Element {
             }}
           >
             Reset default
-          </Button>
+          </button>
         </div>
       </section>
 
-      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 border-slate-200 bg-white">
+      <section className={`${saCardClass} space-y-4`}>
         <div>
-          <h3 className={`text-sm font-semibold ${headingClass}`}>Licence packages (editable)</h3>
-          <p className={`mt-1 text-xs ${mutedClass}`}>
+          <h3 className={saHeadingClass}>Licence packages (editable)</h3>
+          <p className={`mt-1 text-xs ${saMutedClass}`}>
             Edit what Super Admin sees on “New business” plan cards: name, days, suggested PKR, and
             description. Plan ids stay the same (trial_5, monthly_30, …). Suggested PKR is display-only.
           </p>
         </div>
         {settings.isLoading ? (
-          <p className={mutedClass}>Loading…</p>
+          <p className={saMutedClass}>Loading…</p>
         ) : (
           <div className="space-y-4">
             {LICENCE_PLANS.map((plan) => {
@@ -181,29 +189,29 @@ export function SuperAdminSettingsPage(): JSX.Element {
               return (
                 <div
                   key={plan}
-                  className="rounded-lg border border-slate-200 p-3 dark:border-white/15"
+                  className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3 dark:border-white/10 dark:bg-white/5"
                 >
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <p className={`mb-2 text-[11px] font-semibold uppercase tracking-wider ${saMutedClass}`}>
                     {plan}
                   </p>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="block text-sm sm:col-span-2">
-                      <span className="mb-1 block text-slate-600 dark:text-slate-300">Label</span>
+                      <span className={saLabelClass}>Label</span>
                       <input
-                        className={fieldInputClass}
+                        className={saInputClass}
                         value={row.label}
                         onChange={(e) => updatePlan(plan, { label: e.target.value })}
                       />
                     </label>
                     <label className="block text-sm">
-                      <span className="mb-1 block text-slate-600 dark:text-slate-300">
+                      <span className={saLabelClass}>
                         Days {plan === "custom" ? "(fixed: pick on create)" : ""}
                       </span>
                       <input
                         type="number"
                         min={1}
                         max={3660}
-                        className={fieldInputClass}
+                        className={saInputClass}
                         disabled={plan === "custom"}
                         value={plan === "custom" ? "" : row.days ?? ""}
                         placeholder={plan === "custom" ? "—" : "30"}
@@ -216,13 +224,11 @@ export function SuperAdminSettingsPage(): JSX.Element {
                       />
                     </label>
                     <label className="block text-sm">
-                      <span className="mb-1 block text-slate-600 dark:text-slate-300">
-                        Suggested PKR (empty = “Set yourself”)
-                      </span>
+                      <span className={saLabelClass}>Suggested PKR (empty = “Set yourself”)</span>
                       <input
                         type="number"
                         min={0}
-                        className={fieldInputClass}
+                        className={saInputClass}
                         value={row.suggestedPkr ?? ""}
                         placeholder="e.g. 15000"
                         onChange={(e) => {
@@ -239,9 +245,9 @@ export function SuperAdminSettingsPage(): JSX.Element {
                       />
                     </label>
                     <label className="block text-sm sm:col-span-2">
-                      <span className="mb-1 block text-slate-600 dark:text-slate-300">Description</span>
+                      <span className={saLabelClass}>Description</span>
                       <textarea
-                        className={`${fieldInputClass} min-h-[4rem]`}
+                        className={`${saInputClass} min-h-[4rem]`}
                         value={row.blurb}
                         onChange={(e) => updatePlan(plan, { blurb: e.target.value })}
                       />
@@ -254,41 +260,42 @@ export function SuperAdminSettingsPage(): JSX.Element {
               <p
                 className={`text-sm ${
                   /fail|error/i.test(planMessage)
-                    ? "text-red-600 dark:text-red-400"
-                    : "text-emerald-700 dark:text-emerald-400"
+                    ? "text-red-600 dark:text-red-300"
+                    : "text-emerald-700 dark:text-emerald-300"
                 }`}
               >
                 {planMessage}
               </p>
             ) : null}
             <div className="flex flex-wrap gap-2">
-              <Button
+              <button
                 type="button"
+                className={saBtnPrimaryClass}
                 disabled={savePlansMut.isPending}
                 onClick={() => savePlansMut.mutate()}
               >
                 {savePlansMut.isPending ? "Saving…" : "Save licence packages"}
-              </Button>
-              <Button
+              </button>
+              <button
                 type="button"
-                variant="ghost"
+                className={saBtnGhostClass}
                 onClick={() => {
                   setPlanMeta({ ...LICENCE_PLAN_META });
                   setPlanMessage("Reset to built-in defaults (click Save to persist).");
                 }}
               >
                 Reset defaults
-              </Button>
+              </button>
             </div>
           </div>
         )}
       </section>
 
       {settings.isLoading ? (
-        <p className={mutedClass}>Loading…</p>
+        <p className={saMutedClass}>Loading…</p>
       ) : (
         <form
-          className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 border-slate-200 bg-white"
+          className={`${saCardClass} space-y-4`}
           onSubmit={(e) => {
             e.preventDefault();
             setMessage(null);
@@ -297,10 +304,10 @@ export function SuperAdminSettingsPage(): JSX.Element {
         >
           {DEFAULT_KEYS.map((row) => (
             <label key={row.key} className="block text-sm">
-              <span className="mb-1 block text-slate-600 dark:text-slate-300">{row.label}</span>
+              <span className={saLabelClass}>{row.label}</span>
               {row.key === "default_licence_plan" ? (
                 <select
-                  className={fieldInputClass}
+                  className={saInputClass}
                   value={entries[row.key] || "standard"}
                   onChange={(e) => setEntries((prev) => ({ ...prev, [row.key]: e.target.value }))}
                 >
@@ -316,26 +323,26 @@ export function SuperAdminSettingsPage(): JSX.Element {
                 </select>
               ) : row.key === "maintenance_message" ? (
                 <textarea
-                  className={`${fieldInputClass} min-h-[5rem]`}
+                  className={`${saInputClass} min-h-[5rem]`}
                   placeholder={row.placeholder}
                   value={entries[row.key] ?? ""}
                   onChange={(e) => setEntries((prev) => ({ ...prev, [row.key]: e.target.value }))}
                 />
               ) : (
                 <input
-                  className={fieldInputClass}
+                  className={saInputClass}
                   placeholder={row.placeholder}
                   value={entries[row.key] ?? ""}
                   onChange={(e) => setEntries((prev) => ({ ...prev, [row.key]: e.target.value }))}
                 />
               )}
-              <span className={`mt-1 block text-xs ${mutedClass}`}>{row.help}</span>
+              <span className={`mt-1 block text-xs ${saMutedClass}`}>{row.help}</span>
             </label>
           ))}
-          {message ? <p className="text-sm text-emerald-700 dark:text-emerald-400">{message}</p> : null}
-          <Button type="submit" disabled={saveMut.isPending}>
+          {message ? <p className="text-sm text-emerald-700 dark:text-emerald-300">{message}</p> : null}
+          <button type="submit" className={saBtnPrimaryClass} disabled={saveMut.isPending}>
             {saveMut.isPending ? "Saving…" : "Save settings"}
-          </Button>
+          </button>
         </form>
       )}
     </div>
