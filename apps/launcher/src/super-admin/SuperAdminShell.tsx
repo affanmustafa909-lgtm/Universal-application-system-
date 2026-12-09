@@ -190,7 +190,9 @@ export function SuperAdminShell(): JSX.Element {
             aria-label="Close menu"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className={`relative z-10 flex h-full ${saSidebarClass} shadow-2xl`}>{sidebar}</aside>
+          <aside className={`shell-mobile-drawer relative z-10 flex h-full ${saSidebarClass} shadow-2xl`}>
+            {sidebar}
+          </aside>
         </div>
       ) : null}
 
@@ -204,7 +206,7 @@ export function SuperAdminShell(): JSX.Element {
             >
               Menu
             </button>
-            <div className="min-w-0 flex-1">
+            <div className="shell-app-header-meta min-w-0 flex-1">
               <h2 className={`truncate ${saPageTitleClass}`}>{title}</h2>
             </div>
             <ThemeToggle />
@@ -255,7 +257,7 @@ export function SuperAdminShell(): JSX.Element {
             ))}
           </nav>
         </header>
-        <main className={saMainClass}>
+        <main key={location.pathname} className={saMainClass}>
           <Outlet context={{ email: sessionEmail ?? userLabel }} />
         </main>
       </div>

@@ -17,12 +17,13 @@ export const saNavIdleClass =
   "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-100";
 
 export const saHeaderClass =
-  "sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-white/10 dark:bg-[#0B1220]/90";
+  "shell-app-header sticky top-0 z-20 !min-h-0 flex-col !items-stretch !justify-start !overflow-visible border-b border-slate-200/80 bg-white/90 !p-0 backdrop-blur-md dark:border-white/10 dark:bg-[#0B1220]/90";
 
-export const saMainClass = "mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8";
+export const saMainClass =
+  "shell-page-enter mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8";
 
 export const saPageTitleClass =
-  "text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl dark:text-white";
+  "shell-page-title text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl dark:text-white";
 
 export const saPageSubClass = "mt-1 text-sm text-slate-500 dark:text-slate-400";
 

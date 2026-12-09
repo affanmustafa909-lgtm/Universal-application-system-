@@ -20,15 +20,15 @@ export function TaqPageShell({
   className?: string;
 }): JSX.Element {
   return (
-    <div className={["taq-root taq-page-shell taq-animate-fade", className].filter(Boolean).join(" ")}>
-      <header className="taq-page-header">
+    <div className={["taq-root taq-page-shell taq-animate-fade shell-page-enter", className].filter(Boolean).join(" ")}>
+      <header className="taq-page-header shell-page-toolbar !mb-0 !border-0 !pb-0">
         <div className="taq-page-title-block">
           {eyebrow ? <p className="taq-page-eyebrow">{eyebrow}</p> : null}
           <h1 className="taq-page-title">{title}</h1>
           <span className="taq-title-ornament" aria-hidden />
           {subtitle ? <p className="taq-page-subtitle">{subtitle}</p> : null}
         </div>
-        {actions ? <div className="taq-no-print" style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>{actions}</div> : null}
+        {actions ? <div className="shell-page-actions taq-no-print">{actions}</div> : null}
       </header>
       {error ? (
         <TaqNotice variant="error" role="alert">

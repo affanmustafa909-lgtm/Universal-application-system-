@@ -8,15 +8,20 @@ import {
 
 export function ModuleToolbar({
   title,
+  subtitle,
   trailing,
 }: {
   title: string;
+  subtitle?: string;
   trailing?: ReactNode;
 }): JSX.Element {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className={pageTitleClass}>{title}</h1>
-      {trailing ? <div className="flex flex-wrap items-center gap-2">{trailing}</div> : null}
+    <div className="shell-page-toolbar border-b border-[color:var(--line,#e2e8f0)] pb-3 dark:border-slate-800">
+      <div className="min-w-0">
+        <h1 className={`${pageTitleClass} shell-page-title`}>{title}</h1>
+        {subtitle ? <p className="shell-page-subtitle">{subtitle}</p> : null}
+      </div>
+      {trailing ? <div className="shell-page-actions">{trailing}</div> : null}
     </div>
   );
 }

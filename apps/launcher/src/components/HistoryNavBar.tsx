@@ -15,9 +15,6 @@ import { useSessionStore } from "../stores/sessionStore";
 import { SyncStatusChip } from "./SyncStatusChip";
 import { ThemeToggle } from "./ThemeToggle";
 
-const navBtnClass =
-  "inline-flex shrink-0 items-center justify-center rounded-md px-2 py-1.5 text-xs font-medium transition enabled:text-slate-700 enabled:hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 dark:enabled:text-slate-200 dark:enabled:hover:bg-slate-800";
-
 export function HistoryNavBar(): JSX.Element | null {
   const location = useLocation();
   const navigate = useNavigate();
@@ -62,44 +59,54 @@ export function HistoryNavBar(): JSX.Element | null {
   if (location.pathname.startsWith("/m/")) return null;
 
   return (
-    <header className="sticky top-0 z-[100] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 border-b border-slate-200 bg-white/95 px-2 py-2 backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:border-slate-800/90 dark:bg-slate-900/95 dark:supports-[backdrop-filter]:bg-slate-900/80 sm:gap-2 sm:px-3">
-      <div className="flex min-w-0 items-center gap-1 justify-self-start overflow-hidden sm:gap-2">
-        <button type="button" className={navBtnClass} onClick={goBack} disabled={!canGoBack} aria-label="Go back">
-          ← <span className="hidden sm:inline">Back</span>
+    <header className="shell-topbar">
+      <div className="flex min-w-0 items-center gap-1 justify-self-start overflow-hidden sm:gap-1.5">
+        <button
+          type="button"
+          className="shell-icon-btn !h-8 !w-auto gap-1 px-2 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:transform-none sm:!w-auto sm:px-2.5 sm:text-xs"
+          onClick={goBack}
+          disabled={!canGoBack}
+          aria-label="Go back"
+        >
+          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          </svg>
+          <span className="shell-hide-xs">Back</span>
         </button>
         <button
           type="button"
-          className={navBtnClass}
+          className="shell-icon-btn !h-8 !w-auto gap-1 px-2 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:transform-none sm:!w-auto sm:px-2.5 sm:text-xs"
           onClick={goForward}
           disabled={!canGoForward}
           aria-label="Go forward"
         >
-          <span className="hidden sm:inline">Forward </span>→
+          <span className="shell-hide-xs">Forward</span>
+          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
         </button>
       </div>
 
-      <div className="min-w-0 justify-self-center px-2 text-center">
-        <div className="inline-flex max-w-[min(70vw,28rem)] items-center gap-2 rounded-full border border-amber-300/70 bg-amber-50 px-3 py-1 shadow-sm dark:border-amber-500/40 dark:bg-amber-500/15">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-[11px] font-extrabold text-slate-950">
+      <div className="min-w-0 justify-self-center px-1 text-center sm:px-2">
+        <div className="shell-topbar-brand mx-auto" title={centerTitle ?? SOFTWARE_VENDOR_NAME}>
+          <span className="shell-topbar-mark" aria-hidden>
             {centerLetter ?? "Z"}
           </span>
-          <span
-            className="truncate text-sm font-extrabold tracking-tight text-slate-900 dark:text-amber-100"
-            title={centerTitle ?? SOFTWARE_VENDOR_NAME}
-          >
+          <span className="truncate text-[11px] font-extrabold tracking-tight text-[color:var(--ink,#0f172a)] sm:text-sm dark:text-amber-100">
             {centerTitle ?? SOFTWARE_VENDOR_NAME}
           </span>
         </div>
       </div>
 
-      <div className="flex min-w-0 items-center justify-end gap-2 justify-self-end">
+      <div className="flex min-w-0 items-center justify-end gap-1.5 justify-self-end sm:gap-2">
         {showSuperAdminLogin ? (
           <button
             type="button"
-            className={`${navBtnClass} font-semibold text-amber-700 dark:text-amber-400`}
+            className="shell-icon-btn !h-8 !w-auto px-2 text-[10px] font-semibold text-[color:var(--brand,#b45309)] sm:px-2.5 sm:text-xs"
             onClick={() => navigate("/login?role=super_admin")}
           >
-            Super Admin Login
+            <span className="shell-hide-xs">Super Admin</span>
+            <span className="sm:hidden">SA</span>
           </button>
         ) : null}
         <SyncStatusChip />

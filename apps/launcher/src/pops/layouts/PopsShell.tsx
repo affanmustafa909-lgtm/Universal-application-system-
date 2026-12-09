@@ -351,7 +351,7 @@ export function PopsShell(): JSX.Element {
             aria-label="Close menu"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 flex h-full w-[min(18rem,88vw)] flex-col overflow-hidden border-r border-[color:var(--sidebar-line,var(--line))] bg-[var(--sidebar,#ffffff)] text-[color:var(--sidebar-fg,var(--ink))] shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
+          <aside className="shell-mobile-drawer relative z-10 flex h-full w-[min(18rem,88vw)] flex-col overflow-hidden border-r border-[color:var(--sidebar-line,var(--line))] bg-[var(--sidebar,#ffffff)] text-[color:var(--sidebar-fg,var(--ink))] shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
             {sidebarInner({
               closeable: true,
               onNavigate: () => setMobileOpen(false),
@@ -362,11 +362,11 @@ export function PopsShell(): JSX.Element {
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {showHeader ? (
-          <header className="flex h-14 min-h-14 shrink-0 items-center justify-between gap-3 overflow-hidden border-b border-[color:var(--line)] bg-white px-3 dark:border-slate-800 dark:bg-slate-900/30 sm:px-4 md:px-6">
+          <header className="shell-app-header">
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <button
                 type="button"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[color:var(--line)] bg-white text-[color:var(--muted)] transition hover:border-[color:var(--brand)] hover:bg-[var(--bg)] hover:text-[color:var(--ink)] dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-white sm:hidden"
+                className="shell-icon-btn sm:hidden"
                 aria-label="Open menu"
                 title="Open menu"
                 onClick={() => setMobileOpen(true)}
@@ -376,7 +376,7 @@ export function PopsShell(): JSX.Element {
               {!sidebarOpen ? (
                 <button
                   type="button"
-                  className="hidden h-8 w-8 items-center justify-center rounded-lg border border-[color:var(--line)] bg-white text-[color:var(--muted)] transition hover:border-[color:var(--brand)] hover:bg-[var(--bg)] hover:text-[color:var(--ink)] dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-white sm:inline-flex"
+                  className="shell-icon-btn hidden sm:inline-flex"
                   aria-label="Open sidebar"
                   title="Open sidebar"
                   onClick={() => setSidebarOpen(true)}
@@ -384,11 +384,9 @@ export function PopsShell(): JSX.Element {
                   <MenuIcon />
                 </button>
               ) : null}
-              <div className="min-w-0">
-                <div className="truncate text-sm font-semibold leading-tight text-[color:var(--ink)] dark:text-white">
-                  {branch?.name ?? "—"}
-                </div>
-                <div className="truncate text-xs leading-tight text-[color:var(--muted)] dark:text-slate-400">
+              <div className="shell-app-header-meta">
+                <div className="shell-app-header-title">{branch?.name ?? "—"}</div>
+                <div className="shell-app-header-sub">
                   {branch?.city} · Role:{" "}
                   <span className="text-[color:var(--ink)] dark:text-slate-200">{displayRole}</span>
                 </div>

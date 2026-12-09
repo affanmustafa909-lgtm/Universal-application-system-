@@ -603,14 +603,14 @@ export function DistPageShell({
   children: ReactNode;
 }): JSX.Element {
   return (
-    <div className="space-y-4">
+    <div className="shell-page-enter space-y-4">
       {breadcrumb?.length ? <DistBreadcrumb items={breadcrumb} /> : null}
-      <div className="flex flex-col gap-3 border-b border-slate-200 pb-3 dark:border-slate-800 sm:flex-row sm:items-start sm:justify-between">
+      <div className="shell-page-toolbar border-b border-[color:var(--line,#e2e8f0)] pb-3 dark:border-slate-800">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">{title}</h1>
-          {subtitle ? <p className="mt-1 max-w-2xl text-sm text-slate-500">{subtitle}</p> : null}
+          <h1 className="shell-page-title">{title}</h1>
+          {subtitle ? <p className="shell-page-subtitle">{subtitle}</p> : null}
         </div>
-        {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+        {actions ? <div className="shell-page-actions">{actions}</div> : null}
       </div>
       {error ? <DistErrorBanner message={error} /> : null}
       {loading ? <DistLoadingBlock label="Loading…" /> : children}
