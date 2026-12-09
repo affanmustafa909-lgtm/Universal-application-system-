@@ -34,6 +34,7 @@ import { ErpPaletteSync } from "./components/ErpPaletteSync";
 import { RouteFallback } from "./components/RouteFallback";
 import { screenCenterClass } from "./pops/lib/themeClasses";
 import { SessionLoadingScreen } from "./components/SessionLoadingScreen";
+import { LoggedInHomeRedirect } from "./components/LoggedInHomeRedirect";
 import { isSuperAdminClaims } from "./lib/jwt";
 
 const AcceptInvitePage = lazy(() =>
@@ -320,7 +321,7 @@ export function App(): JSX.Element {
               </Route>
             </Route>
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<LoggedInHomeRedirect />} />
           </Routes>
           </RootErrorBoundary>
         </>

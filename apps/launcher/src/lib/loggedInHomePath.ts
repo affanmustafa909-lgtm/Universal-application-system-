@@ -35,9 +35,9 @@ export function loggedInHomePath(opts: {
     }) ??
     opts.preferredSystemId ??
     opts.lockedSystemId ??
-    getInstalledSystemId();
-
-  if (!activeId) return "/pops/branches";
+    getInstalledSystemId() ??
+    // Last resort for a live tenant JWT with missing systemType — keep them in ERP.
+    "restaurant";
 
   if (!opts.hasBranch) return getErpEntryPath(activeId, false);
   return erpEntryPathForRole(activeId, opts.displayRole ?? undefined);

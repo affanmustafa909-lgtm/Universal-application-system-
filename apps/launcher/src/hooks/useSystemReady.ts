@@ -10,7 +10,13 @@ export function useSystemReady(): boolean {
       setReady(true);
       return;
     }
-    return useSystemStore.persist.onFinishHydration(() => setReady(true));
+    const unsub = useSystemStore.persist.onFinishHydration(() => setReady(true));
+    // Avoid hanging forever if storage hydrate never fires (private mode / quota).
+    const timeout = window.setTimeout(() => setReady(true), 1500);
+    return () => {
+      unsub();
+      window.clearTimeout(timeout);
+    };
   }, []);
 
   return ready;

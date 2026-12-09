@@ -95,6 +95,7 @@ export function SystemSelectPage(): JSX.Element {
   const availableSystems = getAvailableSystems();
 
   // Any live session must leave the picker (Super Admin → control plane, tenant → their system).
+  // SystemGate re-binds JWT systemType so ERP routes never bounce back here.
   if (accessToken) {
     const home =
       loggedInHomePath({
