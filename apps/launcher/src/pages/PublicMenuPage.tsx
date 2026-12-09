@@ -268,11 +268,12 @@ export function PublicMenuPage(): JSX.Element {
 
   useEffect(() => {
     if (step !== "pay" || dueTotal <= 0) return;
+    // Single tender always defaults to the full bill (re-sync if total changes after add-more).
     setPayRows((prev) => {
-      if (prev.length === 1 && !prev[0].amount) {
-        return [{ ...prev[0], amount: String(dueTotal) }];
-      }
-      return prev;
+      if (prev.length !== 1) return prev;
+      const current = Math.floor(Number(prev[0].amount) || 0);
+      if (current === dueTotal) return prev;
+      return [{ ...prev[0], amount: String(dueTotal) }];
     });
   }, [step, dueTotal]);
 
@@ -589,12 +590,21 @@ export function PublicMenuPage(): JSX.Element {
                   <button
                     type="button"
                     className="public-menu-btn public-menu-btn-secondary"
-                    onClick={() =>
+                    onClick={() => {
+                      const entered = payRows.reduce(
+                        (s, r) => s + Math.max(0, Math.floor(Number(r.amount) || 0)),
+                        0,
+                      );
+                      const remaining = Math.max(0, dueTotal - entered);
                       setPayRows((prev) => [
                         ...prev,
-                        { id: `p-${Date.now()}`, method: "card", amount: "0" },
-                      ])
-                    }
+                        {
+                          id: `p-${Date.now()}`,
+                          method: "card",
+                          amount: String(remaining > 0 ? remaining : 0),
+                        },
+                      ]);
+                    }}
                   >
                     Add line
                   </button>
@@ -648,8 +658,12 @@ export function PublicMenuPage(): JSX.Element {
               </ul>
 
               <p className={`public-menu-pay-sum${payBalanced ? " is-ok" : ""}`}>
-                Entered {formatPrice(paySum)}
-                {payBalanced ? " · balanced" : ` · need ${formatPrice(dueTotal)}`}
+                Entered {formatPrice(paySum)} / {formatPrice(dueTotal)}
+                {payBalanced
+                  ? " · balanced"
+                  : paySum < dueTotal
+                    ? ` · still need ${formatPrice(dueTotal - paySum)}`
+                    : ` · ${formatPrice(paySum - dueTotal)} over`}
               </p>
 
               <textarea
