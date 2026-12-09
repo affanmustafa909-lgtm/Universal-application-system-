@@ -272,7 +272,7 @@ export function buildPosRecentOrders(
   return limit != null ? sorted.slice(0, limit) : sorted;
 }
 
-export type PosRecentOrderModeFilter = "all" | "Paid" | PosOrderModeLabel;
+export type PosRecentOrderModeFilter = "all" | "Paid" | "Customer QR" | PosOrderModeLabel;
 
 /** Completed (cashed) bills only — shown under the Paid tab (incl. Closed). */
 export function isPaidPosRecentOrder(order: PosRecentOrder): boolean {
@@ -283,12 +283,32 @@ export function isPaidPosRecentOrder(order: PosRecentOrder): boolean {
   );
 }
 
+/** Orders placed from the table customer QR journey. */
+export function isGuestQrPosRecentOrder(order: PosRecentOrder): boolean {
+  const notes = (order.kitchenTicket?.notes ?? order.bill?.notes ?? "").toLowerCase();
+  const ref = (order.ref ?? order.kitchenTicket?.orderRef ?? order.bill?.orderRef ?? "").toUpperCase();
+  return notes.includes("[guest qr]") || ref.startsWith("G-");
+}
+
+/** Parse "Table 01" / "Dine-in - Table T1" into the floor table number. */
+export function tableNumberFromStationLabel(stationLabel: string): string | null {
+  const raw = stationLabel.trim();
+  if (!raw) return null;
+  const match = raw.match(/table\s+(.+)$/i);
+  if (match?.[1]) return match[1].trim();
+  if (/^t\d+/i.test(raw)) return raw;
+  return null;
+}
+
 export function filterPosRecentOrdersByMode(
   orders: PosRecentOrder[],
   mode: PosRecentOrderModeFilter,
 ): PosRecentOrder[] {
   if (mode === "Paid") {
     return orders.filter(isPaidPosRecentOrder);
+  }
+  if (mode === "Customer QR") {
+    return orders.filter(isGuestQrPosRecentOrder);
   }
   // All + channel tabs show open KOTs, held bills, and newly paid bills so a
   // just-placed order appears immediately (Paid tab stays paid/closed only).

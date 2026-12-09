@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import type { Bill } from "@platform/contracts";
@@ -10,14 +10,18 @@ import {
   filterDismissedPosOrders,
   filterPosRecentOrders,
   formatRecentOrderTime,
+  isGuestQrPosRecentOrder,
   isPaidPosRecentOrder,
   posRecentOrderTotal,
   POS_RECENT_ORDERS_PREVIEW_LIMIT,
+  tableNumberFromStationLabel,
   withClosedPosOrderStatus,
   type PosRecentOrder,
   type PosRecentOrderModeFilter,
 } from "../lib/recentOrders";
 import { updateKitchenTicket } from "../api/kitchen";
+import { fetchBranchFloor } from "../api/tables";
+import { restaurantMenuPublicUrl } from "../lib/menuQr";
 import { removeOfflineKot } from "../lib/popsOfflineOrders";
 import {
   posRecentOrderToReceiptPrint,
@@ -163,11 +167,36 @@ export function PosLatestOrdersPanel({
     if (
       modeFilter !== "all" &&
       modeFilter !== "Paid" &&
+      modeFilter !== "Customer QR" &&
       !visibleFilterModes.some((m) => m.label === modeFilter)
     ) {
       setModeFilter("all");
     }
   }, [visibleFilterModes, modeFilter]);
+
+  const floorQuery = useQuery({
+    queryKey: ["tables", "floor", branch?.code],
+    enabled: Boolean(branch?.code),
+    queryFn: () => fetchBranchFloor(branch!.code),
+    staleTime: 60_000,
+  });
+
+  const customerPathByTable = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const table of floorQuery.data?.tables ?? []) {
+      if (!table.customerPath || table.customerQrEnabled === false) continue;
+      map.set(table.tableNumber.trim().toLowerCase(), table.customerPath);
+    }
+    return map;
+  }, [floorQuery.data?.tables]);
+
+  function customerLinkForOrder(order: PosRecentOrder): string | null {
+    if (order.orderMode !== "Dine-in" && !isGuestQrPosRecentOrder(order)) return null;
+    const tableNo = tableNumberFromStationLabel(order.stationLabel);
+    if (!tableNo) return null;
+    const path = customerPathByTable.get(tableNo.toLowerCase());
+    return path ? restaurantMenuPublicUrl(path) : null;
+  }
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [layoutMode, setLayoutMode] = useState<"list" | "grid">(() => {
     try {
@@ -809,6 +838,19 @@ export function PosLatestOrdersPanel({
             <button
               type="button"
               onClick={(e) => {
+                setModeFilter("Customer QR");
+                e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+              }}
+              className={`shrink-0 whitespace-nowrap rounded px-2 py-1 text-[10px] font-medium transition ${
+                modeFilter === "Customer QR" ? "bg-[var(--pos-accent,var(--brand))] text-[color:var(--pos-accent-fg,var(--brand-fg,var(--ink)))]" : "text-[var(--muted)] hover:bg-white hover:text-[var(--ink)]"
+              }`}
+              title="Orders from table customer QR links"
+            >
+              Customer QR
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
                 setModeFilter("Paid");
                 e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
               }}
@@ -850,6 +892,7 @@ export function PosLatestOrdersPanel({
                 const showChangeTable =
                   canManageTables && canChangePosRecentOrderTable(order) && Boolean(branch?.code);
                 const showEdit = Boolean(onEdit) && canEditPosRecentOrder(order);
+                const customerLink = customerLinkForOrder(order);
                 const showRpra =
                   canShowRpraForBill({
                     praFakeEnabled,
@@ -886,6 +929,27 @@ export function PosLatestOrdersPanel({
                       >
                         Edit
                       </button>
+                    ) : null}
+                    {customerLink ? (
+                      <button
+                        type="button"
+                        className="rounded border border-emerald-300 px-1.5 py-0.5 text-[9px] font-medium text-emerald-700 transition hover:border-emerald-400 hover:bg-emerald-50 dark:border-emerald-700/60 dark:text-emerald-300 dark:hover:border-emerald-500/50 dark:hover:bg-emerald-500/10"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void navigator.clipboard.writeText(customerLink).then(
+                            () => onNotice?.("Customer link copied — share so they can order / track status.", "success"),
+                            () => window.open(customerLink, "_blank", "noopener,noreferrer"),
+                          );
+                        }}
+                        title="Copy table customer QR link (order + status)"
+                      >
+                        Customer link
+                      </button>
+                    ) : null}
+                    {isGuestQrPosRecentOrder(order) ? (
+                      <span className="rounded bg-teal-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-teal-800 dark:text-teal-300">
+                        Guest QR
+                      </span>
                     ) : null}
                     <button
                       type="button"
