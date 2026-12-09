@@ -126,7 +126,7 @@ export function PublicMenuPage(): JSX.Element {
     queryKey: ["guest-order-status", guestOrderToken],
     enabled: Boolean(guestOrderToken) && (step === "status" || step === "pay"),
     queryFn: () => fetchGuestOrderStatus(guestOrderToken!),
-    refetchInterval: step === "status" ? 8_000 : false,
+    refetchInterval: step === "status" ? 4_000 : step === "pay" ? 8_000 : false,
   });
 
   const categories = menuQuery.data?.categories ?? [];

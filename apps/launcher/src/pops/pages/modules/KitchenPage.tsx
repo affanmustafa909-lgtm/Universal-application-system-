@@ -1,5 +1,5 @@
 import { Button } from "@platform/ui";
-import type { KitchenTicket } from "@platform/contracts";
+import type { KitchenTicket, KitchenTicketStatus } from "@platform/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useAdaptiveRefetchInterval } from "../../../lib/useAdaptiveRefetchInterval";
@@ -111,6 +111,26 @@ function kitchenItemsSummary(order: UnifiedOrder): string {
       .join(", ");
   }
   return order.bill.lines.map((line) => `${line.label} x${line.qty}`).join(", ");
+}
+
+function isGuestQrTicket(ticket: KitchenTicket): boolean {
+  const notes = (ticket.notes ?? "").toLowerCase();
+  const ref = (ticket.orderRef ?? "").toUpperCase();
+  return notes.includes("[guest qr]") || ref.startsWith("G-");
+}
+
+function nextKitchenStatus(status: KitchenTicketStatus): KitchenTicketStatus | null {
+  if (status === "new") return "cooking";
+  if (status === "cooking") return "ready";
+  if (status === "ready") return "done";
+  return null;
+}
+
+function kitchenAdvanceLabel(status: KitchenTicketStatus): string {
+  if (status === "new") return "Start cooking";
+  if (status === "cooking") return "Mark ready";
+  if (status === "ready") return "Completed";
+  return "Done";
 }
 
 export function KitchenPage(): JSX.Element {
@@ -246,16 +266,23 @@ export function KitchenPage(): JSX.Element {
     void queryClient.invalidateQueries({ queryKey: ["operations", "dashboard"] });
   }
 
-  const completeMutation = useMutation({
-    mutationFn: async ({ id, ticket, branchCode }: { id: string; ticket: KitchenTicket; branchCode: string }) => {
-      const updated = await updateKitchenTicket(id, { status: "done" });
-      cacheKitchenCompleted(updated, branchCode);
-      return { updated, branchCode };
+  const statusMutation = useMutation({
+    mutationFn: async ({
+      id,
+      ticket,
+      branchCode,
+      status,
+    }: {
+      id: string;
+      ticket: KitchenTicket;
+      branchCode: string;
+      status: KitchenTicketStatus;
+    }) => {
+      const updated = await updateKitchenTicket(id, { status });
+      if (status === "done") cacheKitchenCompleted(updated, branchCode);
+      return { updated, branchCode, status, previousStatus: ticket.status };
     },
-    onMutate: async ({ id, ticket, branchCode }) => {
-      const doneTicket: KitchenTicket = { ...ticket, status: "done" };
-      cacheKitchenCompleted(doneTicket, branchCode);
-
+    onMutate: async ({ id, ticket, branchCode, status }) => {
       const activeKey = ["kitchen", "active", branch?.code, kitchenBranchScope] as const;
       const doneKey = ["kitchen", "done", branch?.code, kitchenBranchScope] as const;
 
@@ -271,36 +298,53 @@ export function KitchenPage(): JSX.Element {
         branchByTicketId: Map<string, string>;
       }>(doneKey);
 
-      queryClient.setQueryData(activeKey, (old) => {
-        if (!old) return old;
-        return {
-          tickets: old.tickets.filter((row) => row.id !== id),
-          branchByTicketId: old.branchByTicketId,
-        };
-      });
+      const nextTicket: KitchenTicket = { ...ticket, status };
 
-      queryClient.setQueryData(doneKey, (old) => {
-        const branchByTicketId = new Map(old?.branchByTicketId ?? []);
-        branchByTicketId.set(id, branchCode);
-        const tickets = [doneTicket, ...(old?.tickets ?? []).filter((row) => row.id !== id)];
-        return { tickets, branchByTicketId };
-      });
-
-      setCompletedBump((n) => n + 1);
+      if (status === "done") {
+        cacheKitchenCompleted(nextTicket, branchCode);
+        queryClient.setQueryData(activeKey, (old) => {
+          if (!old) return old;
+          return {
+            tickets: old.tickets.filter((row) => row.id !== id),
+            branchByTicketId: old.branchByTicketId,
+          };
+        });
+        queryClient.setQueryData(doneKey, (old) => {
+          const branchByTicketId = new Map(old?.branchByTicketId ?? []);
+          branchByTicketId.set(id, branchCode);
+          const tickets = [nextTicket, ...(old?.tickets ?? []).filter((row) => row.id !== id)];
+          return { tickets, branchByTicketId };
+        });
+        setCompletedBump((n) => n + 1);
+      } else {
+        queryClient.setQueryData(activeKey, (old) => {
+          if (!old) return old;
+          return {
+            tickets: old.tickets.map((row) => (row.id === id ? nextTicket : row)),
+            branchByTicketId: old.branchByTicketId,
+          };
+        });
+      }
 
       return { prevActive, prevDone };
     },
-    onSuccess: async () => {
+    onSuccess: async ({ status }) => {
       invalidate();
       await Promise.all([
         queryClient.refetchQueries({ queryKey: ["kitchen", "active"] }),
         queryClient.refetchQueries({ queryKey: ["kitchen", "done"] }),
         queryClient.refetchQueries({ queryKey: ["orders", branch?.code] }),
       ]);
-      setSelectedOrder(null);
       setCompletingId(null);
-      setView("completed");
-      setNotice("Order completed and moved to Completed.");
+      if (status === "done") {
+        setSelectedOrder(null);
+        setView("completed");
+        setNotice("Order completed — customer status shows Done.");
+      } else if (status === "cooking") {
+        setNotice("Cooking started — customer status updated.");
+      } else if (status === "ready") {
+        setNotice("Marked ready — customer can see Ready.");
+      }
     },
     onError: (err: Error, _vars, context) => {
       if (context?.prevActive) {
@@ -414,10 +458,10 @@ export function KitchenPage(): JSX.Element {
         <p className="rounded-xl border border-dashed border-slate-800 px-4 py-8 text-center text-sm text-slate-500">
           {view === "active"
             ? activeOrders.length === 0
-              ? "No active orders. Send tickets from POS."
+              ? "No active orders. Tickets arrive from POS or Guest QR table orders."
               : "No active orders match your search."
             : completedOrders.length === 0
-              ? "No completed orders yet. Mark active orders as Completed."
+              ? "No completed orders yet. Advance New → Cooking → Ready → Completed."
               : "No completed orders match your search."}
         </p>
       ) : (
@@ -517,6 +561,9 @@ export function KitchenPage(): JSX.Element {
               render: (r) => (
                 <span className="flex flex-wrap items-center gap-1.5">
                   <Badge tone={unifiedOrderStatusTone(r)}>{unifiedOrderStatusLabel(r)}</Badge>
+                  {r.source === "kitchen" && isGuestQrTicket(r.ticket) ? (
+                    <Badge tone="info">Guest QR</Badge>
+                  ) : null}
                   {r.source === "kitchen" && r.ticket.priority === "priority" ? (
                     <Badge tone="warning">Priority</Badge>
                   ) : null}
@@ -525,7 +572,7 @@ export function KitchenPage(): JSX.Element {
             },
             {
               key: "actions",
-              header: "",
+              header: "Update",
               id: "actions",
               render: (r) =>
                 r.source === "kitchen" && view === "active" ? (
@@ -534,21 +581,35 @@ export function KitchenPage(): JSX.Element {
                     onClick={(e) => e.stopPropagation()}
                     role="presentation"
                   >
-                    <Button
-                      type="button"
-                      className="h-7 border-0 bg-emerald-600 px-2.5 text-[11px] font-semibold text-white hover:bg-emerald-500"
-                      disabled={completeMutation.isPending}
-                      onClick={() => {
-                        setCompletingId(r.ticket.id);
-                        completeMutation.mutate({
-                          id: r.ticket.id,
-                          ticket: r.ticket,
-                          branchCode: ticketBranchById.get(r.ticket.id) ?? branch!.code,
-                        });
-                      }}
-                    >
-                      {completeMutation.isPending && completingId === r.ticket.id ? "…" : "Completed"}
-                    </Button>
+                    {(() => {
+                      const next = nextKitchenStatus(r.ticket.status);
+                      if (!next) return null;
+                      const busy = statusMutation.isPending && completingId === r.ticket.id;
+                      return (
+                        <Button
+                          type="button"
+                          className={
+                            next === "done"
+                              ? "h-7 border-0 bg-emerald-600 px-2.5 text-[11px] font-semibold text-white hover:bg-emerald-500"
+                              : next === "ready"
+                                ? "h-7 border-0 bg-teal-600 px-2.5 text-[11px] font-semibold text-white hover:bg-teal-500"
+                                : "h-7 border-0 bg-amber-600 px-2.5 text-[11px] font-semibold text-white hover:bg-amber-500"
+                          }
+                          disabled={statusMutation.isPending}
+                          onClick={() => {
+                            setCompletingId(r.ticket.id);
+                            statusMutation.mutate({
+                              id: r.ticket.id,
+                              ticket: r.ticket,
+                              branchCode: ticketBranchById.get(r.ticket.id) ?? branch!.code,
+                              status: next,
+                            });
+                          }}
+                        >
+                          {busy ? "…" : kitchenAdvanceLabel(r.ticket.status)}
+                        </Button>
+                      );
+                    })()}
                     <button
                       type="button"
                       className="text-[11px] text-amber-300 hover:text-amber-200"
