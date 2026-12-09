@@ -22,6 +22,7 @@ import { UiZoomControls } from "../../components/UiZoomControls";
 import { VendorBrandMark } from "../../components/VendorBrandMark";
 import { useSessionStore } from "../../stores/sessionStore";
 import { usePopsStore } from "../../stores/popsStore";
+import { useSystemStore } from "../../stores/systemStore";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { LiveServerBadge } from "../../components/LiveServerBadge";
 import { PopsAlertCenter } from "../components/PopsAlertCenter";
@@ -213,6 +214,16 @@ export function PopsShell(): JSX.Element {
     clearBranch();
     startTransition(() => {
       navigate(roleSelectPath(returnTo), { replace: true });
+    });
+  }
+
+  /** Clears the session so `/` shows the system picker instead of bouncing back in. */
+  function switchSystem(): void {
+    clearSession();
+    clearBranch();
+    useSystemStore.getState().clearSystem();
+    startTransition(() => {
+      navigate("/", { replace: true });
     });
   }
 
@@ -412,8 +423,8 @@ export function PopsShell(): JSX.Element {
                   <Button
                     variant="ghost"
                     className="h-8 px-2 text-xs"
-                    title="Sign out is required before opening another system"
-                    onClick={() => go("/")}
+                    title="Signs out so you can open another system"
+                    onClick={switchSystem}
                   >
                     Switch system
                   </Button>
@@ -463,7 +474,7 @@ export function PopsShell(): JSX.Element {
                         className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
                         onClick={() => {
                           setHeaderMoreOpen(false);
-                          go("/");
+                          switchSystem();
                         }}
                       >
                         Switch system

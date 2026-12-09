@@ -1,7 +1,6 @@
 import { Navigate, useSearchParams } from "react-router-dom";
 import { ThemeToggle } from "../components/ThemeToggle";
 import {
-  getBusinessSystem,
   getErpEntryPath,
   isRestaurantFamilySystem,
   type BusinessSystem,
@@ -74,9 +73,7 @@ export function SystemSelectPage(): JSX.Element {
   const [params] = useSearchParams();
   const accessToken = useSessionStore((s) => s.accessToken);
   const claims = useSessionStore((s) => s.claims);
-  const clearSession = useSessionStore((s) => s.clear);
   const branch = usePopsStore((s) => s.branch);
-  const clearBranch = usePopsStore((s) => s.clearBranch);
   const displayRole = usePopsStore((s) => s.displayRole);
   const setSystem = useSystemStore((s) => s.setSystem);
   const persistedSystemId = useSystemStore((s) => s.systemId);
@@ -107,52 +104,10 @@ export function SystemSelectPage(): JSX.Element {
   });
   const activeSystemId = assignedSystemId ?? persistedSystemId ?? lockedSystemId;
 
-  // Active login must leave the system picker. Switching verticals requires sign-out first
-  // so users are not bounced back by SystemRouteGuard after picking another card.
+  // Active login: never show the system picker — route straight into that system.
+  // Switching verticals requires Sign out first.
   if (accessToken && activeSystemId) {
-    const activeSystem = getBusinessSystem(activeSystemId);
-    const returnPath = entryPath(activeSystemId);
-
-    function signOutToPickSystem(): void {
-      clearSession();
-      clearBranch();
-      window.location.assign("/");
-    }
-
-    return (
-      <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-center bg-slate-50 px-6 py-10 dark:bg-slate-950">
-        <div className="mb-6 flex justify-end">
-          <ThemeToggle compact />
-        </div>
-        <div className="rounded-2xl border border-amber-500/40 bg-white p-6 shadow-sm dark:border-amber-500/30 dark:bg-slate-900/60">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-700 dark:text-amber-400">
-            Session active
-          </p>
-          <h1 className="mt-2 text-xl font-semibold text-slate-900 dark:text-white">
-            Sign out before opening another system
-          </h1>
-          <p className={`mt-3 text-sm leading-relaxed ${mutedClass}`}>
-            You are signed into <span className="font-semibold text-slate-800 dark:text-slate-100">{activeSystem.name}</span>.
-            Only one business system can be open at a time. Return to it, or sign out first to choose a different system.
-          </p>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <a
-              href={returnPath}
-              className="inline-flex flex-1 items-center justify-center rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-700"
-            >
-              Return to {activeSystem.shortName}
-            </a>
-            <button
-              type="button"
-              onClick={signOutToPickSystem}
-              className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
-            >
-              Sign out
-            </button>
-          </div>
-        </div>
-      </div>
-    );
+    return <Navigate to={entryPath(activeSystemId)} replace />;
   }
 
   // Single-system installers, and pharmacy/store device locks, skip the picker.
