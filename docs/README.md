@@ -1,7 +1,10 @@
 # Documentation
 
+**Master architecture (one detailed doc):** [ARCHITECTURE.md](./ARCHITECTURE.md) — universal control, systems, branches, customer creation/isolation, screens/buttons, QR menu, auth, offline, deploy.
+
 | Document | Description |
 | --- | --- |
+| [Architecture](./ARCHITECTURE.md) | **Main detailed guide** — how the whole product works |
 | [Offline Sync Audit](./OFFLINE_SYNC_AUDIT.md) | Why offline login / Push to Cloud was incomplete |
 | [Offline Sync Report](./OFFLINE_SYNC_REPORT.md) | Universal offline/sync platform status (not complete) |
 | [Getting started](./getting-started.md) | First-time setup and daily dev commands |

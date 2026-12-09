@@ -2,6 +2,10 @@
 
 Single **backend**, one **frontend** (web + desktop), and **mobile apps** — all online and offline capable.
 
+## Architecture
+
+How systems, branches, and separate customers fit together: **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)**.
+
 ## Structure
 
 ```
