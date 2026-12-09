@@ -170,6 +170,14 @@ export function App(): JSX.Element {
               </Suspense>
             }
           />
+          <Route
+            path="/m/:menuToken/t/:tableToken"
+            element={
+              <Suspense fallback={<div className={screenCenterClass}>Loading menu…</div>}>
+                <PublicMenuPage />
+              </Suspense>
+            }
+          />
           <Route path="/" element={<SystemSelectPage />} />
           <Route
             path="/super-admin"

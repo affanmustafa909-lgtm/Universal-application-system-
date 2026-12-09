@@ -82,8 +82,8 @@ export function RestaurantMenuQrCard({ branchCode }: Props): JSX.Element {
             Customer menu QR
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-[color:var(--muted)] dark:text-slate-400">
-            Unique for this restaurant. Same code for every table. Customers can view the menu
-            only — no ordering.
+            House QR — view-only menu for the whole restaurant. For ordering, kitchen status, call
+            staff, and feedback, print <strong>per-table QRs</strong> from Tables.
           </p>
           {qrQuery.isError ? (
             <p className="mt-2 text-xs text-rose-600 dark:text-rose-400">

@@ -4,6 +4,7 @@ import {
   createSeatingSectionSchema,
   restaurantTableSchema,
   seatingSectionSchema,
+  tableCustomerQrSchema,
   updateRestaurantTableSchema,
   updateSeatingSectionSchema,
   type BranchFloor,
@@ -11,6 +12,7 @@ import {
   type CreateSeatingSection,
   type RestaurantTable,
   type SeatingSection,
+  type TableCustomerQr,
   type UpdateRestaurantTable,
   type UpdateSeatingSection,
 } from "@platform/contracts";
@@ -112,4 +114,14 @@ export async function deleteRestaurantTable(tableId: string): Promise<void> {
     const err = (await res.json().catch(() => null)) as { message?: string } | null;
     throw new Error(err?.message ?? `Delete table failed: ${res.status}`);
   }
+}
+
+/** Staff: printable per-table customer QR (`/m/{menu}/t/{table}`). */
+export async function fetchTableCustomerQr(tableId: string): Promise<TableCustomerQr> {
+  const res = await authFetch(`/v1/tables/${tableId}/customer-qr`);
+  if (!res.ok) {
+    const err = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(err?.message ?? `Table QR failed: ${res.status}`);
+  }
+  return tableCustomerQrSchema.parse(await res.json());
 }

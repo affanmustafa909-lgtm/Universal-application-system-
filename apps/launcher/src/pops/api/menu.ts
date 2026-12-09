@@ -308,10 +308,18 @@ export async function fetchRestaurantMenuQr(branchCode?: string): Promise<Restau
   return restaurantMenuQrSchema.parse(await res.json());
 }
 
-/** Public (no auth): customer view-only menu for a restaurant QR token. */
-export async function fetchPublicRestaurantMenu(menuToken: string): Promise<PublicRestaurantMenu> {
+/** Public (no auth): customer menu; pass tableToken to unlock guest journey. */
+export async function fetchPublicRestaurantMenu(
+  menuToken: string,
+  tableToken?: string,
+): Promise<PublicRestaurantMenu> {
   const token = encodeURIComponent(menuToken.trim());
-  const res = await platformFetch(`${getApiBaseUrl()}/v1/public/menu/${token}`);
+  const params = new URLSearchParams();
+  if (tableToken?.trim()) params.set("table", tableToken.trim());
+  const qs = params.toString();
+  const res = await platformFetch(
+    `${getApiBaseUrl()}/v1/public/menu/${token}${qs ? `?${qs}` : ""}`,
+  );
   if (!res.ok) {
     const err = (await res.json().catch(() => null)) as { message?: string } | null;
     throw new Error(err?.message ?? `Public menu failed: ${res.status}`);

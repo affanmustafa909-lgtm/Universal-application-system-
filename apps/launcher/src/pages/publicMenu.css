@@ -324,6 +324,228 @@
   }
 }
 
+.public-menu-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 1.1rem;
+  animation: pm-fade-up 0.75s ease 0.12s both;
+}
+
+.public-menu-step {
+  border: 1px solid rgba(255, 250, 246, 0.22);
+  background: rgba(255, 250, 246, 0.08);
+  color: rgba(255, 250, 246, 0.72);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.public-menu-step.is-active {
+  background: #fffaf6;
+  color: var(--pm-deep);
+  border-color: #fffaf6;
+}
+
+.public-menu-step.is-locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.public-menu-toast {
+  max-width: 40rem;
+  margin: 0.75rem auto 0;
+  padding: 0.65rem 1rem;
+  border-radius: 0.85rem;
+  background: #e8f5e9;
+  color: #1b5e20;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.public-menu-panel {
+  max-width: 40rem;
+  margin: 1rem auto;
+  padding: 1.25rem;
+  background: var(--pm-panel);
+  border: 1px solid var(--pm-line);
+  border-radius: 1.1rem;
+  animation: pm-fade-up 0.45s ease both;
+}
+
+.public-menu-panel h2 {
+  margin: 0 0 0.5rem;
+  font-family: var(--pm-font-display);
+  font-size: 1.35rem;
+}
+
+.public-menu-status-label {
+  margin: 0.75rem 0 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--pm-accent);
+}
+
+.public-menu-status-meta,
+.public-menu-status-hint {
+  margin: 0.35rem 0 0;
+  color: var(--pm-muted);
+  font-size: 0.9rem;
+}
+
+.public-menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.public-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 999px;
+  background: var(--pm-deep);
+  color: #fffaf6;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0.7rem 1.1rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.public-menu-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.public-menu-btn-secondary {
+  background: transparent;
+  color: var(--pm-deep);
+  border: 1px solid var(--pm-line);
+}
+
+.public-menu-item-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.public-menu-add {
+  border: none;
+  border-radius: 999px;
+  background: var(--pm-accent);
+  color: #fffaf6;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.35rem 0.75rem;
+  cursor: pointer;
+}
+
+.public-menu.is-guest .public-menu-variant {
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+}
+
+.public-menu-cart {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  padding: 0.75rem 1rem 1rem;
+  background: linear-gradient(180deg, transparent, rgba(251, 246, 241, 0.95) 18%, #fbf6f1);
+}
+
+.public-menu-cart-inner {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0.9rem;
+  border-radius: 1.1rem;
+  border: 1px solid var(--pm-line);
+  background: var(--pm-panel);
+  box-shadow: 0 -8px 28px rgba(26, 20, 16, 0.08);
+}
+
+.public-menu-cart-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.95rem;
+}
+
+.public-menu-cart-list {
+  list-style: none;
+  margin: 0.65rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+  max-height: 9rem;
+  overflow: auto;
+}
+
+.public-menu-cart-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+}
+
+.public-menu-cart-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 700;
+}
+
+.public-menu-cart-qty button {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--pm-line);
+  background: #f6efe8;
+  cursor: pointer;
+}
+
+.public-menu-notes {
+  width: 100%;
+  margin: 0.5rem 0 0.75rem;
+  border: 1px solid var(--pm-line);
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  font: inherit;
+  resize: vertical;
+  background: #fffaf6;
+}
+
+.public-menu-rating {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.75rem 0;
+}
+
+.public-menu-star {
+  border: 1px solid var(--pm-line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.4rem 0.65rem;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--pm-muted);
+}
+
+.public-menu-star.is-on {
+  background: var(--pm-accent-soft);
+  color: #8a3d14;
+  border-color: rgba(196, 92, 38, 0.35);
+  font-weight: 700;
+}
+
 @media (min-width: 640px) {
   .public-menu-hero {
     padding: 3rem 1.5rem 2.25rem;

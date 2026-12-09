@@ -1,9 +1,26 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
+import type { MenuItem } from "@platform/contracts";
 import { getApiBaseUrl } from "../lib/apiBase";
+import {
+  createGuestOrder,
+  createGuestServiceRequest,
+  fetchGuestOrderStatus,
+  submitGuestFeedback,
+} from "../pops/api/guest";
 import { fetchPublicRestaurantMenu } from "../pops/api/menu";
 import "./publicMenu.css";
+
+type CartLine = {
+  key: string;
+  menuItemId?: string;
+  label: string;
+  qty: number;
+  unitPrice: number;
+};
+
+type JourneyStep = "menu" | "status" | "pay" | "feedback" | "done";
 
 function formatPrice(pkr: number): string {
   return `Rs ${pkr.toLocaleString("en-PK")}`;
@@ -21,20 +38,73 @@ function businessLetter(name: string): string {
   return t ? t.slice(0, 1).toUpperCase() : "M";
 }
 
+function storageKey(menuToken: string, tableToken: string): string {
+  return `guest-order:${menuToken}:${tableToken}`;
+}
+
 export function PublicMenuPage(): JSX.Element {
-  const { menuToken = "" } = useParams<{ menuToken: string }>();
+  const { menuToken = "", tableToken = "" } = useParams<{
+    menuToken: string;
+    tableToken?: string;
+  }>();
+  const hasTable = Boolean(tableToken.trim());
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [notes, setNotes] = useState("");
+  const [step, setStep] = useState<JourneyStep>("menu");
+  const [guestOrderToken, setGuestOrderToken] = useState<string | null>(null);
+  const [orderRef, setOrderRef] = useState<string | null>(null);
+  const [actionMsg, setActionMsg] = useState<string | null>(null);
+  const [rating, setRating] = useState(5);
+  const [feedbackComment, setFeedbackComment] = useState("");
+  const [googleReviewUrl, setGoogleReviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!hasTable || !menuToken.trim()) return;
+    try {
+      const raw = sessionStorage.getItem(storageKey(menuToken, tableToken));
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { guestOrderToken?: string; orderRef?: string; step?: JourneyStep };
+      if (parsed.guestOrderToken) {
+        setGuestOrderToken(parsed.guestOrderToken);
+        setOrderRef(parsed.orderRef ?? parsed.guestOrderToken);
+        setStep(parsed.step && parsed.step !== "menu" ? parsed.step : "status");
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [hasTable, menuToken, tableToken]);
+
+  useEffect(() => {
+    if (!hasTable || !menuToken.trim() || !guestOrderToken) return;
+    try {
+      sessionStorage.setItem(
+        storageKey(menuToken, tableToken),
+        JSON.stringify({ guestOrderToken, orderRef, step }),
+      );
+    } catch {
+      /* ignore */
+    }
+  }, [hasTable, menuToken, tableToken, guestOrderToken, orderRef, step]);
 
   const menuQuery = useQuery({
-    queryKey: ["public-menu", menuToken],
+    queryKey: ["public-menu", menuToken, tableToken || ""],
     enabled: Boolean(menuToken.trim()),
-    queryFn: () => fetchPublicRestaurantMenu(menuToken),
+    queryFn: () => fetchPublicRestaurantMenu(menuToken, tableToken || undefined),
     staleTime: 30_000,
     retry: 1,
   });
 
+  const statusQuery = useQuery({
+    queryKey: ["guest-order-status", guestOrderToken],
+    enabled: Boolean(guestOrderToken) && (step === "status" || step === "pay"),
+    queryFn: () => fetchGuestOrderStatus(guestOrderToken!),
+    refetchInterval: step === "status" ? 8_000 : false,
+  });
+
   const categories = menuQuery.data?.categories ?? [];
   const items = menuQuery.data?.items ?? [];
+  const guestMode = Boolean(menuQuery.data && !menuQuery.data.viewOnly && menuQuery.data.table);
 
   const itemsByCategory = useMemo(() => {
     const map = new Map<string, typeof items>();
@@ -49,6 +119,11 @@ export function PublicMenuPage(): JSX.Element {
   const visibleCategories = useMemo(
     () => categories.filter((c) => (itemsByCategory.get(c.id)?.length ?? 0) > 0),
     [categories, itemsByCategory],
+  );
+
+  const cartTotal = useMemo(
+    () => cart.reduce((sum, line) => sum + line.qty * line.unitPrice, 0),
+    [cart],
   );
 
   useEffect(() => {
@@ -86,6 +161,84 @@ export function PublicMenuPage(): JSX.Element {
       block: "start",
     });
   }
+
+  function addToCart(item: MenuItem, variant?: { label: string; price: number }): void {
+    const unitPrice = variant?.price ?? item.price;
+    const label = variant ? `${item.name} (${variant.label})` : item.name;
+    const key = `${item.id}:${variant?.label ?? "default"}`;
+    setCart((prev) => {
+      const existing = prev.find((l) => l.key === key);
+      if (existing) {
+        return prev.map((l) => (l.key === key ? { ...l, qty: Math.min(50, l.qty + 1) } : l));
+      }
+      return [
+        ...prev,
+        { key, menuItemId: item.id, label, qty: 1, unitPrice },
+      ];
+    });
+    setActionMsg(null);
+  }
+
+  function changeQty(key: string, delta: number): void {
+    setCart((prev) =>
+      prev
+        .map((l) => (l.key === key ? { ...l, qty: l.qty + delta } : l))
+        .filter((l) => l.qty > 0),
+    );
+  }
+
+  const placeOrderMutation = useMutation({
+    mutationFn: () =>
+      createGuestOrder({
+        menuToken,
+        tableToken,
+        lines: cart.map((l) => ({
+          menuItemId: l.menuItemId,
+          label: l.label,
+          qty: l.qty,
+          unitPrice: l.unitPrice,
+        })),
+        notes: notes.trim() || undefined,
+      }),
+    onSuccess: (res) => {
+      setGuestOrderToken(res.guestOrderToken);
+      setOrderRef(res.orderRef);
+      setCart([]);
+      setNotes("");
+      setStep("status");
+      setActionMsg("Order sent to kitchen");
+    },
+    onError: (err: Error) => setActionMsg(err.message),
+  });
+
+  const callStaffMutation = useMutation({
+    mutationFn: (kind: "call_waiter" | "request_bill" | "water" | "help") =>
+      createGuestServiceRequest({ menuToken, tableToken, kind }),
+    onSuccess: () => setActionMsg("Staff notified — someone will come shortly"),
+    onError: (err: Error) => setActionMsg(err.message),
+  });
+
+  const feedbackMutation = useMutation({
+    mutationFn: () =>
+      submitGuestFeedback({
+        menuToken,
+        tableToken,
+        rating,
+        comment: feedbackComment.trim() || undefined,
+        orderRef: orderRef ?? undefined,
+      }),
+    onSuccess: (res) => {
+      setGoogleReviewUrl(res.googleReviewUrl);
+      setStep("done");
+      setActionMsg(res.thankYouMessage);
+      try {
+        sessionStorage.removeItem(storageKey(menuToken, tableToken));
+      } catch {
+        /* ignore */
+      }
+    },
+    onError: (err: Error) => setActionMsg(err.message),
+  });
 
   if (!menuToken.trim()) {
     return (
@@ -125,20 +278,174 @@ export function PublicMenuPage(): JSX.Element {
   }
 
   const data = menuQuery.data;
+  const tableNumber = data.table?.number;
 
   return (
-    <div className="public-menu">
+    <div className={`public-menu${guestMode ? " is-guest" : ""}`}>
       <header className="public-menu-hero">
         <div className="public-menu-hero-inner">
-          <p className="public-menu-kicker">Digital menu · View only</p>
+          <p className="public-menu-kicker">
+            {guestMode
+              ? `Table ${tableNumber ?? "—"} · Order here`
+              : "Digital menu · View only"}
+          </p>
           <h1 className="public-menu-title">{data.restaurantName}</h1>
           <p className="public-menu-sub">
-            {data.branchName}. Browse dishes and prices — ordering from this QR is not available.
+            {guestMode
+              ? `${data.branchName}. Order from your table, track kitchen status, call staff, then pay at counter.`
+              : `${data.branchName}. Browse dishes and prices — ordering from this QR is not available.`}
           </p>
+          {guestMode ? (
+            <div className="public-menu-steps" aria-label="Guest journey">
+              {(
+                [
+                  ["menu", "Order"],
+                  ["status", "Status"],
+                  ["pay", "Pay"],
+                  ["feedback", "Review"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`public-menu-step${step === id || (id === "menu" && step === "menu") ? " is-active" : ""}${
+                    guestOrderToken && id !== "menu" ? "" : id !== "menu" && !guestOrderToken ? " is-locked" : ""
+                  }`}
+                  disabled={id !== "menu" && !guestOrderToken && id !== "feedback"}
+                  onClick={() => {
+                    if (id === "menu") setStep("menu");
+                    else if (guestOrderToken) setStep(id);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       </header>
 
-      {visibleCategories.length > 1 ? (
+      {actionMsg ? <p className="public-menu-toast">{actionMsg}</p> : null}
+
+      {guestMode && step === "status" && guestOrderToken ? (
+        <section className="public-menu-panel">
+          <h2>Order status</h2>
+          {statusQuery.isLoading ? <p>Checking kitchen…</p> : null}
+          {statusQuery.data ? (
+            <>
+              <p className="public-menu-status-label">{statusQuery.data.statusLabel}</p>
+              <p className="public-menu-status-meta">
+                Ref {statusQuery.data.orderRef} · {formatPrice(statusQuery.data.totalPkr)}
+              </p>
+              {statusQuery.data.readyHint ? (
+                <p className="public-menu-status-hint">{statusQuery.data.readyHint}</p>
+              ) : null}
+            </>
+          ) : null}
+          <div className="public-menu-actions">
+            <button
+              type="button"
+              className="public-menu-btn"
+              disabled={callStaffMutation.isPending}
+              onClick={() => callStaffMutation.mutate("call_waiter")}
+            >
+              Call staff
+            </button>
+            <button
+              type="button"
+              className="public-menu-btn public-menu-btn-secondary"
+              onClick={() => setStep("pay")}
+            >
+              Ready to pay
+            </button>
+            <button
+              type="button"
+              className="public-menu-btn public-menu-btn-secondary"
+              onClick={() => setStep("menu")}
+            >
+              Add more
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {guestMode && step === "pay" ? (
+        <section className="public-menu-panel">
+          <h2>Payment</h2>
+          <p>{data.paymentHint ?? "Pay at table or counter — ask staff when ready."}</p>
+          {statusQuery.data ? (
+            <p className="public-menu-status-meta">
+              Amount due · {formatPrice(statusQuery.data.totalPkr)}
+            </p>
+          ) : null}
+          <div className="public-menu-actions">
+            <button
+              type="button"
+              className="public-menu-btn"
+              disabled={callStaffMutation.isPending}
+              onClick={() => callStaffMutation.mutate("request_bill")}
+            >
+              Request bill
+            </button>
+            <button
+              type="button"
+              className="public-menu-btn public-menu-btn-secondary"
+              onClick={() => setStep("feedback")}
+            >
+              Leave feedback
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {guestMode && step === "feedback" ? (
+        <section className="public-menu-panel">
+          <h2>How was your visit?</h2>
+          <div className="public-menu-rating">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                className={`public-menu-star${rating >= n ? " is-on" : ""}`}
+                onClick={() => setRating(n)}
+              >
+                {n}★
+              </button>
+            ))}
+          </div>
+          <textarea
+            className="public-menu-notes"
+            placeholder="Optional comment…"
+            value={feedbackComment}
+            onChange={(e) => setFeedbackComment(e.target.value)}
+            rows={3}
+          />
+          <div className="public-menu-actions">
+            <button
+              type="button"
+              className="public-menu-btn"
+              disabled={feedbackMutation.isPending}
+              onClick={() => feedbackMutation.mutate()}
+            >
+              {feedbackMutation.isPending ? "Sending…" : "Submit feedback"}
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {guestMode && step === "done" ? (
+        <section className="public-menu-panel">
+          <h2>Thank you</h2>
+          <p>{actionMsg ?? "Thanks for dining with us."}</p>
+          {googleReviewUrl ? (
+            <a className="public-menu-btn" href={googleReviewUrl} target="_blank" rel="noreferrer">
+              Leave a Google review
+            </a>
+          ) : null}
+        </section>
+      ) : null}
+
+      {(step === "menu" || !guestMode) && visibleCategories.length > 1 ? (
         <nav className="public-menu-chip-row" aria-label="Menu categories">
           {visibleCategories.map((category) => (
             <button
@@ -153,77 +460,143 @@ export function PublicMenuPage(): JSX.Element {
         </nav>
       ) : null}
 
-      <main className="public-menu-main">
-        {visibleCategories.length === 0 ? (
-          <p className="public-menu-empty">No menu items are published yet.</p>
-        ) : (
-          visibleCategories.map((category, index) => {
-            const catItems = itemsByCategory.get(category.id) ?? [];
-            const catImage = resolveImageUrl(category.imageUrl);
-            return (
-              <section
-                key={category.id}
-                id={`pm-cat-${category.id}`}
-                className="public-menu-section"
-                style={{ animationDelay: `${Math.min(index, 6) * 0.04}s` }}
-              >
-                <div className="public-menu-section-head">
-                  {catImage ? <img src={catImage} alt="" /> : null}
-                  <h2>{category.name}</h2>
-                </div>
-                <ul className="public-menu-list">
-                  {catItems.map((item) => {
-                    const image = resolveImageUrl(item.imageUrl);
-                    const variants = (item.variants ?? []).filter((v) => v.isActive !== false);
-                    const showVariants = variants.length > 1;
-                    return (
-                      <li key={item.id} className="public-menu-item">
-                        {image ? (
-                          <img className="public-menu-item-media" src={image} alt="" />
-                        ) : (
-                          <div className="public-menu-item-fallback" aria-hidden>
-                            {businessLetter(item.name)}
-                          </div>
-                        )}
-                        <div className="public-menu-item-body">
-                          <div className="public-menu-item-top">
-                            <div className="min-w-0">
-                              <p className="public-menu-item-name">{item.name}</p>
-                              {item.secondaryName ? (
-                                <p className="public-menu-item-secondary" dir="auto">
-                                  {item.secondaryName}
-                                </p>
+      {(step === "menu" || !guestMode) ? (
+        <main className="public-menu-main">
+          {visibleCategories.length === 0 ? (
+            <p className="public-menu-empty">No menu items are published yet.</p>
+          ) : (
+            visibleCategories.map((category, index) => {
+              const catItems = itemsByCategory.get(category.id) ?? [];
+              const catImage = resolveImageUrl(category.imageUrl);
+              return (
+                <section
+                  key={category.id}
+                  id={`pm-cat-${category.id}`}
+                  className="public-menu-section"
+                  style={{ animationDelay: `${Math.min(index, 6) * 0.04}s` }}
+                >
+                  <div className="public-menu-section-head">
+                    {catImage ? <img src={catImage} alt="" /> : null}
+                    <h2>{category.name}</h2>
+                  </div>
+                  <ul className="public-menu-list">
+                    {catItems.map((item) => {
+                      const image = resolveImageUrl(item.imageUrl);
+                      const variants = (item.variants ?? []).filter((v) => v.isActive !== false);
+                      const showVariants = variants.length > 1;
+                      return (
+                        <li key={item.id} className="public-menu-item">
+                          {image ? (
+                            <img className="public-menu-item-media" src={image} alt="" />
+                          ) : (
+                            <div className="public-menu-item-fallback" aria-hidden>
+                              {businessLetter(item.name)}
+                            </div>
+                          )}
+                          <div className="public-menu-item-body">
+                            <div className="public-menu-item-top">
+                              <div className="min-w-0">
+                                <p className="public-menu-item-name">{item.name}</p>
+                                {item.secondaryName ? (
+                                  <p className="public-menu-item-secondary" dir="auto">
+                                    {item.secondaryName}
+                                  </p>
+                                ) : null}
+                              </div>
+                              {item.featured ? (
+                                <span className="public-menu-featured">Featured</span>
                               ) : null}
                             </div>
-                            {item.featured ? (
-                              <span className="public-menu-featured">Featured</span>
-                            ) : null}
+                            {showVariants ? (
+                              <div className="public-menu-variants">
+                                {variants.map((v) => (
+                                  <button
+                                    key={v.id ?? `${v.label}-${v.price}`}
+                                    type="button"
+                                    className="public-menu-variant"
+                                    disabled={!guestMode}
+                                    onClick={() => guestMode && addToCart(item, v)}
+                                  >
+                                    {v.label} · {formatPrice(v.price)}
+                                    {guestMode ? " +" : ""}
+                                  </button>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="public-menu-item-price-row">
+                                <p className="public-menu-price">{formatPrice(item.price)}</p>
+                                {guestMode ? (
+                                  <button
+                                    type="button"
+                                    className="public-menu-add"
+                                    onClick={() => addToCart(item)}
+                                  >
+                                    Add
+                                  </button>
+                                ) : null}
+                              </div>
+                            )}
                           </div>
-                          {showVariants ? (
-                            <div className="public-menu-variants">
-                              {variants.map((v) => (
-                                <span key={v.id ?? `${v.label}-${v.price}`} className="public-menu-variant">
-                                  {v.label} · {formatPrice(v.price)}
-                                </span>
-                              ))}
-                            </div>
-                          ) : (
-                            <p className="public-menu-price">{formatPrice(item.price)}</p>
-                          )}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            );
-          })
-        )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })
+          )}
 
-        <p className="public-menu-footer">
-          Unique restaurant QR · menu view only · powered for walk-in browsing
-        </p>
-      </main>
+          <p className="public-menu-footer">
+            {guestMode
+              ? `Table ${tableNumber} · guest ordering · powered for dine-in`
+              : "Unique restaurant QR · menu view only · powered for walk-in browsing"}
+          </p>
+        </main>
+      ) : null}
+
+      {guestMode && step === "menu" && cart.length > 0 ? (
+        <aside className="public-menu-cart" aria-label="Your order">
+          <div className="public-menu-cart-inner">
+            <div className="public-menu-cart-head">
+              <strong>Your order</strong>
+              <span>{formatPrice(cartTotal)}</span>
+            </div>
+            <ul className="public-menu-cart-list">
+              {cart.map((line) => (
+                <li key={line.key}>
+                  <span>
+                    {line.label} · {formatPrice(line.unitPrice)}
+                  </span>
+                  <span className="public-menu-cart-qty">
+                    <button type="button" onClick={() => changeQty(line.key, -1)}>
+                      −
+                    </button>
+                    {line.qty}
+                    <button type="button" onClick={() => changeQty(line.key, 1)}>
+                      +
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <textarea
+              className="public-menu-notes"
+              placeholder="Notes for kitchen (optional)"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={2}
+            />
+            <button
+              type="button"
+              className="public-menu-btn"
+              disabled={placeOrderMutation.isPending}
+              onClick={() => placeOrderMutation.mutate()}
+            >
+              {placeOrderMutation.isPending ? "Sending…" : "Send to kitchen"}
+            </button>
+          </div>
+        </aside>
+      ) : null}
     </div>
   );
 }
