@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./App";
+import { installChunkLoadRecovery } from "./lib/chunkLoadRecovery";
 import { clearDeviceInstall } from "./lib/deviceInstall";
 import { getApiBaseUrl } from "./lib/apiBase";
 import { ensureLocalStorageHeadroom, reclaimLocalStorageSpace } from "./lib/localStorageGuard";
@@ -12,6 +13,8 @@ import "./floor-modal.css";
 import "./segmented-control.css";
 import "./date-filters-bar.css";
 import "./dashboard-charts.css";
+
+installChunkLoadRecovery();
 
 // Clear device lock / reclaim quota before stores hydrate so login can persist.
 try {
