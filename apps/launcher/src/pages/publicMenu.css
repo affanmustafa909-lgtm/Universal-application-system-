@@ -107,7 +107,7 @@
   color: #f3e6b8;
 }
 
-.public-menu-title {
+.public-menu-hero .public-menu-title {
   margin: 0;
   font-family: var(--pm-font-display);
   font-size: clamp(2.35rem, 8vw, 3.4rem);
@@ -115,25 +115,28 @@
   line-height: 1.02;
   letter-spacing: -0.03em;
   max-width: 14ch;
+  /* Beat global light-theme `h1 { color: #172033 }` so brand stays readable on dark hero */
+  color: #f7fcf9;
+  text-shadow: 0 1px 18px rgba(0, 0, 0, 0.28);
   animation: pm-fade-up 0.6s ease 0.05s both;
 }
 
-.public-menu-sub {
+.public-menu-hero .public-menu-sub {
   margin: 0.85rem 0 0;
   max-width: 26rem;
   font-size: 0.95rem;
   line-height: 1.45;
-  color: rgba(244, 250, 247, 0.78);
+  color: rgba(244, 250, 247, 0.86);
   animation: pm-fade-up 0.65s ease 0.1s both;
 }
 
-.public-menu-branch {
+.public-menu-hero .public-menu-branch {
   margin: 0.45rem 0 0;
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgba(232, 245, 239, 0.55);
+  color: rgba(232, 245, 239, 0.7);
   animation: pm-fade-up 0.7s ease 0.14s both;
 }
 
