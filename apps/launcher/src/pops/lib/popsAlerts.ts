@@ -1,4 +1,4 @@
-import type { KitchenTicket } from "@platform/contracts";
+import type { GuestStaffServiceRequest, KitchenTicket } from "@platform/contracts";
 import type { InventoryDashboard } from "@platform/contracts";
 
 export const KITCHEN_SLOW_WARN_MINS = 15;
@@ -13,7 +13,8 @@ export type PopsAlertKind =
   | "print_failed"
   | "print_slow"
   | "print_stuck"
-  | "print_timeout";
+  | "print_timeout"
+  | "guest_call";
 
 export type PopsAlert = {
   id: string;
@@ -24,6 +25,54 @@ export type PopsAlert = {
   href?: string;
   at: string;
 };
+
+const GUEST_CALL_TITLES: Record<GuestStaffServiceRequest["kind"], string> = {
+  call_waiter: "Table calling staff",
+  request_bill: "Guest ready to pay",
+  water: "Water requested",
+  help: "Help requested",
+};
+
+/** Show call to assigned waiter; system-routed calls go to everyone; managers see all. */
+export function guestCallVisibleToUser(
+  call: GuestStaffServiceRequest,
+  userId: string | undefined,
+  role: string | undefined,
+): boolean {
+  const isFloorLead =
+    role === "admin" ||
+    role === "manager" ||
+    role === "owner" ||
+    role === "cashier" ||
+    !role;
+  if (isFloorLead) return true;
+  if (call.routeTarget === "system" || !call.assignedWaiterId) return true;
+  return Boolean(userId && call.assignedWaiterId === userId);
+}
+
+export function guestCallAlerts(
+  calls: GuestStaffServiceRequest[],
+  opts: { userId?: string; role?: string },
+): PopsAlert[] {
+  return calls
+    .filter((call) => call.status === "open" || call.status === "acked")
+    .filter((call) => guestCallVisibleToUser(call, opts.userId, opts.role))
+    .map((call) => {
+      const routed =
+        call.routeTarget === "waiter" && call.assignedWaiterName
+          ? ` → ${call.assignedWaiterName}`
+          : " → Floor / system";
+      return {
+        id: `guest-call-${call.id}`,
+        kind: "guest_call" as const,
+        tone: call.kind === "help" || call.kind === "request_bill" ? ("warning" as const) : ("info" as const),
+        title: GUEST_CALL_TITLES[call.kind] ?? "Guest call",
+        message: `Table ${call.tableNumber}${routed}${call.note ? ` · ${call.note}` : ""}`,
+        href: "/pops/waiter",
+        at: call.createdAt,
+      };
+    });
+}
 
 export function kitchenAlertsFromTickets(tickets: KitchenTicket[]): PopsAlert[] {
   const alerts: PopsAlert[] = [];
@@ -105,13 +154,14 @@ export function mergeAlerts(...groups: PopsAlert[][]): PopsAlert[] {
 
   const toneRank: Record<PopsAlertTone, number> = { danger: 0, warning: 1, info: 2 };
   const kindRank: Record<PopsAlertKind, number> = {
-    print_failed: 0,
-    print_stuck: 1,
-    print_slow: 2,
-    print_timeout: 3,
-    kitchen_slow: 4,
-    low_stock: 5,
-    new_order: 6,
+    guest_call: 0,
+    print_failed: 1,
+    print_stuck: 2,
+    print_slow: 3,
+    print_timeout: 4,
+    kitchen_slow: 5,
+    low_stock: 6,
+    new_order: 7,
   };
 
   return merged.sort((a, b) => {

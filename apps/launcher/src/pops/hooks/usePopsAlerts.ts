@@ -5,9 +5,12 @@ import { authFetch } from "../../lib/authFetch";
 import { useActiveSystemId } from "../../hooks/useActiveSystemId";
 import { isRestaurantFamilySystem } from "../../lib/businessSystems";
 import { usePopsStore } from "../../stores/popsStore";
+import { useSessionStore } from "../../stores/sessionStore";
+import { fetchGuestServiceRequests } from "../api/guest";
 import { fetchBranchInventory } from "../api/inventory";
 import { fetchKitchenTickets } from "../api/kitchen";
 import {
+  guestCallAlerts,
   KITCHEN_SLOW_ALERT_MINS,
   KITCHEN_SLOW_WARN_MINS,
   kitchenAlertsFromTickets,
@@ -126,9 +129,11 @@ export function usePopsAlerts(): {
   isLoading: boolean;
 } {
   const branch = usePopsStore((s) => s.branch);
+  const claims = useSessionStore((s) => s.claims);
   const systemId = useActiveSystemId();
   const restaurantAlerts = isRestaurantFamilySystem(systemId);
   const kitchenPollMs = useAdaptiveRefetchInterval(5_000);
+  const guestCallPollMs = useAdaptiveRefetchInterval(4_000);
   const inventoryPollMs = useAdaptiveRefetchInterval(30_000);
   const printPollMs = useAdaptiveRefetchInterval(8_000);
   const [toasts, setToasts] = useState<PopsToast[]>([]);
@@ -140,10 +145,12 @@ export function usePopsAlerts(): {
   const prevTicketIdsRef = useRef<Set<string>>(new Set());
   const prevStockAlertIdsRef = useRef<Set<string>>(new Set());
   const prevPrintAlertIdsRef = useRef<Set<string>>(new Set());
+  const prevGuestCallIdsRef = useRef<Set<string>>(new Set());
   const toastedKeysRef = useRef<Set<string>>(new Set());
   const kitchenInitializedRef = useRef(false);
   const stockInitializedRef = useRef(false);
   const printInitializedRef = useRef(false);
+  const guestCallInitializedRef = useRef(false);
 
   useEffect(() => {
     setStockSettings(loadStockAlertSettings(branch?.code));
@@ -197,6 +204,13 @@ export function usePopsAlerts(): {
     refetchInterval: restaurantAlerts ? printPollMs : false,
   });
 
+  const guestCallsQuery = useQuery({
+    queryKey: ["guest-service-requests", branch?.code],
+    enabled: restaurantAlerts && Boolean(branch?.code),
+    queryFn: () => fetchGuestServiceRequests(branch!.code),
+    refetchInterval: restaurantAlerts ? guestCallPollMs : false,
+  });
+
   const tickets = kitchenQuery.data ?? [];
 
   const printAlerts = useMemo(() => {
@@ -207,13 +221,24 @@ export function usePopsAlerts(): {
     });
   }, [branch?.code, printMonitorTick, printQueueQuery.data]);
 
+  const guestAlerts = useMemo(
+    () =>
+      restaurantAlerts
+        ? guestCallAlerts(guestCallsQuery.data ?? [], {
+            userId: claims?.sub,
+            role: claims?.role,
+          })
+        : [],
+    [guestCallsQuery.data, claims?.sub, claims?.role, restaurantAlerts],
+  );
+
   const alerts = useMemo(() => {
     const kitchen = restaurantAlerts ? kitchenAlertsFromTickets(tickets) : [];
     const stock = restaurantAlerts
       ? stockAlertsFromIngredients(inventoryQuery.data?.ingredients ?? [], stockSettings)
       : [];
-    return mergeAlerts(kitchen, stock, printAlerts);
-  }, [tickets, inventoryQuery.data, stockSettings, printAlerts, restaurantAlerts]);
+    return mergeAlerts(guestAlerts, kitchen, stock, printAlerts);
+  }, [tickets, inventoryQuery.data, stockSettings, printAlerts, restaurantAlerts, guestAlerts]);
 
   const unreadCount = alerts.length;
 
@@ -238,12 +263,38 @@ export function usePopsAlerts(): {
     prevTicketIdsRef.current = new Set();
     prevStockAlertIdsRef.current = new Set();
     prevPrintAlertIdsRef.current = new Set();
+    prevGuestCallIdsRef.current = new Set();
     toastedKeysRef.current = new Set();
     kitchenInitializedRef.current = false;
     stockInitializedRef.current = false;
     printInitializedRef.current = false;
+    guestCallInitializedRef.current = false;
     setToasts([]);
   }, [branch?.code, restaurantAlerts]);
+
+  useEffect(() => {
+    if (!restaurantAlerts || !guestCallsQuery.data) return;
+
+    const visible = guestCallAlerts(guestCallsQuery.data, {
+      userId: claims?.sub,
+      role: claims?.role,
+    });
+    const currentIds = new Set(visible.map((a) => a.id));
+
+    if (!guestCallInitializedRef.current) {
+      prevGuestCallIdsRef.current = currentIds;
+      guestCallInitializedRef.current = true;
+      return;
+    }
+
+    for (const alert of visible) {
+      if (!prevGuestCallIdsRef.current.has(alert.id)) {
+        pushToast(alert, `guest-${alert.id}`);
+      }
+    }
+
+    prevGuestCallIdsRef.current = currentIds;
+  }, [guestCallsQuery.data, claims?.sub, claims?.role, restaurantAlerts]);
 
   useEffect(() => {
     if (!restaurantAlerts || !kitchenQuery.data) return;

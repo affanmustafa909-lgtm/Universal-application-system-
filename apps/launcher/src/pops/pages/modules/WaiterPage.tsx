@@ -8,9 +8,11 @@ import { useSessionStore } from "../../../stores/sessionStore";
 import { allocateUniqueOrderRef } from "../../lib/uniqueOrderRef";
 import { sessionCanManageFloor, sessionCanManageUsers } from "../../lib/roleAccess";
 import { createBill, createWaiter, fetchWaiters, updateWaiter } from "../../api/billing";
+import { fetchGuestServiceRequests, updateGuestServiceRequest } from "../../api/guest";
 import { fetchKitchenTickets, createKitchenTicket } from "../../api/kitchen";
 import { fetchBranchMenu } from "../../api/menu";
 import { fetchBranchFloor } from "../../api/tables";
+import { guestCallVisibleToUser } from "../../lib/popsAlerts";
 import {
   printReceiptAsync,
   printKotDetailed,
@@ -269,6 +271,31 @@ export function WaiterPage(): JSX.Element {
     enabled: Boolean(branchCode),
     queryFn: () => fetchWaiters(branchCode),
   });
+
+  const guestCallsQuery = useQuery({
+    queryKey: ["guest-service-requests", branchCode],
+    enabled: Boolean(branchCode),
+    queryFn: () => fetchGuestServiceRequests(branchCode),
+    refetchInterval: floorPollMs,
+  });
+
+  const resolveGuestCallMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "acked" | "done" }) =>
+      updateGuestServiceRequest(id, { status }),
+    onSuccess: (_row, vars) => {
+      void queryClient.invalidateQueries({ queryKey: ["guest-service-requests"] });
+      setNotice(vars.status === "done" ? "Guest call resolved." : "Guest call acknowledged.");
+    },
+    onError: (err: Error) => setNotice(err.message),
+  });
+
+  const visibleGuestCalls = useMemo(
+    () =>
+      (guestCallsQuery.data ?? []).filter((call) =>
+        guestCallVisibleToUser(call, claims?.sub, claims?.role),
+      ),
+    [guestCallsQuery.data, claims?.sub, claims?.role],
+  );
 
   const createWaiterMutation = useMutation({
     mutationFn: () =>
@@ -741,6 +768,70 @@ export function WaiterPage(): JSX.Element {
             Dismiss
           </button>
         </div>
+      ) : null}
+
+      {visibleGuestCalls.length > 0 ? (
+        <section className={`${panelClass} space-y-3 border-amber-300/70 bg-amber-50/80 dark:border-amber-500/30 dark:bg-amber-950/20`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className={panelTitleClass}>Guest table calls</h2>
+            <span className={countBadgeClass}>{visibleGuestCalls.length} open</span>
+          </div>
+          <ul className="space-y-2">
+            {visibleGuestCalls.map((call) => {
+              const kindLabel =
+                call.kind === "request_bill"
+                  ? "Ready to pay"
+                  : call.kind === "water"
+                    ? "Water"
+                    : call.kind === "help"
+                      ? "Help"
+                      : "Call staff";
+              const routeLabel =
+                call.routeTarget === "waiter" && call.assignedWaiterName
+                  ? `Assigned: ${call.assignedWaiterName}`
+                  : "System / floor";
+              return (
+                <li
+                  key={call.id}
+                  className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-amber-200/80 bg-white px-3 py-2.5 dark:border-amber-500/20 dark:bg-slate-950/50"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      Table {call.tableNumber} · {kindLabel}
+                    </p>
+                    <p className={`mt-0.5 text-xs ${mutedClass}`}>
+                      {routeLabel}
+                      {call.note ? ` · ${call.note}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {call.status === "open" ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="h-8 text-xs"
+                        disabled={resolveGuestCallMutation.isPending}
+                        onClick={() => resolveGuestCallMutation.mutate({ id: call.id, status: "acked" })}
+                      >
+                        Acknowledge
+                      </Button>
+                    ) : (
+                      <Badge tone="info">Acked</Badge>
+                    )}
+                    <Button
+                      type="button"
+                      className="h-8 text-xs"
+                      disabled={resolveGuestCallMutation.isPending}
+                      onClick={() => resolveGuestCallMutation.mutate({ id: call.id, status: "done" })}
+                    >
+                      Done
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

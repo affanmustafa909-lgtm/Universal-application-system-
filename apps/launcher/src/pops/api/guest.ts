@@ -3,6 +3,7 @@ import {
   guestFeedbackResponseSchema,
   guestOrderStatusSchema,
   guestPayResponseSchema,
+  guestStaffServiceRequestSchema,
   type GuestCreateOrder,
   type GuestCreateOrderResponse,
   type GuestFeedback,
@@ -11,8 +12,12 @@ import {
   type GuestPay,
   type GuestPayResponse,
   type GuestServiceRequest,
+  type GuestStaffServiceRequest,
+  type UpdateGuestStaffServiceRequest,
 } from "@platform/contracts";
 import { platformFetch } from "@platform/auth-client";
+import { z } from "zod";
+import { authFetch } from "../../lib/authFetch";
 import { getApiBaseUrl } from "../../lib/apiBase";
 
 function publicUrl(path: string): string {
@@ -83,4 +88,32 @@ export async function submitGuestPay(input: GuestPay): Promise<GuestPayResponse>
     throw new Error(Array.isArray(msg) ? msg.join(", ") : msg ?? `Pay failed: ${res.status}`);
   }
   return guestPayResponseSchema.parse(await res.json());
+}
+
+export async function fetchGuestServiceRequests(
+  branchCode: string,
+): Promise<GuestStaffServiceRequest[]> {
+  const params = new URLSearchParams({ branchCode });
+  const res = await authFetch(`/v1/guest-service-requests?${params}`);
+  if (!res.ok) {
+    const err = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(err?.message ?? `Guest calls failed: ${res.status}`);
+  }
+  return z.array(guestStaffServiceRequestSchema).parse(await res.json());
+}
+
+export async function updateGuestServiceRequest(
+  requestId: string,
+  body: UpdateGuestStaffServiceRequest,
+): Promise<GuestStaffServiceRequest> {
+  const res = await authFetch(`/v1/guest-service-requests/${requestId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(err?.message ?? `Update guest call failed: ${res.status}`);
+  }
+  return guestStaffServiceRequestSchema.parse(await res.json());
 }
