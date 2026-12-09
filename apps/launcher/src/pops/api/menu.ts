@@ -352,3 +352,19 @@ export async function setPublicMenuEnabled(enabled: boolean): Promise<Restaurant
   }
   return restaurantMenuQrSchema.parse(await res.json());
 }
+
+export async function setPublicMenuShowBranding(
+  showBranding: boolean,
+): Promise<{ showBranding: boolean }> {
+  const res = await authFetch("/v1/menu/public-qr/show-branding", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ showBranding }),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(err?.message ?? `Toggle branding failed: ${res.status}`);
+  }
+  const body = (await res.json()) as { showBranding?: boolean };
+  return { showBranding: body.showBranding !== false };
+}

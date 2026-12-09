@@ -7,6 +7,7 @@ import { usePopsStore } from "../../../stores/popsStore";
 import {
   fetchCustomerMenuLinks,
   setPublicMenuEnabled,
+  setPublicMenuShowBranding,
 } from "../../api/menu";
 import { setTableCustomerQrEnabled } from "../../api/tables";
 import { restaurantMenuPublicUrl, restaurantMenuQrDataUrl } from "../../lib/menuQr";
@@ -73,6 +74,15 @@ export function CustomerMenuPage(): JSX.Element {
     onError: (err: Error) => setError(err.message),
   });
 
+  const brandingToggle = useMutation({
+    mutationFn: (showBranding: boolean) => setPublicMenuShowBranding(showBranding),
+    onSuccess: () => {
+      setError(null);
+      invalidate();
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
   const tableToggle = useMutation({
     mutationFn: ({ tableId, enabled }: { tableId: string; enabled: boolean }) =>
       setTableCustomerQrEnabled(tableId, enabled),
@@ -96,6 +106,7 @@ export function CustomerMenuPage(): JSX.Element {
   }
 
   const house = linksQuery.data?.house;
+  const showBranding = linksQuery.data?.showBranding !== false;
   const tables = linksQuery.data?.tables ?? [];
 
   return (
@@ -143,6 +154,8 @@ export function CustomerMenuPage(): JSX.Element {
               </div>
               <p className="mt-1 text-xs text-slate-500">
                 View-only menu for the whole restaurant. Same code for every walk-in.
+                Restaurant name on customer links is{" "}
+                <span className="text-slate-300">{showBranding ? "shown" : "hidden"}</span>.
               </p>
               <p className="mt-2 break-all text-[11px] text-slate-400">
                 {restaurantMenuPublicUrl(house.path)}
@@ -155,6 +168,15 @@ export function CustomerMenuPage(): JSX.Element {
                   onClick={() => houseToggle.mutate(!(house.enabled !== false))}
                 >
                   {house.enabled !== false ? "Turn off" : "Turn on"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-8 text-xs"
+                  disabled={brandingToggle.isPending}
+                  onClick={() => brandingToggle.mutate(!showBranding)}
+                >
+                  {showBranding ? "Hide restaurant name" : "Show restaurant name"}
                 </Button>
                 <Button
                   type="button"

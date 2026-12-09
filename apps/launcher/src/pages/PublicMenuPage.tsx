@@ -129,7 +129,8 @@ export function PublicMenuPage(): JSX.Element {
     queryKey: ["public-menu", menuToken, tableToken || ""],
     enabled: Boolean(menuToken.trim()),
     queryFn: () => fetchPublicRestaurantMenu(menuToken, tableToken || undefined),
-    staleTime: 30_000,
+    staleTime: 8_000,
+    refetchInterval: hasTable ? 8_000 : false,
     retry: 1,
   });
 
@@ -143,6 +144,30 @@ export function PublicMenuPage(): JSX.Element {
   const categories = menuQuery.data?.categories ?? [];
   const items = menuQuery.data?.items ?? [];
   const guestMode = Boolean(menuQuery.data && !menuQuery.data.viewOnly && menuQuery.data.table);
+
+  // After pay, drop local session so the next guest starts clean on a free table.
+  useEffect(() => {
+    if (!statusQuery.data?.paid || !guestOrderToken) return;
+    try {
+      if (hasTable && menuToken.trim()) {
+        sessionStorage.removeItem(storageKey(menuToken, tableToken));
+      }
+    } catch {
+      /* ignore */
+    }
+    setGuestOrderToken(null);
+    setOrderRef(null);
+    void queryClient.invalidateQueries({ queryKey: ["public-menu", menuToken, tableToken || ""] });
+    if (step === "status" || step === "pay") setStep("feedback");
+  }, [
+    statusQuery.data?.paid,
+    guestOrderToken,
+    hasTable,
+    menuToken,
+    tableToken,
+    queryClient,
+    step,
+  ]);
 
   const itemsByCategory = useMemo(() => {
     const map = new Map<string, typeof items>();
@@ -231,6 +256,7 @@ export function PublicMenuPage(): JSX.Element {
         menuToken,
         tableToken,
         orderMode,
+        ...(guestOrderToken ? { guestOrderToken } : {}),
         lines: cart.map((l) => ({
           menuItemId: l.menuItemId,
           label: l.label,
@@ -245,6 +271,7 @@ export function PublicMenuPage(): JSX.Element {
       setCart([]);
       setNotes("");
       setStep("status");
+      void queryClient.invalidateQueries({ queryKey: ["public-menu", menuToken, tableToken || ""] });
       const modeLabel = res.orderMode === "takeaway" ? "Takeaway" : "Dine-in";
       setActionMsg(
         res.priority === "priority"
@@ -394,6 +421,13 @@ export function PublicMenuPage(): JSX.Element {
 
   const data = menuQuery.data;
   const tableNumber = data.table?.number;
+  const showBranding = data.showBranding !== false;
+  const tableBooked = guestMode && data.tableStatus === "booked";
+  const ownsSession =
+    Boolean(guestOrderToken) &&
+    (!data.activeOrderRef || guestOrderToken === data.activeOrderRef);
+  const tableBusyForNewGuest = Boolean(tableBooked && !ownsSession);
+  const canPlaceOrder = orderMode === "takeaway" || !tableBusyForNewGuest;
   const kitchenStatus = statusQuery.data?.status ?? "new";
   const statusOrder = STATUS_STEPS.map((s) => s.id);
   const currentStatusIdx = statusOrder.indexOf(kitchenStatus);
@@ -417,16 +451,30 @@ export function PublicMenuPage(): JSX.Element {
             ) : (
               <span className="public-menu-view-badge">View only</span>
             )}
+            {guestMode && tableBooked ? (
+              <span className="public-menu-table-badge public-menu-table-busy">
+                {ownsSession ? "Your order" : "Table in use"}
+              </span>
+            ) : null}
           </div>
-          <h1 className="public-menu-title">{data.restaurantName}</h1>
+          {showBranding ? <h1 className="public-menu-title">{data.restaurantName}</h1> : null}
           <p className="public-menu-sub">
             {guestMode
-              ? "Order from your seat, follow kitchen status, call staff, then pay."
+              ? tableBusyForNewGuest
+                ? "This table has an open order — you can browse the menu. Ordering unlocks after payment, or continue on the phone that ordered."
+                : "Order from your seat, follow kitchen status, call staff, then pay."
               : "Browse dishes and prices — ordering is only on table QR codes."}
           </p>
-          <p className="public-menu-branch">{data.branchName}</p>
+          {showBranding ? <p className="public-menu-branch">{data.branchName}</p> : null}
         </div>
       </header>
+
+      {guestMode && tableBusyForNewGuest && step === "menu" ? (
+        <p className="public-menu-toast public-menu-toast-warn">
+          Table booked{data.activeOrderRef ? ` · ${data.activeOrderRef}` : ""} — browse only until
+          paid. Takeaway is still available.
+        </p>
+      ) : null}
 
       {guestMode ? (
         <nav className="public-menu-journey" aria-label="Guest journey">
@@ -941,10 +989,16 @@ export function PublicMenuPage(): JSX.Element {
               onChange={(e) => setNotes(e.target.value)}
               rows={2}
             />
+            {!canPlaceOrder ? (
+              <p className="public-menu-mode-hint">
+                Dine-in is locked while this table is booked. Switch to Takeaway, or wait until the
+                current order is paid.
+              </p>
+            ) : null}
             <button
               type="button"
               className="public-menu-btn"
-              disabled={placeOrderMutation.isPending}
+              disabled={placeOrderMutation.isPending || !canPlaceOrder}
               onClick={() => placeOrderMutation.mutate()}
             >
               {placeOrderMutation.isPending

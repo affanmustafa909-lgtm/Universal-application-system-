@@ -475,6 +475,17 @@
   text-align: center;
 }
 
+.public-menu-toast-warn {
+  background: #fff6e5;
+  color: #8a5a00;
+}
+
+.public-menu-table-busy {
+  background: #fff6e5;
+  color: #8a5a00;
+  border-color: #f0d9a8;
+}
+
 .public-menu-panel {
   max-width: 40rem;
   margin: 1.15rem auto;
