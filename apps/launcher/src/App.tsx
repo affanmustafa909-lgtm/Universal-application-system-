@@ -123,7 +123,10 @@ function SuperAdminOnly({ children }: { children: JSX.Element }): JSX.Element {
   // Restaurant / Store / Pharmacy EXEs never expose Super Admin.
   if (isSingleSystemEdition()) return <Navigate to="/" replace />;
   if (!accessToken) return <Navigate to="/login?role=super_admin" replace />;
-  if (!isSuperAdminClaims(claims)) return <Navigate to="/" replace />;
+  // Tenant session trying to open Super Admin → bounce into their own system, not the picker.
+  if (!isSuperAdminClaims(claims)) {
+    return <Navigate to="/" replace />;
+  }
   return children;
 }
 

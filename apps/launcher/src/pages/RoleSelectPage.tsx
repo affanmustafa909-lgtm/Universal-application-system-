@@ -6,18 +6,15 @@ import { useSessionReady } from "../hooks/useSessionReady";
 import { useSystemReady } from "../hooks/useSystemReady";
 import {
   getBusinessSystem,
-  getErpEntryPath,
   isBusinessSystemId,
 } from "../lib/businessSystems";
-import { resolveAssignedBusinessSystemId } from "../lib/assignedSystem";
 import {
   clearDeviceInstall,
   getEffectiveSystemLock,
-  getInstalledSystemId,
 } from "../lib/deviceInstall";
 import { isSingleSystemEdition } from "../lib/edition";
+import { loggedInHomePath } from "../lib/loggedInHomePath";
 import { loginPathForRole, loginRolesForSystem } from "../lib/loginRoles";
-import { erpEntryPathForRole } from "../pops/lib/roleAccess";
 import { mutedClass } from "../pops/lib/themeClasses";
 import { useSystemStore } from "../stores/systemStore";
 import { useSessionStore } from "../stores/sessionStore";
@@ -52,17 +49,17 @@ export function RoleSelectPage(): JSX.Element {
     return <SessionLoadingScreen />;
   }
 
-  // Already signed in — send them back to their active system (picker is blocked while logged in).
+  // Already signed in — never show role picker (Super Admin → /super-admin, tenant → their system).
   if (accessToken) {
-    const activeId =
-      resolveAssignedBusinessSystemId(claims, {
-        preferred: persistedSystemId ?? getInstalledSystemId(),
-      }) ??
-      persistedSystemId ??
-      systemId;
-    if (!activeId) return <Navigate to="/" replace />;
-    const dest = branch ? erpEntryPathForRole(activeId, displayRole) : getErpEntryPath(activeId, false);
-    return <Navigate to={dest} replace />;
+    const home =
+      loggedInHomePath({
+        claims,
+        preferredSystemId: persistedSystemId,
+        lockedSystemId: lockedId,
+        hasBranch: Boolean(branch),
+        displayRole,
+      }) ?? "/";
+    return <Navigate to={home} replace />;
   }
 
   if (!systemId || !system) {

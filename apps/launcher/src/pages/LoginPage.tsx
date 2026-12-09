@@ -20,6 +20,7 @@ import {
   recordDeviceInstall,
 } from "../lib/deviceInstall";
 import { isSingleSystemEdition } from "../lib/edition";
+import { loggedInHomePath } from "../lib/loggedInHomePath";
 import {
   loginRolesForSystem,
   membershipMatchesLoginRole,
@@ -43,7 +44,7 @@ import {
 import { useSessionStore } from "../stores/sessionStore";
 import { usePopsStore } from "../stores/popsStore";
 import { findUserIdByPin, isValidPin, loadBranchPinMap } from "../pops/lib/posPinAuth";
-import { erpEntryPathForRole, isPopsRole } from "../pops/lib/roleAccess";
+import { isPopsRole } from "../pops/lib/roleAccess";
 import { normalizeMembershipRole } from "../lib/loginRoles";
 import { isLocalDataMode } from "../stores/dataModeStore";
 import { useSessionReady } from "../hooks/useSessionReady";
@@ -139,26 +140,15 @@ export function LoginPage(): JSX.Element {
 
   // Already signed in — never open another login form until the user signs out.
   if (accessToken && claims) {
-    if (isSuperAdminClaims(claims)) {
-      if (isSingleSystemEdition()) {
-        const locked = getEffectiveSystemLock() ?? getInstalledSystemId();
-        return <Navigate to={locked ? roleSelectPath(locked) : "/"} replace />;
-      }
-      return <Navigate to="/super-admin" replace />;
-    }
-    const activeId =
-      resolveAssignedBusinessSystemId(claims, {
-        preferred: systemId ?? getInstalledSystemId(),
-      }) ??
-      systemId ??
-      persistedSystemId;
-    if (activeId) {
-      const dest = branch
-        ? erpEntryPathForRole(activeId, displayRole)
-        : getErpEntryPath(activeId, false);
-      return <Navigate to={dest} replace />;
-    }
-    return <Navigate to="/" replace />;
+    const home =
+      loggedInHomePath({
+        claims,
+        preferredSystemId: systemId ?? persistedSystemId,
+        lockedSystemId: getEffectiveSystemLock(),
+        hasBranch: Boolean(branch),
+        displayRole,
+      }) ?? "/";
+    return <Navigate to={home} replace />;
   }
 
   // Locked client installers cannot open Super Admin at all.

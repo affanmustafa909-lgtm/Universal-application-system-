@@ -2,12 +2,10 @@ import { Navigate, useSearchParams } from "react-router-dom";
 import { SessionLoadingScreen } from "../components/SessionLoadingScreen";
 import { ThemeToggle } from "../components/ThemeToggle";
 import {
-  getErpEntryPath,
   isRestaurantFamilySystem,
   type BusinessSystem,
   type BusinessSystemId,
 } from "../lib/businessSystems";
-import { resolveAssignedBusinessSystemId } from "../lib/assignedSystem";
 import { getAvailableSystems, isSingleSystemEdition } from "../lib/edition";
 import {
   clearDeviceInstall,
@@ -16,10 +14,9 @@ import {
 } from "../lib/deviceInstall";
 import { useSessionReady } from "../hooks/useSessionReady";
 import { useSystemReady } from "../hooks/useSystemReady";
+import { loggedInHomePath } from "../lib/loggedInHomePath";
 import { mutedClass } from "../pops/lib/themeClasses";
-import { erpEntryPathForRole } from "../pops/lib/roleAccess";
 import { roleSelectPath } from "../lib/loginRoles";
-import { isSuperAdminClaims } from "../lib/jwt";
 import { useSessionStore } from "../stores/sessionStore";
 import { usePopsStore } from "../stores/popsStore";
 import { useSystemStore } from "../stores/systemStore";
@@ -97,28 +94,17 @@ export function SystemSelectPage(): JSX.Element {
   const lockedSystemId = getEffectiveSystemLock();
   const availableSystems = getAvailableSystems();
 
-  function entryPath(id: BusinessSystemId): string {
-    if (!branch) return getErpEntryPath(id, false);
-    return erpEntryPathForRole(id, displayRole);
-  }
-
-  // Authenticated Super Admin always lands on the control plane (suite only).
-  if (accessToken && isSuperAdminClaims(claims)) {
-    if (isSingleSystemEdition()) {
-      return <Navigate to={roleSelectPath(lockedSystemId ?? "restaurant")} replace />;
-    }
-    return <Navigate to="/super-admin" replace />;
-  }
-
-  const assignedSystemId = resolveAssignedBusinessSystemId(claims, {
-    preferred: persistedSystemId ?? getInstalledSystemId(),
-  });
-  const activeSystemId = assignedSystemId ?? persistedSystemId ?? lockedSystemId;
-
-  // Active login: never show the system picker — route straight into that system.
-  // Switching verticals requires Sign out first.
-  if (accessToken && activeSystemId) {
-    return <Navigate to={entryPath(activeSystemId)} replace />;
+  // Any live session must leave the picker (Super Admin → control plane, tenant → their system).
+  if (accessToken) {
+    const home =
+      loggedInHomePath({
+        claims,
+        preferredSystemId: persistedSystemId,
+        lockedSystemId,
+        hasBranch: Boolean(branch),
+        displayRole,
+      }) ?? "/pops/branches";
+    return <Navigate to={home} replace />;
   }
 
   // Single-system installers, and pharmacy/store device locks, skip the picker.
