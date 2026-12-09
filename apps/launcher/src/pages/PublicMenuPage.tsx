@@ -439,6 +439,34 @@ export function PublicMenuPage(): JSX.Element {
               ? `Ref ${statusQuery.data.orderRef} · ${formatPrice(statusQuery.data.totalPkr)}`
               : "Checking kitchen…"}
           </p>
+
+          {statusQuery.data?.lines?.length ? (
+            <div className="public-menu-order-block">
+              <h3 className="public-menu-order-heading">Your order</h3>
+              <ul className="public-menu-order-lines">
+                {statusQuery.data.lines.map((line, idx) => (
+                  <li key={`${line.label}-${idx}`}>
+                    <span className="public-menu-order-line-main">
+                      <strong>{line.qty}×</strong> {line.label}
+                    </span>
+                    <span className="public-menu-order-line-price">
+                      {formatPrice(line.qty * line.unitPrice)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {statusQuery.data.notes ? (
+                <p className="public-menu-order-notes">Note: {statusQuery.data.notes}</p>
+              ) : null}
+              <p className="public-menu-order-total">
+                <span>Total</span>
+                <strong>{formatPrice(statusQuery.data.totalPkr)}</strong>
+              </p>
+            </div>
+          ) : statusQuery.isLoading ? (
+            <p className="public-menu-panel-lead">Loading your items…</p>
+          ) : null}
+
           <ul className="public-menu-status-list">
             {STATUS_STEPS.map((s, idx) => {
               const done = currentStatusIdx > idx;
