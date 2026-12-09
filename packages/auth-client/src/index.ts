@@ -1,10 +1,16 @@
 import {
   loginRequestSchema,
+  mfaChallengeSchema,
+  mfaLoginRequestSchema,
   refreshRequestSchema,
   tokenPairSchema,
   type TokenPair,
 } from "@platform/contracts";
 import { enqueueHttpRequest } from "./requestQueue.js";
+
+export type LoginResult =
+  | { kind: "tokens"; tokens: TokenPair }
+  | { kind: "mfa"; mfaToken: string };
 
 export type AuthClientOptions = {
   baseUrl: string;
@@ -209,7 +215,7 @@ export class AuthClient {
     }
   }
 
-  async login(email: string, password: string): Promise<TokenPair> {
+  async login(email: string, password: string): Promise<LoginResult> {
     let body: { email: string; password: string };
     try {
       body = loginRequestSchema.parse({ email, password });
@@ -227,6 +233,30 @@ export class AuthClient {
         throw new Error(readApiErrorMessage(text, "Please check your email and password."));
       }
       throw new Error(readApiErrorMessage(text, `Login failed (${res.status}). Please try again.`));
+    }
+    const json: unknown = await res.json();
+    const mfa = mfaChallengeSchema.safeParse(json);
+    if (mfa.success) {
+      return { kind: "mfa", mfaToken: mfa.data.mfaToken };
+    }
+    return { kind: "tokens", tokens: tokenPairSchema.parse(json) };
+  }
+
+  async loginMfa(mfaToken: string, code: string): Promise<TokenPair> {
+    let body: { mfaToken: string; code: string };
+    try {
+      body = mfaLoginRequestSchema.parse({ mfaToken, code });
+    } catch (err) {
+      throw new Error(formatAuthError(err));
+    }
+
+    const res = await this.postJson("/v1/auth/login/mfa", body);
+    if (!res.ok) {
+      const text = await res.text();
+      if (res.status === 401) {
+        throw new Error(readApiErrorMessage(text, "Invalid authenticator code."));
+      }
+      throw new Error(readApiErrorMessage(text, `Authenticator login failed (${res.status}).`));
     }
     const json: unknown = await res.json();
     return tokenPairSchema.parse(json);

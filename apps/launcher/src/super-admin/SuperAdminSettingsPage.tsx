@@ -17,6 +17,7 @@ import {
   saveReceiptBranding,
 } from "../pops/lib/receiptBranding";
 import { fieldInputClass, headingClass, mutedClass } from "../pops/lib/themeClasses";
+import { SuperAdminAuthenticatorCard } from "./SuperAdminAuthenticatorCard";
 
 const DEFAULT_KEYS = [
   {
@@ -122,6 +123,8 @@ export function SuperAdminSettingsPage(): JSX.Element {
           Platform-wide configuration applied to every installation.
         </p>
       </div>
+
+      <SuperAdminAuthenticatorCard />
 
       <section className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
         <div>

@@ -97,6 +97,8 @@ export function LoginPage(): JSX.Element {
   const [password, setPassword] = useState("");
   const [pin, setPin] = useState("");
   const [pinEmail, setPinEmail] = useState("");
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -121,6 +123,8 @@ export function LoginPage(): JSX.Element {
     }
     setMode("password");
     setError(null);
+    setMfaToken(null);
+    setMfaCode("");
   }, [roleMeta?.id, roleMeta?.kind, roleMeta?.demoEmail, isSuperAdminLogin]);
 
   useEffect(() => {
@@ -312,8 +316,14 @@ export function LoginPage(): JSX.Element {
       // (Wi‑Fi on but WebView still reports offline) and was skipping the API entirely.
       try {
         const client = new AuthClient({ baseUrl: getApiBaseUrl() });
-        const tokens = await client.login(email, password);
-        await completeLogin(tokens.accessToken, tokens.refreshToken);
+        const result = await client.login(email, password);
+        if (result.kind === "mfa") {
+          setMfaToken(result.mfaToken);
+          setMfaCode("");
+          setError(null);
+          return;
+        }
+        await completeLogin(result.tokens.accessToken, result.tokens.refreshToken);
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Login failed";
         if (isLikelyNetworkFailure(err) || !isOnline()) {
@@ -324,6 +334,24 @@ export function LoginPage(): JSX.Element {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function onSubmitMfa(e: React.FormEvent): Promise<void> {
+    e.preventDefault();
+    if (!mfaToken) return;
+    setError(null);
+    setLoading(true);
+    try {
+      const client = new AuthClient({ baseUrl: getApiBaseUrl() });
+      const tokens = await client.loginMfa(mfaToken, mfaCode.trim());
+      setMfaToken(null);
+      setMfaCode("");
+      await completeLogin(tokens.accessToken, tokens.refreshToken);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Authenticator login failed");
     } finally {
       setLoading(false);
     }
@@ -352,8 +380,12 @@ export function LoginPage(): JSX.Element {
     setLoading(true);
     try {
       const client = new AuthClient({ baseUrl: getApiBaseUrl() });
-      const tokens = await client.login(pinEmail.trim(), password);
-      await completeLogin(tokens.accessToken, tokens.refreshToken);
+      const result = await client.login(pinEmail.trim(), password);
+      if (result.kind === "mfa") {
+        setError("This account requires Google Authenticator. Use Super Admin login.");
+        return;
+      }
+      await completeLogin(result.tokens.accessToken, result.tokens.refreshToken);
     } catch (err) {
       setError(err instanceof Error ? err.message : "PIN login failed — verify email and password.");
     } finally {
@@ -390,31 +422,67 @@ export function LoginPage(): JSX.Element {
             {roleMeta.label}
           </h1>
           <p className={`mt-1 text-sm ${mutedClass}`}>{roleMeta.description}</p>
-          <form className="mt-4 space-y-4" onSubmit={onSubmitPassword}>
-            <label className={`block text-sm ${subtleClass}`}>
-              Email
-              <input
-                className={`mt-1 w-full ${fieldInputClass}`}
-                value={email}
-                onChange={(ev) => setEmail(ev.target.value)}
-                autoComplete="username"
-              />
-            </label>
-            <label className={`block text-sm ${subtleClass}`}>
-              Password
-              <input
-                className={`mt-1 w-full ${fieldInputClass}`}
-                type="password"
-                value={password}
-                onChange={(ev) => setPassword(ev.target.value)}
-                autoComplete="current-password"
-              />
-            </label>
-            {error ? <div className="text-sm text-red-600 dark:text-red-400">{error}</div> : null}
-            <Button className="w-full !bg-teal-700 hover:!bg-teal-800" disabled={loading} type="submit">
-              {loading ? "Signing in…" : "Sign in as Super Admin"}
-            </Button>
-          </form>
+          {mfaToken ? (
+            <form className="mt-4 space-y-4" onSubmit={onSubmitMfa}>
+              <p className={`text-sm ${mutedClass}`}>
+                Enter the 6-digit code from Google Authenticator for this Super Admin account.
+              </p>
+              <label className={`block text-sm ${subtleClass}`}>
+                Authenticator code
+                <input
+                  className={`mt-1 w-full ${fieldInputClass} tracking-[0.35em]`}
+                  value={mfaCode}
+                  onChange={(ev) => setMfaCode(ev.target.value.replace(/\D/g, "").slice(0, 6))}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder="000000"
+                  maxLength={6}
+                  autoFocus
+                />
+              </label>
+              {error ? <div className="text-sm text-red-600 dark:text-red-400">{error}</div> : null}
+              <Button className="w-full !bg-teal-700 hover:!bg-teal-800" disabled={loading || mfaCode.length !== 6} type="submit">
+                {loading ? "Verifying…" : "Verify & continue"}
+              </Button>
+              <button
+                type="button"
+                className="w-full text-xs font-medium text-slate-500 transition hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                onClick={() => {
+                  setMfaToken(null);
+                  setMfaCode("");
+                  setError(null);
+                }}
+              >
+                ← Back to password
+              </button>
+            </form>
+          ) : (
+            <form className="mt-4 space-y-4" onSubmit={onSubmitPassword}>
+              <label className={`block text-sm ${subtleClass}`}>
+                Email
+                <input
+                  className={`mt-1 w-full ${fieldInputClass}`}
+                  value={email}
+                  onChange={(ev) => setEmail(ev.target.value)}
+                  autoComplete="username"
+                />
+              </label>
+              <label className={`block text-sm ${subtleClass}`}>
+                Password
+                <input
+                  className={`mt-1 w-full ${fieldInputClass}`}
+                  type="password"
+                  value={password}
+                  onChange={(ev) => setPassword(ev.target.value)}
+                  autoComplete="current-password"
+                />
+              </label>
+              {error ? <div className="text-sm text-red-600 dark:text-red-400">{error}</div> : null}
+              <Button className="w-full !bg-teal-700 hover:!bg-teal-800" disabled={loading} type="submit">
+                {loading ? "Signing in…" : "Sign in as Super Admin"}
+              </Button>
+            </form>
+          )}
         </div>
       </div>
     );

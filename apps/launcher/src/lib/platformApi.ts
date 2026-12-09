@@ -220,6 +220,83 @@ export async function fetchPlatformSettings(): Promise<PlatformSettings> {
   return readJson(res, (json) => platformSettingsSchema.parse(json));
 }
 
+export async function fetchSuperAdminMfaStatus(): Promise<{ enabled: boolean; enabledAt: string | null }> {
+  const res = await authFetch("/v1/auth/mfa/status");
+  return readJson(res, (json) => {
+    const row = json as { enabled?: unknown; enabledAt?: unknown };
+    return {
+      enabled: Boolean(row.enabled),
+      enabledAt: typeof row.enabledAt === "string" ? row.enabledAt : null,
+    };
+  });
+}
+
+export async function setupSuperAdminMfa(): Promise<{ secret: string; otpauthUrl: string }> {
+  const res = await authFetch("/v1/auth/mfa/setup", { method: "POST" });
+  return readJson(res, (json) => {
+    const row = json as { secret?: unknown; otpauthUrl?: unknown };
+    if (typeof row.secret !== "string" || typeof row.otpauthUrl !== "string") {
+      throw new Error("Invalid MFA setup response");
+    }
+    return { secret: row.secret, otpauthUrl: row.otpauthUrl };
+  });
+}
+
+function nestErrorMessage(text: string, fallback: string): string {
+  try {
+    const parsed = JSON.parse(text) as { message?: string | string[] };
+    if (typeof parsed.message === "string" && parsed.message.trim()) return parsed.message;
+    if (Array.isArray(parsed.message)) {
+      const joined = parsed.message.filter((m) => typeof m === "string").join(" ");
+      if (joined) return joined;
+    }
+  } catch {
+    /* keep fallback */
+  }
+  return text.trim() || fallback;
+}
+
+export async function confirmSuperAdminMfa(code: string): Promise<{ enabled: boolean; enabledAt: string | null }> {
+  const res = await authFetch("/v1/auth/mfa/confirm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(nestErrorMessage(text, `Confirm failed (${res.status})`));
+  }
+  return readJson(res, (json) => {
+    const row = json as { enabled?: unknown; enabledAt?: unknown };
+    return {
+      enabled: Boolean(row.enabled),
+      enabledAt: typeof row.enabledAt === "string" ? row.enabledAt : null,
+    };
+  });
+}
+
+export async function disableSuperAdminMfa(input: {
+  code: string;
+  password: string;
+}): Promise<{ enabled: boolean; enabledAt: string | null }> {
+  const res = await authFetch("/v1/auth/mfa/disable", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(nestErrorMessage(text, `Disable failed (${res.status})`));
+  }
+  return readJson(res, (json) => {
+    const row = json as { enabled?: unknown; enabledAt?: unknown };
+    return {
+      enabled: Boolean(row.enabled),
+      enabledAt: typeof row.enabledAt === "string" ? row.enabledAt : null,
+    };
+  });
+}
+
 export async function updatePlatformSettings(
   input: UpdatePlatformSettings,
 ): Promise<PlatformSettings> {
