@@ -80,6 +80,8 @@ export function kitchenAlertsFromTickets(tickets: KitchenTicket[]): PopsAlert[] 
 
   for (const ticket of tickets) {
     if (ticket.status === "done") continue;
+    // Ignore very stale open tickets (bad data / forgotten KOTs) so they don't spam toasts.
+    if (ticket.mins > 24 * 60) continue;
 
     if (ticket.mins >= KITCHEN_SLOW_ALERT_MINS) {
       alerts.push({

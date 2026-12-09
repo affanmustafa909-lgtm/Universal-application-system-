@@ -316,6 +316,7 @@ export function usePopsAlerts(): {
 
     for (const ticket of kitchenQuery.data) {
       if (ticket.status === "done") continue;
+      if (ticket.mins > 24 * 60) continue;
       if (ticket.mins >= KITCHEN_SLOW_ALERT_MINS) {
         pushToast(
           {
