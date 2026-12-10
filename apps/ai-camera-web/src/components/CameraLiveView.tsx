@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Hls from "hls.js";
 import { apiFetch } from "../lib/api";
 import type { Session } from "../lib/session";
 
@@ -53,6 +54,7 @@ export function CameraLiveView({
   const [live, setLive] = useState<LivePayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   async function load() {
     const data = await apiFetch<LivePayload>(`/v1/cameras/${cameraId}/live`, {
@@ -110,6 +112,35 @@ export function CameraLiveView({
     return [...map.entries()];
   }, [points]);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !playUrl || mode === "mjpeg") return;
+
+    const isHls = /\.m3u8($|\?)/i.test(playUrl) || playUrl.includes("/hls/");
+    let hls: Hls | null = null;
+
+    if (isHls && Hls.isSupported()) {
+      hls = new Hls({ enableWorker: true, lowLatencyMode: true });
+      hls.loadSource(playUrl);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        void video.play().catch(() => undefined);
+      });
+    } else if (isHls && video.canPlayType("application/vnd.apple.mpegurl")) {
+      video.src = playUrl;
+      void video.play().catch(() => undefined);
+    } else {
+      video.src = playUrl;
+      void video.play().catch(() => undefined);
+    }
+
+    return () => {
+      if (hls) hls.destroy();
+      video.removeAttribute("src");
+      video.load();
+    };
+  }, [playUrl, mode]);
+
   return (
     <div className="live-panel">
       <div className="live-toolbar">
@@ -139,8 +170,8 @@ export function CameraLiveView({
             <img className="live-media" src={playUrl} alt={live?.camera.name ?? "Camera"} />
           ) : playUrl ? (
             <video
+              ref={videoRef}
               className="live-media"
-              src={playUrl}
               autoPlay
               muted
               loop
