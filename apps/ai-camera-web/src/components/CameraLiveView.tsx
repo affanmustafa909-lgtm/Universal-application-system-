@@ -27,6 +27,7 @@ type LivePayload = {
     mode: "browser" | "mjpeg" | "demo" | "rtsp" | "none";
     playUrl: string | null;
     sourceUrl: string | null;
+    scene?: string;
     note: string;
   };
   aiPoints: AiPoint[];
@@ -217,8 +218,7 @@ export function CameraLiveView({
         <div>
           <h3 className="live-title">{live?.camera.name ?? "Live camera"}</h3>
           <p className="muted" style={{ margin: "0.25rem 0 0", fontSize: "0.85rem" }}>
-            Dining AI points: people + table occupancy locked to the video frame (not random
-            scatter).
+            {live?.playback.note ?? "AI points calibrated to people at the table."}
           </p>
         </div>
         <div className="row">
@@ -303,8 +303,8 @@ export function CameraLiveView({
         <aside className="live-side card">
           <h4 style={{ margin: 0 }}>Table / person points</h4>
           <p className="muted" style={{ margin: "0.35rem 0 0.75rem", fontSize: "0.82rem" }}>
-            Boxes stay on tables and seated people. Occupancy updates slowly (~30s). This is demo
-            edge-AI until a real model is connected.
+            For this café clip: 2 people + 1 occupied table, boxes sized to each person. Demo
+            edge-AI until a real vision model is connected.
           </p>
           <div className="row" style={{ marginBottom: "0.75rem" }}>
             {kindSummary.map(([kind, n]) => (
