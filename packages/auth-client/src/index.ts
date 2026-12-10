@@ -168,7 +168,15 @@ export function formatAuthError(err: unknown): string {
   if (raw.includes("too_small") && raw.includes("password")) {
     return "Password must be at least 8 characters.";
   }
-  if (/invalid email/i.test(raw) || (/email/i.test(raw) && /invalid/i.test(raw))) {
+  // Prefer exact API messages for email/password format (avoid mapping all
+  // "Invalid email or password format" failures to an email-only tip).
+  if (/^enter a valid email/i.test(raw)) return "Enter a valid email address.";
+  if (/password must be at least/i.test(raw)) return raw;
+  if (/^enter a valid password/i.test(raw)) return raw;
+  if (/invalid email or password format/i.test(raw)) {
+    return "Please check your email and password.";
+  }
+  if (/invalid email/i.test(raw) && !/password/i.test(raw)) {
     return "Enter a valid email address.";
   }
 
