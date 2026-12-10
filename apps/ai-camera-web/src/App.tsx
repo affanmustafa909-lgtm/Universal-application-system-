@@ -29,7 +29,7 @@ export function App(): JSX.Element {
     <Shell session={session} onLogout={logout}>
       <Routes>
         <Route path="/" element={<DashboardPage session={session} />} />
-        <Route path="/cameras" element={<CamerasPage session={session} />} />
+        <Route path="/cameras" element={<CamerasPage session={session} onSession={setSession} />} />
         <Route path="/devices" element={<DevicesPage session={session} />} />
         <Route path="/integrations" element={<IntegrationsPage session={session} />} />
         <Route path="/events" element={<EventsPage session={session} />} />

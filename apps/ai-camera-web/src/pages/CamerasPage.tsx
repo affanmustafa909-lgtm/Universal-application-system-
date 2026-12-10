@@ -17,7 +17,13 @@ type Camera = {
   metadata?: Record<string, unknown>;
 };
 
-export function CamerasPage({ session }: { session: Session }): JSX.Element {
+export function CamerasPage({
+  session,
+  onSession,
+}: {
+  session: Session;
+  onSession?: (s: Session) => void;
+}): JSX.Element {
   const [cameras, setCameras] = useState<Camera[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -27,7 +33,24 @@ export function CamerasPage({ session }: { session: Session }): JSX.Element {
   const [host, setHost] = useState("192.168.1.64");
   const [streamUrl, setStreamUrl] = useState("rtsp://192.168.1.64:554/stream1");
   const [previewUrl, setPreviewUrl] = useState("");
-  const branchId = session.branches[0]?.id;
+  const [branchId, setBranchId] = useState<string | undefined>(session.branches[0]?.id);
+
+  async function syncWorkspace() {
+    const me = await apiFetch<{
+      user: Session["user"];
+      organization: Session["organization"];
+      branches: Session["branches"];
+    }>("/v1/auth/me", { token: session.accessToken });
+    const next: Session = {
+      ...session,
+      user: me.user,
+      organization: me.organization,
+      branches: me.branches,
+    };
+    onSession?.(next);
+    setBranchId(me.branches[0]?.id);
+    return me.branches[0]?.id as string | undefined;
+  }
 
   async function refresh() {
     const data = await apiFetch<{ cameras: Camera[] }>("/v1/cameras", {
@@ -37,20 +60,28 @@ export function CamerasPage({ session }: { session: Session }): JSX.Element {
   }
 
   useEffect(() => {
-    refresh().catch((err) => setError(err instanceof Error ? err.message : "Load failed"));
+    (async () => {
+      try {
+        await syncWorkspace();
+        await refresh();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Load failed");
+      }
+    })();
   }, [session.accessToken]);
 
   async function addCamera(e: FormEvent) {
     e.preventDefault();
-    if (!branchId) return setError("No branch available");
     setError(null);
     setNotice(null);
     try {
+      let resolvedBranch = branchId;
+      if (!resolvedBranch) resolvedBranch = await syncWorkspace();
       const created = await apiFetch<{ camera: Camera }>("/v1/cameras", {
         method: "POST",
         token: session.accessToken,
         body: JSON.stringify({
-          branchId,
+          ...(resolvedBranch ? { branchId: resolvedBranch } : {}),
           name,
           brand,
           protocol: brand === "rtsp" ? "rtsp" : brand === "onvif" ? "onvif" : "rtsp",
