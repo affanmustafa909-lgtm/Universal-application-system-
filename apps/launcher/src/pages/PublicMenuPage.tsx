@@ -88,6 +88,41 @@ export function PublicMenuPage(): JSX.Element {
   ]);
   const [payNote, setPayNote] = useState("");
   const [orderMode, setOrderMode] = useState<GuestOrderMode>("dine-in");
+  const [staffPin, setStaffPin] = useState("");
+  const [geoHint, setGeoHint] = useState<string | null>(null);
+
+  async function captureGuestSecurity(): Promise<{
+    staffPin?: string;
+    clientLat?: number;
+    clientLng?: number;
+  }> {
+    const security = menuQuery.data?.security;
+    const out: { staffPin?: string; clientLat?: number; clientLng?: number } = {};
+    if (security?.pinRequired) {
+      if (!/^\d{4,8}$/.test(staffPin.trim())) {
+        throw new Error("Enter today's staff PIN (4–8 digits)");
+      }
+      out.staffPin = staffPin.trim();
+    }
+    if (security?.geoRequired) {
+      setGeoHint("Checking location…");
+      const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error("Location not available on this device"));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          resolve,
+          () => reject(new Error("Allow location access to order near the restaurant")),
+          { enableHighAccuracy: true, timeout: 12_000 },
+        );
+      });
+      out.clientLat = pos.coords.latitude;
+      out.clientLng = pos.coords.longitude;
+      setGeoHint(null);
+    }
+    return out;
+  }
 
   useEffect(() => {
     if (!hasTable || !menuToken.trim()) return;
@@ -251,8 +286,9 @@ export function PublicMenuPage(): JSX.Element {
   }
 
   const placeOrderMutation = useMutation({
-    mutationFn: () =>
-      createGuestOrder({
+    mutationFn: async () => {
+      const sec = await captureGuestSecurity();
+      return createGuestOrder({
         menuToken,
         tableToken,
         orderMode,
@@ -264,7 +300,13 @@ export function PublicMenuPage(): JSX.Element {
           unitPrice: l.unitPrice,
         })),
         notes: notes.trim() || undefined,
-      }),
+        idempotencyKey:
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `idemp-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        ...sec,
+      });
+    },
     onSuccess: (res) => {
       setGuestOrderToken(res.guestOrderToken);
       setOrderRef(res.orderRef);
@@ -283,8 +325,10 @@ export function PublicMenuPage(): JSX.Element {
   });
 
   const callStaffMutation = useMutation({
-    mutationFn: (kind: "call_waiter" | "request_bill" | "water" | "help") =>
-      createGuestServiceRequest({ menuToken, tableToken, kind }),
+    mutationFn: async (kind: "call_waiter" | "request_bill" | "water" | "help") => {
+      const sec = await captureGuestSecurity();
+      return createGuestServiceRequest({ menuToken, tableToken, kind, ...sec });
+    },
     onSuccess: () => {
       setActionMsg("Staff notified — someone will come shortly");
       void queryClient.invalidateQueries({ queryKey: ["guest-order-status", guestOrderToken] });
@@ -337,9 +381,10 @@ export function PublicMenuPage(): JSX.Element {
   }
 
   const payMutation = useMutation({
-    mutationFn: (action: "request_staff" | "settle") => {
+    mutationFn: async (action: "request_staff" | "settle") => {
       if (!guestOrderToken) throw new Error("No order to pay");
       if (!payBalanced) throw new Error(`Split must total ${formatPrice(dueTotal)}`);
+      const sec = await captureGuestSecurity();
       return submitGuestPay({
         menuToken,
         tableToken,
@@ -350,6 +395,7 @@ export function PublicMenuPage(): JSX.Element {
           amount: payAmounts[i] ?? 0,
         })),
         note: payNote.trim() || undefined,
+        ...sec,
       });
     },
     onSuccess: (res) => {
@@ -993,6 +1039,26 @@ export function PublicMenuPage(): JSX.Element {
               <p className="public-menu-mode-hint">
                 Dine-in is locked while this table is booked. Switch to Takeaway, or wait until the
                 current order is paid.
+              </p>
+            ) : null}
+            {menuQuery.data?.security?.pinRequired ? (
+              <label className="public-menu-mode-hint" style={{ display: "block" }}>
+                Today&apos;s staff PIN
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  className="public-menu-notes"
+                  value={staffPin}
+                  onChange={(e) => setStaffPin(e.target.value)}
+                  placeholder="4–8 digits from staff"
+                />
+              </label>
+            ) : null}
+            {menuQuery.data?.security?.geoRequired ? (
+              <p className="public-menu-mode-hint">
+                Ordering requires GPS within {menuQuery.data.security.geoRadiusM}m of the restaurant.
+                {geoHint ? ` ${geoHint}` : ""}
               </p>
             ) : null}
             <button

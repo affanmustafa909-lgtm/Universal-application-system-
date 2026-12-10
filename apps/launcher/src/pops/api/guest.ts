@@ -23,7 +23,14 @@ function publicUrl(path: string): string {
   return `${getApiBaseUrl().replace(/\/$/, "")}${path}`;
 }
 
-export async function createGuestOrder(input: GuestCreateOrder): Promise<GuestCreateOrderResponse> {
+export async function createGuestOrder(
+  input: GuestCreateOrder & {
+    staffPin?: string;
+    clientLat?: number;
+    clientLng?: number;
+    idempotencyKey?: string;
+  },
+): Promise<GuestCreateOrderResponse> {
   const res = await platformFetch(publicUrl("/v1/public/table-orders"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -54,7 +61,11 @@ export async function fetchGuestOrderStatus(guestOrderToken: string): Promise<Gu
 }
 
 export async function createGuestServiceRequest(
-  input: GuestServiceRequest,
+  input: GuestServiceRequest & {
+    staffPin?: string;
+    clientLat?: number;
+    clientLng?: number;
+  },
 ): Promise<{ ok: true; id: string }> {
   const res = await platformFetch(publicUrl("/v1/public/service-requests"), {
     method: "POST",
@@ -81,7 +92,13 @@ export async function submitGuestFeedback(input: GuestFeedback): Promise<GuestFe
   return guestFeedbackResponseSchema.parse(await res.json());
 }
 
-export async function submitGuestPay(input: GuestPay): Promise<GuestPayResponse> {
+export async function submitGuestPay(
+  input: GuestPay & {
+    staffPin?: string;
+    clientLat?: number;
+    clientLng?: number;
+  },
+): Promise<GuestPayResponse> {
   const res = await platformFetch(publicUrl("/v1/public/table-orders/pay"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },

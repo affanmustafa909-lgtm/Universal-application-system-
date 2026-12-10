@@ -9,8 +9,18 @@ import {
   setPublicMenuEnabled,
   setPublicMenuShowBranding,
 } from "../../api/menu";
+import {
+  setReservationQrEnabled,
+  updateGuestSecuritySettings,
+} from "../../api/reservations";
 import { setTableCustomerQrEnabled } from "../../api/tables";
-import { restaurantMenuPublicUrl, restaurantMenuQrDataUrl } from "../../lib/menuQr";
+import {
+  restaurantCustomerLinkPublicUrl,
+  restaurantCustomerLinkQrDataUrl,
+  restaurantMenuPublicUrl,
+  restaurantMenuQrDataUrl,
+  restaurantReservationPublicUrl,
+} from "../../lib/menuQr";
 import { ModuleToolbar } from "../../ui/ModuleToolbar";
 import { Badge } from "../../ui/Badge";
 
@@ -23,6 +33,12 @@ export function CustomerMenuPage(): JSX.Element {
   const [houseQr, setHouseQr] = useState<string | null>(null);
   const [previewPath, setPreviewPath] = useState<string | null>(null);
   const [previewQr, setPreviewQr] = useState<string | null>(null);
+  const [pinDraft, setPinDraft] = useState("");
+  const [geoRadius, setGeoRadius] = useState(100);
+  const [cooldown, setCooldown] = useState(45);
+  const [maxHour, setMaxHour] = useState(12);
+  const [latDraft, setLatDraft] = useState("");
+  const [lngDraft, setLngDraft] = useState("");
 
   const linksQuery = useQuery({
     queryKey: ["menu", "customer-links", branch?.code],
@@ -51,7 +67,7 @@ export function CustomerMenuPage(): JSX.Element {
       setPreviewQr(null);
       return;
     }
-    void restaurantMenuQrDataUrl(previewPath, 240).then((url) => {
+    void restaurantCustomerLinkQrDataUrl(previewPath, 240).then((url) => {
       if (!cancelled) setPreviewQr(url);
     });
     return () => {
@@ -93,6 +109,43 @@ export function CustomerMenuPage(): JSX.Element {
     onError: (err: Error) => setError(err.message),
   });
 
+  const reservationToggle = useMutation({
+    mutationFn: (enabled: boolean) => setReservationQrEnabled(enabled),
+    onSuccess: () => {
+      setError(null);
+      invalidate();
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  const securitySave = useMutation({
+    mutationFn: () =>
+      updateGuestSecuritySettings(branch!.code, {
+        pin: pinDraft.trim() ? pinDraft.trim() : undefined,
+        geoRadiusM: geoRadius,
+        orderCooldownSec: cooldown,
+        maxOrdersPerHour: maxHour,
+        branchLatitude: latDraft.trim() || null,
+        branchLongitude: lngDraft.trim() || null,
+      }),
+    onSuccess: () => {
+      setError(null);
+      setPinDraft("");
+      invalidate();
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  useEffect(() => {
+    const sec = linksQuery.data?.guestSecurity;
+    if (!sec) return;
+    setGeoRadius(sec.geoRadiusM);
+    setCooldown(sec.orderCooldownSec);
+    setMaxHour(sec.maxOrdersPerHour);
+    setLatDraft(sec.branchLatitude ?? "");
+    setLngDraft(sec.branchLongitude ?? "");
+  }, [linksQuery.data?.guestSecurity]);
+
   if (!branch?.code) {
     return <p className="text-sm text-slate-500">Select a branch to manage customer menu links.</p>;
   }
@@ -108,6 +161,8 @@ export function CustomerMenuPage(): JSX.Element {
   const house = linksQuery.data?.house;
   const showBranding = linksQuery.data?.showBranding !== false;
   const tables = linksQuery.data?.tables ?? [];
+  const reservation = linksQuery.data?.reservation;
+  const guestSecurity = linksQuery.data?.guestSecurity;
 
   return (
     <div className="space-y-4">
@@ -208,6 +263,132 @@ export function CustomerMenuPage(): JSX.Element {
           </div>
         </section>
       ) : null}
+
+      {reservation ? (
+        <section className="rounded-lg border border-slate-800 bg-slate-900/30 p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-semibold text-white">Reservation QR</h2>
+            <Badge tone={reservation.enabled !== false ? "success" : "neutral"}>
+              {reservation.enabled !== false ? "Active" : "Inactive"}
+            </Badge>
+          </div>
+          <p className="mt-1 text-xs text-slate-500">
+            Guests submit pending requests only. Staff must call, assign a table, and confirm.
+          </p>
+          <p className="mt-2 break-all text-[11px] text-slate-400">
+            {restaurantReservationPublicUrl(reservation.path)}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button
+              type="button"
+              className="h-8 text-xs"
+              disabled={reservationToggle.isPending}
+              onClick={() => reservationToggle.mutate(!(reservation.enabled !== false))}
+            >
+              {reservation.enabled !== false ? "Turn off" : "Turn on"}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-8 text-xs"
+              onClick={() =>
+                void navigator.clipboard.writeText(
+                  restaurantReservationPublicUrl(reservation.path),
+                )
+              }
+            >
+              Copy link
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-8 text-xs"
+              onClick={() => setPreviewPath(reservation.path)}
+            >
+              Show QR
+            </Button>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="rounded-lg border border-slate-800 bg-slate-900/30 p-4">
+        <h2 className="text-sm font-semibold text-white">QR ordering security</h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Daily PIN is stored as a salted hash only and expires on the branch local date
+          ({guestSecurity?.timezone ?? "Asia/Karachi"}). Set branch GPS to enforce the geofence.
+        </p>
+        <p className="mt-2 text-xs text-slate-400">
+          PIN today:{" "}
+          {guestSecurity?.pinSet
+            ? `Set for ${guestSecurity.pinDate}`
+            : "Not set (ordering open without PIN)"}
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="text-xs text-slate-400">
+            New daily PIN (4–8 digits)
+            <input
+              className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-slate-100"
+              value={pinDraft}
+              onChange={(e) => setPinDraft(e.target.value)}
+              placeholder="Leave blank to keep"
+              inputMode="numeric"
+            />
+          </label>
+          <label className="text-xs text-slate-400">
+            Geo radius (m, 0 = off)
+            <input
+              type="number"
+              className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-slate-100"
+              value={geoRadius}
+              onChange={(e) => setGeoRadius(Number(e.target.value) || 0)}
+            />
+          </label>
+          <label className="text-xs text-slate-400">
+            Order cooldown (sec)
+            <input
+              type="number"
+              className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-slate-100"
+              value={cooldown}
+              onChange={(e) => setCooldown(Number(e.target.value) || 0)}
+            />
+          </label>
+          <label className="text-xs text-slate-400">
+            Max new orders / hour / table
+            <input
+              type="number"
+              className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-slate-100"
+              value={maxHour}
+              onChange={(e) => setMaxHour(Number(e.target.value) || 1)}
+            />
+          </label>
+          <label className="text-xs text-slate-400">
+            Branch latitude
+            <input
+              className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-slate-100"
+              value={latDraft}
+              onChange={(e) => setLatDraft(e.target.value)}
+              placeholder="31.5204"
+            />
+          </label>
+          <label className="text-xs text-slate-400">
+            Branch longitude
+            <input
+              className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-slate-100"
+              value={lngDraft}
+              onChange={(e) => setLngDraft(e.target.value)}
+              placeholder="74.3587"
+            />
+          </label>
+        </div>
+        <Button
+          type="button"
+          className="mt-3 h-8 text-xs"
+          disabled={securitySave.isPending}
+          onClick={() => securitySave.mutate()}
+        >
+          {securitySave.isPending ? "Saving…" : "Save security settings"}
+        </Button>
+      </section>
 
       <section className="rounded-lg border border-slate-800 bg-slate-900/30 p-4">
         <h2 className="text-sm font-semibold text-white">Table QR links</h2>
@@ -314,7 +495,7 @@ export function CustomerMenuPage(): JSX.Element {
                 <p className="text-sm text-slate-500">Loading…</p>
               )}
               <p className="break-all text-center text-[11px] text-slate-500">
-                {restaurantMenuPublicUrl(previewPath)}
+                {restaurantCustomerLinkPublicUrl(previewPath)}
               </p>
               <Button
                 type="button"
@@ -324,7 +505,7 @@ export function CustomerMenuPage(): JSX.Element {
                   if (!previewQr) return;
                   const w = window.open("", "_blank", "noopener,noreferrer,width=480,height=640");
                   if (!w) return;
-                  const url = restaurantMenuPublicUrl(previewPath);
+                  const url = restaurantCustomerLinkPublicUrl(previewPath);
                   w.document.write(`<!doctype html><html><head><title>Customer QR</title>
                     <style>body{font-family:system-ui;text-align:center;padding:24px}img{width:260px;height:260px}p{font-size:12px;color:#64748b;word-break:break-all}</style>
                     </head><body><h1>Customer QR</h1><img src="${previewQr}" alt="" /><p>${url}</p>

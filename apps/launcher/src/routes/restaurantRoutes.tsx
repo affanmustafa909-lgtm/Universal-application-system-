@@ -14,6 +14,9 @@ const TablesPage = lazy(() => import("../pops/pages/modules/TablesPage").then((m
 const CustomerMenuPage = lazy(() =>
   import("../pops/pages/modules/CustomerMenuPage").then((m) => ({ default: m.CustomerMenuPage })),
 );
+const ReservationsPage = lazy(() =>
+  import("../pops/pages/modules/ReservationsPage").then((m) => ({ default: m.ReservationsPage })),
+);
 const BillManagementPage = lazy(() =>
   import("../pops/pages/modules/BillManagementPage").then((m) => ({ default: m.BillManagementPage })),
 );
@@ -157,6 +160,7 @@ export function restaurantRoutes(): JSX.Element {
       <Route path="dashboard" element={<PopsDashboardPage />} />
       <Route path="menu" element={<MenuPage />} />
       <Route path="customer-menu" element={<CustomerMenuPage />} />
+      <Route path="reservations" element={<ReservationsPage />} />
       <Route path="pos" element={<PosPage />} />
       <Route path="pos/cash-drawer" element={<CashDrawerPage />} />
       <Route path="tables" element={<TablesPage />} />

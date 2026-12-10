@@ -82,6 +82,7 @@ const NAV_PATH_ANY_OF: Record<string, readonly string[]> = {
   auth: ["pops.users.manage"],
   menu: ["pops.menu.manage", "pops.menu.create"],
   "customer-menu": ["pops.menu.manage"],
+  reservations: ["pops.read"],
   purchase: ["pops.inventory.manage"],
   inventory: ["pops.inventory.manage"],
   tax: ["pops.accounting.manage"],

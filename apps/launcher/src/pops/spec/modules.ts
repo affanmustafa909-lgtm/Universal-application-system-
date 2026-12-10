@@ -23,6 +23,7 @@ export const popsNavItems: PopsNavItem[] = [
       { path: "pos/cash-drawer", label: "Cash drawer" },
       { path: "waiter", label: "Waiter" },
       { path: "tables", label: "Tables" },
+      { path: "reservations", label: "Reservations" },
       { path: "orders", label: "Orders" },
       { path: "bills", label: "Bill management" },
       { path: "kitchen", label: "Kitchen" },

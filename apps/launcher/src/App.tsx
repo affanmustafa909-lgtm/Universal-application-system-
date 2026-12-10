@@ -43,6 +43,9 @@ const AcceptInvitePage = lazy(() =>
 const PublicMenuPage = lazy(() =>
   import("./pages/PublicMenuPage").then((m) => ({ default: m.PublicMenuPage })),
 );
+const PublicReservationPage = lazy(() =>
+  import("./pages/PublicReservationPage").then((m) => ({ default: m.PublicReservationPage })),
+);
 const DashboardPage = lazy(() =>
   import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })),
 );
@@ -175,6 +178,14 @@ export function App(): JSX.Element {
             element={
               <Suspense fallback={<div className={screenCenterClass}>Loading menu…</div>}>
                 <PublicMenuPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/r/:reservationToken"
+            element={
+              <Suspense fallback={<div className={screenCenterClass}>Loading reservation…</div>}>
+                <PublicReservationPage />
               </Suspense>
             }
           />

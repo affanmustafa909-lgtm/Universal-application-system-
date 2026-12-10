@@ -56,7 +56,7 @@ export function HistoryNavBar(): JSX.Element | null {
   // After all hooks — true full-screen POS must cover light-mode top chrome.
   if (posImmersive) return null;
   // Customer QR menu page — no staff chrome.
-  if (location.pathname.startsWith("/m/")) return null;
+  if (location.pathname.startsWith("/m/") || location.pathname.startsWith("/r/")) return null;
 
   return (
     <header className="shell-topbar">
