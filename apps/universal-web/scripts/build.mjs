@@ -84,7 +84,8 @@ if (existsSync(join(aicamWebRoot, "index.html"))) {
   } catch {
     aicamViteBin = viteBin;
   }
-  const aicamApiBase = `${apiBase.replace(/\/$/, "")}/aicam`;
+  // Same-origin serverless on existing Vercel (no new project / Railway wait).
+  const aicamApiBase = "/api/aicam";
   const aicamResult = spawnSync(
     process.execPath,
     [aicamViteBin, "build", "--outDir", aicamOut, "--emptyOutDir"],

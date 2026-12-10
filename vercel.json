@@ -8,6 +8,6 @@
     { "source": "/ai-camera/assets/(.*)", "destination": "/ai-camera/assets/$1" },
     { "source": "/ai-camera", "destination": "/ai-camera/index.html" },
     { "source": "/ai-camera/(.*)", "destination": "/ai-camera/index.html" },
-    { "source": "/((?!assets/|ai-camera/).*)", "destination": "/index.html" }
+    { "source": "/((?!assets/|ai-camera/|api/).*)", "destination": "/index.html" }
   ]
 }
