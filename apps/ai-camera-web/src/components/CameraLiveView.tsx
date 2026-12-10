@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Hls from "hls.js";
 import { apiFetch, resolveMediaUrl } from "../lib/api";
 import type { Session } from "../lib/session";
@@ -33,6 +33,8 @@ type LivePayload = {
   generatedAt: string;
 };
 
+type FrameBox = { left: number; top: number; width: number; height: number };
+
 const KIND_COLOR: Record<string, string> = {
   person: "#3dd6c6",
   table: "#7fd99a",
@@ -41,6 +43,26 @@ const KIND_COLOR: Record<string, string> = {
   vehicle: "#7aa2ff",
   object: "#c4b5fd",
 };
+
+function computeContainRect(
+  containerW: number,
+  containerH: number,
+  mediaW: number,
+  mediaH: number,
+): FrameBox {
+  if (!containerW || !containerH || !mediaW || !mediaH) {
+    return { left: 0, top: 0, width: containerW, height: containerH };
+  }
+  const scale = Math.min(containerW / mediaW, containerH / mediaH);
+  const width = mediaW * scale;
+  const height = mediaH * scale;
+  return {
+    left: (containerW - width) / 2,
+    top: (containerH - height) / 2,
+    width,
+    height,
+  };
+}
 
 export function CameraLiveView({
   session,
@@ -54,13 +76,42 @@ export function CameraLiveView({
   const [live, setLive] = useState<LivePayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [frame, setFrame] = useState<FrameBox>({ left: 0, top: 0, width: 0, height: 0 });
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const imageRef = useRef<HTMLImageElement | null>(null);
+  const playUrlRef = useRef<string | null>(null);
 
-  async function load() {
+  const playUrl = resolveMediaUrl(live?.playback.playUrl);
+  const mode = live?.playback.mode;
+  const points = live?.aiPoints ?? [];
+
+  const syncFrame = useCallback(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const rect = stage.getBoundingClientRect();
+    const media = mode === "mjpeg" ? imageRef.current : videoRef.current;
+    const mw =
+      mode === "mjpeg"
+        ? imageRef.current?.naturalWidth || 0
+        : videoRef.current?.videoWidth || 0;
+    const mh =
+      mode === "mjpeg"
+        ? imageRef.current?.naturalHeight || 0
+        : videoRef.current?.videoHeight || 0;
+    if (!media || !mw || !mh) {
+      setFrame({ left: 0, top: 0, width: rect.width, height: rect.height });
+      return;
+    }
+    setFrame(computeContainRect(rect.width, rect.height, mw, mh));
+  }, [mode]);
+
+  async function loadLive() {
     const data = await apiFetch<LivePayload>(`/v1/cameras/${cameraId}/live`, {
       token: session.accessToken,
     });
     setLive(data);
+    return data;
   }
 
   useEffect(() => {
@@ -70,51 +121,28 @@ export function CameraLiveView({
         const data = await apiFetch<LivePayload>(`/v1/cameras/${cameraId}/live`, {
           token: session.accessToken,
         });
-        if (!cancelled) {
-          setLive(data);
-          setError(null);
-        }
+        if (cancelled) return;
+        setLive(data);
+        setError(null);
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "Live load failed");
       }
     };
     void tick();
-    const id = window.setInterval(tick, 4000);
+    // Points are stable for ~30s server-side; poll calmly
+    const id = window.setInterval(tick, 8000);
     return () => {
       cancelled = true;
       window.clearInterval(id);
     };
   }, [cameraId, session.accessToken]);
 
-  async function runScan() {
-    setScanning(true);
-    setError(null);
-    try {
-      await apiFetch(`/v1/cameras/${cameraId}/ai-scan`, {
-        method: "POST",
-        token: session.accessToken,
-        body: "{}",
-      });
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "AI scan failed");
-    } finally {
-      setScanning(false);
-    }
-  }
-
-  const points = live?.aiPoints ?? [];
-  const playUrl = resolveMediaUrl(live?.playback.playUrl);
-  const mode = live?.playback.mode;
-  const kindSummary = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const p of points) map.set(p.kind, (map.get(p.kind) ?? 0) + 1);
-    return [...map.entries()];
-  }, [points]);
-
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !playUrl || mode === "mjpeg") return;
+    // Don't tear down the player when only AI points refresh
+    if (playUrlRef.current === playUrl) return;
+    playUrlRef.current = playUrl;
 
     const isHls = /\.m3u8($|\?)/i.test(playUrl) || playUrl.includes("/hls/");
     let hls: Hls | null = null;
@@ -125,21 +153,63 @@ export function CameraLiveView({
       hls.attachMedia(video);
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
         void video.play().catch(() => undefined);
+        syncFrame();
       });
-    } else if (isHls && video.canPlayType("application/vnd.apple.mpegurl")) {
-      video.src = playUrl;
-      void video.play().catch(() => undefined);
     } else {
       video.src = playUrl;
       void video.play().catch(() => undefined);
     }
 
+    const onMeta = () => syncFrame();
+    video.addEventListener("loadedmetadata", onMeta);
+    video.addEventListener("loadeddata", onMeta);
+    video.addEventListener("resize", onMeta);
+
     return () => {
+      video.removeEventListener("loadedmetadata", onMeta);
+      video.removeEventListener("loadeddata", onMeta);
+      video.removeEventListener("resize", onMeta);
       if (hls) hls.destroy();
-      video.removeAttribute("src");
-      video.load();
     };
-  }, [playUrl, mode]);
+  }, [playUrl, mode, syncFrame]);
+
+  useEffect(() => {
+    syncFrame();
+    const onResize = () => syncFrame();
+    window.addEventListener("resize", onResize);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
+    if (stageRef.current && ro) ro.observe(stageRef.current);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      ro?.disconnect();
+    };
+  }, [syncFrame, playUrl]);
+
+  async function runScan() {
+    setScanning(true);
+    setError(null);
+    try {
+      await apiFetch(`/v1/cameras/${cameraId}/ai-scan`, {
+        method: "POST",
+        token: session.accessToken,
+        body: "{}",
+      });
+      await loadLive();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "AI scan failed");
+    } finally {
+      setScanning(false);
+    }
+  }
+
+  const kindSummary = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const p of points) map.set(p.kind, (map.get(p.kind) ?? 0) + 1);
+    return [...map.entries()];
+  }, [points]);
+
+  const occupiedTables = points.filter((p) => p.kind === "table" && /occupied/i.test(p.label)).length;
+  const people = points.filter((p) => p.kind === "person").length;
 
   return (
     <div className="live-panel">
@@ -147,12 +217,13 @@ export function CameraLiveView({
         <div>
           <h3 className="live-title">{live?.camera.name ?? "Live camera"}</h3>
           <p className="muted" style={{ margin: "0.25rem 0 0", fontSize: "0.85rem" }}>
-            {live?.playback.note ?? "Loading stream + AI points…"}
+            Dining AI points: people + table occupancy locked to the video frame (not random
+            scatter).
           </p>
         </div>
         <div className="row">
           <button type="button" className="btn" disabled={scanning} onClick={() => void runScan()}>
-            {scanning ? "Scanning…" : "Run AI scan"}
+            {scanning ? "Scanning…" : "Refresh AI scan"}
           </button>
           {onClose ? (
             <button type="button" className="btn secondary" onClick={onClose}>
@@ -165,9 +236,15 @@ export function CameraLiveView({
       {error ? <p className="error">{error}</p> : null}
 
       <div className="live-layout">
-        <div className="live-stage">
+        <div className="live-stage" ref={stageRef}>
           {playUrl && mode === "mjpeg" ? (
-            <img className="live-media" src={playUrl} alt={live?.camera.name ?? "Camera"} />
+            <img
+              ref={imageRef}
+              className="live-media"
+              src={playUrl}
+              alt={live?.camera.name ?? "Camera"}
+              onLoad={syncFrame}
+            />
           ) : playUrl ? (
             <video
               ref={videoRef}
@@ -182,11 +259,20 @@ export function CameraLiveView({
             <div className="live-empty muted">No playable stream URL</div>
           )}
 
-          <div className="live-overlay" aria-hidden>
+          <div
+            className="live-overlay"
+            style={{
+              left: frame.left,
+              top: frame.top,
+              width: frame.width || "100%",
+              height: frame.height || "100%",
+            }}
+            aria-hidden
+          >
             {points.map((p) => (
               <div
                 key={p.id}
-                className="ai-box"
+                className={`ai-box ai-box-${p.kind}`}
                 style={{
                   left: `${p.x * 100}%`,
                   top: `${p.y * 100}%`,
@@ -209,15 +295,16 @@ export function CameraLiveView({
             <span className={`pill ${live?.camera.enabled ? "ok" : "warn"}`}>
               {live?.camera.status ?? "…"}
             </span>
-            <span className="pill">{mode ?? "…"}</span>
-            <span className="pill">{points.length} AI points</span>
+            <span className="pill">{people} people</span>
+            <span className="pill">{occupiedTables} tables occupied</span>
           </div>
         </div>
 
         <aside className="live-side card">
-          <h4 style={{ margin: 0 }}>AI-generated points</h4>
+          <h4 style={{ margin: 0 }}>Table / person points</h4>
           <p className="muted" style={{ margin: "0.35rem 0 0.75rem", fontSize: "0.82rem" }}>
-            Edge-style detections refresh every few seconds. Run AI scan to push an event.
+            Boxes stay on tables and seated people. Occupancy updates slowly (~30s). This is demo
+            edge-AI until a real model is connected.
           </p>
           <div className="row" style={{ marginBottom: "0.75rem" }}>
             {kindSummary.map(([kind, n]) => (
@@ -230,17 +317,11 @@ export function CameraLiveView({
             {points.map((p) => (
               <li key={p.id}>
                 <strong style={{ color: KIND_COLOR[p.kind] ?? "var(--accent)" }}>{p.label}</strong>
-                <span className="muted">
-                  {" "}
-                  {Math.round(p.confidence * 100)}% · {p.kind}
-                </span>
+                <span className="muted"> · {Math.round(p.confidence * 100)}%</span>
               </li>
             ))}
             {points.length === 0 ? <li className="muted">No detections (camera disabled?).</li> : null}
           </ul>
-          <p className="mono muted" style={{ fontSize: "0.72rem", marginTop: "1rem" }}>
-            Source: {live?.playback.sourceUrl || "—"}
-          </p>
         </aside>
       </div>
     </div>
