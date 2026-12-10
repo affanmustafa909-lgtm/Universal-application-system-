@@ -23,7 +23,15 @@ export async function apiFetch<T>(
     headers.set("Content-Type", "application/json");
   }
   if (opts.token) headers.set("Authorization", `Bearer ${opts.token}`);
-  const res = await fetch(`${API_BASE}${path}`, { ...opts, headers });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...opts, headers });
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    throw new Error(
+      `Cannot reach AI Camera API (${API_BASE}). ${detail === "Failed to fetch" ? "Check network/CORS or hard-refresh after deploy." : detail}`,
+    );
+  }
   if (!res.ok) throw new Error(await readError(res));
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;

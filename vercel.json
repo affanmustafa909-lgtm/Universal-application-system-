@@ -5,6 +5,14 @@
   "buildCommand": "pnpm --filter universal-web build",
   "outputDirectory": "apps/universal-web/dist",
   "rewrites": [
+    {
+      "source": "/api/aicam",
+      "destination": "https://backend-system-production-28a3.up.railway.app/aicam"
+    },
+    {
+      "source": "/api/aicam/(.*)",
+      "destination": "https://backend-system-production-28a3.up.railway.app/aicam/$1"
+    },
     { "source": "/ai-camera/assets/(.*)", "destination": "/ai-camera/assets/$1" },
     { "source": "/ai-camera", "destination": "/ai-camera/index.html" },
     { "source": "/ai-camera/(.*)", "destination": "/ai-camera/index.html" },

@@ -84,8 +84,8 @@ if (existsSync(join(aicamWebRoot, "index.html"))) {
   } catch {
     aicamViteBin = viteBin;
   }
-  // Durable AI Camera API on existing Railway mount (Vercel /api/aicam only serves /health).
-  const aicamApiBase = `${apiBase.replace(/\/$/, "")}/aicam`;
+  // Same-origin path; Vercel rewrites /api/aicam/* → Railway /aicam/* (avoids browser CORS Failed to fetch).
+  const aicamApiBase = "/api/aicam";
   const aicamResult = spawnSync(
     process.execPath,
     [aicamViteBin, "build", "--outDir", aicamOut, "--emptyOutDir"],
