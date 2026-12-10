@@ -75,6 +75,7 @@ export function PublicMenuPage(): JSX.Element {
   const hasTable = Boolean(tableToken.trim());
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
   const [notes, setNotes] = useState("");
   const [step, setStep] = useState<JourneyStep>("menu");
   const [guestOrderToken, setGuestOrderToken] = useState<string | null>(null);
@@ -274,16 +275,22 @@ export function PublicMenuPage(): JSX.Element {
         { key, menuItemId: item.id, label, qty: 1, unitPrice },
       ];
     });
+    // Keep browsing — cart panel opens only when guest taps the cart button.
+    setCartOpen(false);
     setActionMsg(null);
   }
 
   function changeQty(key: string, delta: number): void {
-    setCart((prev) =>
-      prev
+    setCart((prev) => {
+      const next = prev
         .map((l) => (l.key === key ? { ...l, qty: l.qty + delta } : l))
-        .filter((l) => l.qty > 0),
-    );
+        .filter((l) => l.qty > 0);
+      if (next.length === 0) setCartOpen(false);
+      return next;
+    });
   }
+
+  const cartItemCount = useMemo(() => cart.reduce((n, l) => n + l.qty, 0), [cart]);
 
   const placeOrderMutation = useMutation({
     mutationFn: async () => {
@@ -311,6 +318,7 @@ export function PublicMenuPage(): JSX.Element {
       setGuestOrderToken(res.guestOrderToken);
       setOrderRef(res.orderRef);
       setCart([]);
+      setCartOpen(false);
       setNotes("");
       setStep("status");
       void queryClient.invalidateQueries({ queryKey: ["public-menu", menuToken, tableToken || ""] });
@@ -1008,12 +1016,41 @@ export function PublicMenuPage(): JSX.Element {
         </main>
       ) : null}
 
-      {guestMode && step === "menu" && cart.length > 0 ? (
-        <aside className="public-menu-cart" aria-label="Your order">
+      {guestMode && step === "menu" && cart.length > 0 && !cartOpen ? (
+        <button
+          type="button"
+          className="public-menu-cart-fab"
+          onClick={() => setCartOpen(true)}
+          aria-label={`Open cart, ${cartItemCount} items, ${formatPrice(cartTotal)}`}
+        >
+          <span className="public-menu-cart-fab-count">{cartItemCount}</span>
+          <span className="public-menu-cart-fab-label">Cart</span>
+          <span className="public-menu-cart-fab-total">{formatPrice(cartTotal)}</span>
+        </button>
+      ) : null}
+
+      {guestMode && step === "menu" && cart.length > 0 && cartOpen ? (
+        <aside className="public-menu-cart is-open" aria-label="Your order">
+          <button
+            type="button"
+            className="public-menu-cart-backdrop"
+            aria-label="Close cart"
+            onClick={() => setCartOpen(false)}
+          />
           <div className="public-menu-cart-inner">
             <div className="public-menu-cart-head">
               <strong>Your order</strong>
-              <span>{formatPrice(cartTotal)}</span>
+              <div className="public-menu-cart-head-actions">
+                <span>{formatPrice(cartTotal)}</span>
+                <button
+                  type="button"
+                  className="public-menu-cart-close"
+                  onClick={() => setCartOpen(false)}
+                  aria-label="Close cart"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
             <div className="public-menu-mode" role="group" aria-label="Order type">
               <button

@@ -142,6 +142,21 @@ export function ReservationsPage(): JSX.Element {
                 {row.partyNotes ? (
                   <p className="mt-1 text-sm text-slate-500">Guest: {row.partyNotes}</p>
                 ) : null}
+                {row.lines?.length ? (
+                  <ul className="mt-2 space-y-0.5 text-sm text-amber-100/90">
+                    <li className="text-xs uppercase tracking-wide text-slate-500">
+                      Pre-order dishes
+                    </li>
+                    {row.lines.map((line, idx) => (
+                      <li key={`${row.id}-${idx}`}>
+                        {line.label} ×{line.qty}
+                        {line.unitPrice > 0
+                          ? ` · Rs ${line.unitPrice.toLocaleString("en-PK")}`
+                          : ""}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
             </div>
 

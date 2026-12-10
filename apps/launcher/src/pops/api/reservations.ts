@@ -32,7 +32,15 @@ export async function fetchPublicReservationInfo(
     const err = (await res.json().catch(() => null)) as { message?: string } | null;
     throw new Error(err?.message ?? `Reservation link failed: ${res.status}`);
   }
-  return publicReservationInfoSchema.parse(await res.json());
+  const raw = await res.json();
+  const parsed = publicReservationInfoSchema.safeParse(raw);
+  if (parsed.success) return parsed.data;
+  return publicReservationInfoSchema.parse({
+    ...(raw as object),
+    maxGuests: (raw as { maxGuests?: number }).maxGuests ?? 20,
+    defaultDurationMinutes:
+      (raw as { defaultDurationMinutes?: number }).defaultDurationMinutes ?? 90,
+  });
 }
 
 export async function createPublicReservation(
@@ -139,7 +147,12 @@ export async function fetchStaffReservations(
   }
   const raw = await res.json();
   if (!Array.isArray(raw)) throw new Error("Reservations response was not a list");
-  return raw.map((row) => staffReservationSchema.parse(row));
+  return raw.map((row) => {
+    const parsed = staffReservationSchema.safeParse(row);
+    if (parsed.success) return parsed.data;
+    // Older APIs may omit lines — keep staff list usable.
+    return staffReservationSchema.parse({ ...(row as object), lines: [] });
+  });
 }
 
 export async function updateStaffReservation(

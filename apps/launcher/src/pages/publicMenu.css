@@ -725,28 +725,107 @@
   font-family: inherit;
 }
 
+.public-menu-cart-fab {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.7rem 0.95rem 0.7rem 0.7rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--pm-deep);
+  color: #f4faf7;
+  box-shadow: 0 10px 28px rgba(11, 42, 34, 0.28);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.public-menu-cart-fab-count {
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: #f4faf7;
+  color: var(--pm-deep);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.public-menu-cart-fab-label {
+  font-size: 0.88rem;
+}
+
+.public-menu-cart-fab-total {
+  font-size: 0.8rem;
+  opacity: 0.9;
+  font-weight: 600;
+}
+
 .public-menu-cart {
-  position: sticky;
-  bottom: 0;
-  z-index: 30;
-  padding: 0.75rem 1rem 1rem;
-  background: linear-gradient(180deg, transparent, rgba(244, 247, 245, 0.96) 18%, #f4f7f5);
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+}
+
+.public-menu-cart-backdrop {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: rgba(11, 42, 34, 0.42);
+  cursor: pointer;
 }
 
 .public-menu-cart-inner {
-  max-width: 40rem;
-  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+  width: min(40rem, 100%);
+  max-height: min(88vh, 40rem);
+  overflow-y: auto;
+  margin: 0;
   padding: 0.95rem;
-  border-radius: 1rem;
+  border-radius: 1rem 1rem 0 0;
   border: 1px solid var(--pm-line);
+  border-bottom: none;
   background: var(--pm-panel);
-  box-shadow: 0 -10px 32px rgba(11, 42, 34, 0.1);
+  box-shadow: 0 -10px 32px rgba(11, 42, 34, 0.18);
 }
 
 .public-menu-cart-head {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
   font-size: 0.95rem;
+}
+
+.public-menu-cart-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.public-menu-cart-close {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--pm-line);
+  background: #eef4f1;
+  color: var(--pm-deep);
+  cursor: pointer;
+  font-size: 0.95rem;
+  line-height: 1;
 }
 
 .public-menu-mode {
