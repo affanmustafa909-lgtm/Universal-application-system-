@@ -64,7 +64,8 @@ export function AuthPage({ onAuthed }: { onAuthed: (s: Session) => void }): JSX.
         <h1>AI Camera Monitoring</h1>
         <p className="muted" style={{ marginTop: "0.5rem" }}>
           Own login, organizations, branches, and cameras — launched from Zivra, never merged into
-          POS.
+          POS. Zivra ERP passwords do not apply here; create an AI Camera org or use one already
+          registered on this product.
         </p>
 
         <div className="row" style={{ marginTop: "1.25rem" }}>

@@ -84,8 +84,8 @@ if (existsSync(join(aicamWebRoot, "index.html"))) {
   } catch {
     aicamViteBin = viteBin;
   }
-  // Same-origin serverless on existing Vercel (no new project / Railway wait).
-  const aicamApiBase = "/api/aicam";
+  // Durable AI Camera API on existing Railway mount (Vercel /api/aicam only serves /health).
+  const aicamApiBase = `${apiBase.replace(/\/$/, "")}/aicam`;
   const aicamResult = spawnSync(
     process.execPath,
     [aicamViteBin, "build", "--outDir", aicamOut, "--emptyOutDir"],
