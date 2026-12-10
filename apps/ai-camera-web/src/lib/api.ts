@@ -5,6 +5,39 @@ export function getApiBase(): string {
   return API_BASE;
 }
 
+/** Resolve API-relative paths like `/uploads/…` for <video src>. */
+export function resolveMediaUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (/^(https?:|blob:|data:)/i.test(url)) return url;
+  const base = API_BASE.replace(/\/$/, "");
+  return `${base}${url.startsWith("/") ? url : `/${url}`}`;
+}
+
+export async function uploadTempVideo(
+  file: File,
+  token: string,
+): Promise<{ previewUrl: string; bytes: number; expiresInHours: number }> {
+  const body = new FormData();
+  body.append("video", file, file.name);
+  const res = await fetch(`${API_BASE}/v1/uploads/temp-video`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body,
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    let message = `Upload failed (${res.status})`;
+    try {
+      const parsed = JSON.parse(text) as { message?: string };
+      if (parsed.message) message = parsed.message;
+    } catch {
+      // keep fallback
+    }
+    throw new Error(message);
+  }
+  return (await res.json()) as { previewUrl: string; bytes: number; expiresInHours: number };
+}
+
 async function readError(res: Response): Promise<string> {
   const body = (await res.json().catch(() => null)) as
     | { message?: string | { formErrors?: string[] } }

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { CAMERA_BRANDS } from "../vendor/shared";
 import { CameraLiveView } from "../components/CameraLiveView";
-import { apiFetch } from "../lib/api";
+import { apiFetch, resolveMediaUrl, uploadTempVideo } from "../lib/api";
 import type { Session } from "../lib/session";
 
 type Camera = {
@@ -35,6 +35,7 @@ export function CamerasPage({
   const [previewUrl, setPreviewUrl] = useState(
     "https://assets.mixkit.co/videos/4879/4879-1080.mp4",
   );
+  const [uploading, setUploading] = useState(false);
   const [branchId, setBranchId] = useState<string | undefined>(session.branches[0]?.id);
 
   async function syncWorkspace() {
@@ -122,6 +123,45 @@ export function CamerasPage({
     await refresh();
   }
 
+  async function onTempVideoSelected(file: File | null) {
+    if (!file) return;
+    setError(null);
+    setNotice(null);
+    setUploading(true);
+    try {
+      const uploaded = await uploadTempVideo(file, session.accessToken);
+      setPreviewUrl(uploaded.previewUrl);
+      setNotice(
+        `Temporary video uploaded (${Math.round(uploaded.bytes / 1024)} KB). Expires in ~${uploaded.expiresInHours}h — add camera to open live + AI points.`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function uploadForCamera(cameraId: string, file: File | null) {
+    if (!file) return;
+    setError(null);
+    setUploading(true);
+    try {
+      const uploaded = await uploadTempVideo(file, session.accessToken);
+      await apiFetch(`/v1/cameras/${cameraId}`, {
+        method: "PATCH",
+        token: session.accessToken,
+        body: JSON.stringify({ previewUrl: uploaded.previewUrl }),
+      });
+      setNotice("Temporary video attached — opening live view");
+      setWatchingId(cameraId);
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   return (
     <div>
       <h2 className="page-title">Cameras</h2>
@@ -175,13 +215,26 @@ export function CamerasPage({
             />
           </label>
         </div>
+        <label className="field">
+          <span>Or upload a temporary video (MP4/WebM, max ~80MB)</span>
+          <input
+            type="file"
+            accept="video/*"
+            disabled={uploading}
+            onChange={(e) => void onTempVideoSelected(e.target.files?.[0] ?? null)}
+          />
+        </label>
+        {previewUrl.startsWith("/uploads/") ? (
+          <p className="success" style={{ margin: 0 }}>
+            Using uploaded temp video: {resolveMediaUrl(previewUrl)}
+          </p>
+        ) : null}
         <p className="muted" style={{ margin: 0, fontSize: "0.82rem" }}>
-          RTSP cannot play in Chrome/Safari directly. Without a preview URL we show a demo live feed
-          plus AI points so you can validate the workflow; connect edge HLS/WebRTC later for real
-          RTSP video.
+          Upload is temporary (~24h). RTSP cannot play in the browser directly — use preview URL or
+          upload for AI overlay testing until an edge HLS bridge is connected.
         </p>
-        <button className="btn" type="submit">
-          Add camera & open live view
+        <button className="btn" type="submit" disabled={uploading}>
+          {uploading ? "Uploading…" : "Add camera & open live view"}
         </button>
         {error ? <p className="error">{error}</p> : null}
         {notice ? <p className="success">{notice}</p> : null}
@@ -201,6 +254,16 @@ export function CamerasPage({
               <button type="button" className="btn" onClick={() => setWatchingId(c.id)}>
                 Live + AI points
               </button>
+              <label className="btn secondary" style={{ cursor: uploading ? "wait" : "pointer" }}>
+                {uploading ? "Uploading…" : "Upload temp video"}
+                <input
+                  type="file"
+                  accept="video/*"
+                  hidden
+                  disabled={uploading}
+                  onChange={(e) => void uploadForCamera(c.id, e.target.files?.[0] ?? null)}
+                />
+              </label>
               <button type="button" className="btn secondary" onClick={() => toggle(c)}>
                 {c.enabled ? "Disable" : "Enable"}
               </button>

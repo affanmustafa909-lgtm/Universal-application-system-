@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Hls from "hls.js";
-import { apiFetch } from "../lib/api";
+import { apiFetch, resolveMediaUrl } from "../lib/api";
 import type { Session } from "../lib/session";
 
 export type AiPoint = {
@@ -104,7 +104,7 @@ export function CameraLiveView({
   }
 
   const points = live?.aiPoints ?? [];
-  const playUrl = live?.playback.playUrl;
+  const playUrl = resolveMediaUrl(live?.playback.playUrl);
   const mode = live?.playback.mode;
   const kindSummary = useMemo(() => {
     const map = new Map<string, number>();
