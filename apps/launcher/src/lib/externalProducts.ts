@@ -1,6 +1,7 @@
 /**
- * Companion products launched from Zivra without sharing ERP auth/DB/routes.
- * AI Camera Monitoring lives in sibling repo `ai-camera-monitoring-system/`.
+ * Companion products launched from Zivra suite picker.
+ * AI Camera Monitoring UI lives in this monorepo (`apps/ai-camera-web`)
+ * and talks to backend-system `/aicam` (same Railway API process).
  */
 
 export type ExternalProduct = {
@@ -12,7 +13,7 @@ export type ExternalProduct = {
   accentClass: string;
   iconLetter: string;
   gradientClass: string;
-  /** Absolute URL of the independent web/desktop app. */
+  /** Absolute or same-origin URL of the AI Camera web app. */
   launchUrl: string;
 };
 
@@ -42,9 +43,9 @@ export function getExternalProducts(): ExternalProduct[] {
       id: "ai-camera-monitoring",
       name: "AI Camera Monitoring",
       shortName: "AI Cam",
-      tagline: "Independent vision control plane",
+      tagline: "Vision control plane on your backend",
       description:
-        "Separate app for multi-brand CCTV, edge AI devices, and ERP connectors. Own login and database — opens outside Zivra POS.",
+        "Multi-brand CCTV, edge devices, and ERP connectors. Runs on the same backend (/aicam) and Universal frontend deploy.",
       accentClass: "text-teal-400",
       iconLetter: "AI",
       gradientClass: "from-teal-400 to-cyan-700",

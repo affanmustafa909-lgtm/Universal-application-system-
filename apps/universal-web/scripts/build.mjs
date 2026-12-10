@@ -73,7 +73,7 @@ if (!existsSync(join(outDir, "index.html"))) {
   process.exit(1);
 }
 
-// Embed independent AI Camera Monitoring SPA under /ai-camera/ on the same Vercel URL.
+// Embed AI Camera Monitoring SPA (apps/ai-camera-web) under /ai-camera/ on the same Vercel URL.
 const aicamWebRoot = resolve(join(webRoot, "..", "ai-camera-web"));
 const aicamOut = join(outDir, "ai-camera");
 if (existsSync(join(aicamWebRoot, "index.html"))) {

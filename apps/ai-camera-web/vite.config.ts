@@ -9,6 +9,14 @@ export default defineConfig({
   server: {
     port: 5190,
     strictPort: true,
+    proxy: {
+      // Local same-origin option: set VITE_API_BASE_URL=/aicam-proxy
+      "/aicam-proxy": {
+        target: "http://127.0.0.1:3000",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/aicam-proxy/, "/aicam"),
+      },
+    },
   },
   envPrefix: ["VITE_", "TAURI_"],
   build: {

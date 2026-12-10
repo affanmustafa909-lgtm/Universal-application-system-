@@ -1,5 +1,10 @@
+/**
+ * AI Camera control-plane API — co-hosted on backend-system at `/aicam`.
+ * Production (Vercel): same-origin `/api/aicam` rewritten to Railway.
+ * Local: main API port 3000 + `/aicam` prefix.
+ */
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "")
-  || "http://127.0.0.1:4090";
+  || "http://127.0.0.1:3000/aicam";
 
 export function getApiBase(): string {
   return API_BASE;
@@ -62,7 +67,7 @@ export async function apiFetch<T>(
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
     throw new Error(
-      `Cannot reach AI Camera API (${API_BASE}). ${detail === "Failed to fetch" ? "Check network/CORS or hard-refresh after deploy." : detail}`,
+      `Cannot reach AI Camera API (${API_BASE}). ${detail === "Failed to fetch" ? "Check that backend-system is running and /aicam is mounted." : detail}`,
     );
   }
   if (!res.ok) throw new Error(await readError(res));
