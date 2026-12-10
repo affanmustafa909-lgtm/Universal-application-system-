@@ -32,9 +32,7 @@ export function CamerasPage({
   const [brand, setBrand] = useState<string>("onvif");
   const [host, setHost] = useState("192.168.1.64");
   const [streamUrl, setStreamUrl] = useState("rtsp://192.168.1.64:554/stream1");
-  const [previewUrl, setPreviewUrl] = useState(
-    "https://skynewsau-live.akamaized.net/hls/live/2002689/skynewsau-extra1/master.m3u8",
-  );
+  const [previewUrl, setPreviewUrl] = useState("https://remotion.media/video.mp4");
   const [branchId, setBranchId] = useState<string | undefined>(session.branches[0]?.id);
 
   async function syncWorkspace() {
