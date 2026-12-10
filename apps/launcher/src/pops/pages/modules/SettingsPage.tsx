@@ -55,10 +55,15 @@ import {
 import { computeTicketTotals } from "../../lib/posDiscount";
 import { DashboardBusinessDaySettings } from "../../components/dashboard/DashboardBusinessDaySettings";
 import { TaxAuthoritySettingsPanel } from "../../components/TaxAuthoritySettingsPanel";
+import { AiCameraMonitoringSettingsPanel } from "../../components/AiCameraMonitoringSettingsPanel";
 import {
   isTaxAuthorityEnabled,
   useTaxAuthorityFeatures,
 } from "../../hooks/useTaxAuthorityFeatures";
+import {
+  isAiCameraMonitoringAllowed,
+  useAiCameraFeatures,
+} from "../../hooks/useAiCameraFeatures";
 import { ThemeToggle } from "../../../components/ThemeToggle";
 import { useThemeStore } from "../../../stores/themeStore";
 import {
@@ -253,12 +258,17 @@ export function SettingsPage(): JSX.Element {
   const terminalId = getOrCreateTerminalId();
   const taxFeatures = useTaxAuthorityFeatures();
   const taxUnlockedBySuperAdmin = isTaxAuthorityEnabled(taxFeatures.data);
+  const aiCameraFeatures = useAiCameraFeatures();
+  const aiCameraUnlockedBySuperAdmin = isAiCameraMonitoringAllowed(aiCameraFeatures.data);
 
   const canManageTaxFeatures =
     sessionCanManageUsers(claims) ||
     hasAnyPermission(claims?.permissions, ["pops.accounting.manage", "pops.users.manage"]);
   /** Settings FBR/PRA toggles only after Super Admin enables tax for this business. */
   const showTaxFeatureToggles = canManageTaxFeatures && taxUnlockedBySuperAdmin;
+  const canManageAiCamera = canManageTaxFeatures;
+  const showAiCameraToggles =
+    restaurantUi && canManageAiCamera && aiCameraUnlockedBySuperAdmin;
   const canEditBranch = hasAnyPermission(claims?.permissions, [
     "pops.menu.manage",
     "pops.multi_branch.manage",
@@ -449,6 +459,24 @@ export function SettingsPage(): JSX.Element {
           </p>
         )}
 
+        {restaurantUi && showAiCameraToggles ? (
+          <AiCameraMonitoringSettingsPanel
+            onNotice={(m) => {
+              setTaxError(null);
+              setNotice(m);
+            }}
+            onError={(m) => {
+              setNotice(null);
+              setTaxError(m);
+            }}
+          />
+        ) : restaurantUi && canManageAiCamera ? (
+          <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">
+            AI Camera Monitoring appears here only after the platform Super Admin unlocks it for
+            this business.
+          </p>
+        ) : null}
+
         {canResetData ? (
           <DataResetPanel
             onNotice={(m) => {
@@ -545,6 +573,24 @@ export function SettingsPage(): JSX.Element {
         <p className="max-w-xl rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">
           FBR / PRA Settings appear here only after the platform Super Admin enables FBR, FPRA,
           or Real PRA for this business.
+        </p>
+      ) : null}
+
+      {restaurantUi && showAiCameraToggles ? (
+        <AiCameraMonitoringSettingsPanel
+          onNotice={(m) => {
+            setTaxError(null);
+            setNotice(m);
+          }}
+          onError={(m) => {
+            setNotice(null);
+            setTaxError(m);
+          }}
+        />
+      ) : restaurantUi && canManageAiCamera ? (
+        <p className="max-w-xl rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">
+          AI Camera Monitoring appears here only after the platform Super Admin unlocks it for
+          this business.
         </p>
       ) : null}
 

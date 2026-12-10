@@ -54,6 +54,7 @@ export function SuperAdminLicencesPage(): JSX.Element {
   const [fbrEnabled, setFbrEnabled] = useState(false);
   const [praFakeEnabled, setPraFakeEnabled] = useState(false);
   const [praRealEnabled, setPraRealEnabled] = useState(false);
+  const [aiCameraMonitoringAllowed, setAiCameraMonitoringAllowed] = useState(false);
   const [modulesMsg, setModulesMsg] = useState<string | null>(null);
   const [taxMsg, setTaxMsg] = useState<string | null>(null);
   const [licenceMsg, setLicenceMsg] = useState<string | null>(null);
@@ -86,14 +87,20 @@ export function SuperAdminLicencesPage(): JSX.Element {
 
   const saveTaxMut = useMutation({
     mutationFn: (businessId: string) =>
-      updatePlatformBusiness(businessId, { fbrEnabled, praFakeEnabled, praRealEnabled }),
+      updatePlatformBusiness(businessId, {
+        fbrEnabled,
+        praFakeEnabled,
+        praRealEnabled,
+        aiCameraMonitoringAllowed,
+      }),
     onSuccess: async (saved) => {
       setFbrEnabled(Boolean(saved.fbrEnabled));
       const pra = resolvePraFlags(saved);
       setPraFakeEnabled(pra.praFakeEnabled);
       setPraRealEnabled(pra.praRealEnabled);
+      setAiCameraMonitoringAllowed(Boolean(saved.aiCameraMonitoringAllowed));
       setTaxMsg(
-        `Tax saved: FBR ${saved.fbrEnabled ? "ON" : "OFF"} · PRA ${pra.praEnabled ? "ON" : "OFF"} (fake ${pra.praFakeEnabled ? "ON" : "OFF"} / real ${pra.praRealEnabled ? "ON" : "OFF"})`,
+        `Saved: FBR ${saved.fbrEnabled ? "ON" : "OFF"} · PRA ${pra.praEnabled ? "ON" : "OFF"} (fake ${pra.praFakeEnabled ? "ON" : "OFF"} / real ${pra.praRealEnabled ? "ON" : "OFF"}) · AI Camera ${saved.aiCameraMonitoringAllowed ? "UNLOCKED" : "LOCKED"}`,
       );
       await qc.invalidateQueries({ queryKey: ["platform", "businesses"] });
     },
@@ -182,6 +189,7 @@ export function SuperAdminLicencesPage(): JSX.Element {
     praEnabled?: boolean;
     praFakeEnabled?: boolean;
     praRealEnabled?: boolean;
+    aiCameraMonitoringAllowed?: boolean;
   }, tab: ManageTab = "licence") {
     setExpanded(b.id);
     setManageTab(tab);
@@ -200,6 +208,7 @@ export function SuperAdminLicencesPage(): JSX.Element {
     const pra = resolvePraFlags(b);
     setPraFakeEnabled(pra.praFakeEnabled);
     setPraRealEnabled(pra.praRealEnabled);
+    setAiCameraMonitoringAllowed(Boolean(b.aiCameraMonitoringAllowed));
     setPaidBy(b.adminEmail ?? "");
     setAmount("0");
     setNote("");
@@ -362,12 +371,14 @@ export function SuperAdminLicencesPage(): JSX.Element {
                     onClick={() => openBusiness(b, "modules")}
                   />
                   <SummaryChip
-                    title="Tax (FBR / PRA)"
-                    active={Boolean(b.fbrEnabled || pra.praEnabled)}
+                    title="Tax / AI Camera"
+                    active={Boolean(
+                      b.fbrEnabled || pra.praEnabled || b.aiCameraMonitoringAllowed,
+                    )}
                     lines={[
                       `FBR ${b.fbrEnabled ? "ON" : "OFF"}`,
-                      `FPRA ${pra.praFakeEnabled ? "ON" : "OFF"}`,
                       `Real PRA ${pra.praRealEnabled ? "ON" : "OFF"}`,
+                      `AI Camera ${b.aiCameraMonitoringAllowed ? "UNLOCKED" : "LOCKED"}`,
                     ]}
                     onClick={() => openBusiness(b, "tax")}
                   />
@@ -620,7 +631,7 @@ export function SuperAdminLicencesPage(): JSX.Element {
                               control Active / Inactive and credentials themselves.
                             </p>
                           </div>
-                          <div className="grid gap-3 sm:grid-cols-3">
+                          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                             <label
                               className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-sm ${
                                 fbrEnabled
@@ -687,6 +698,26 @@ export function SuperAdminLicencesPage(): JSX.Element {
                                 </span>
                               </span>
                             </label>
+                            <label
+                              className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-sm ${
+                                aiCameraMonitoringAllowed
+                                  ? "border-emerald-400/70 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/30"
+                                  : "border-slate-200 dark:border-white/15"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                className="mt-1 h-4 w-4"
+                                checked={aiCameraMonitoringAllowed}
+                                onChange={(e) => setAiCameraMonitoringAllowed(e.target.checked)}
+                              />
+                              <span>
+                                <span className="font-semibold">Unlock AI Camera</span>
+                                <span className={`mt-1 block text-xs ${mutedClass}`}>
+                                  Admin can turn AI Camera Monitoring Active/Inactive
+                                </span>
+                              </span>
+                            </label>
                           </div>
                           {taxMsg ? (
                             <p className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
@@ -701,7 +732,7 @@ export function SuperAdminLicencesPage(): JSX.Element {
                               saveTaxMut.mutate(b.id);
                             }}
                           >
-                            {saveTaxMut.isPending ? "Saving…" : "Save tax settings"}
+                            {saveTaxMut.isPending ? "Saving…" : "Save feature settings"}
                           </Button>
                         </section>
                       ) : null}

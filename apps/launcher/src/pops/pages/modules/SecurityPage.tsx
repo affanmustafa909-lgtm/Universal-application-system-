@@ -2,8 +2,15 @@ import type { SecurityAuditEntry, SecurityDevice } from "@platform/contracts";
 import { Button } from "@platform/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { exportAuditCsv, fetchSecurityOverview } from "../../api/security";
 import { usePopsStore } from "../../../stores/popsStore";
+import { useActiveSystemId } from "../../../hooks/useActiveSystemId";
+import { isRestaurantFamilySystem } from "../../../lib/businessSystems";
+import {
+  aiCameraMonitoringStatusLabel,
+  useAiCameraFeatures,
+} from "../../hooks/useAiCameraFeatures";
 import { accentValueClass, linkDangerClass } from "../../lib/themeClasses";
 import { Badge } from "../../ui/Badge";
 import { PageHeader } from "../../ui/PageHeader";
@@ -11,6 +18,10 @@ import { SimpleTable } from "../../ui/SimpleTable";
 
 export function SecurityPage(): JSX.Element {
   const branch = usePopsStore((s) => s.branch);
+  const systemId = useActiveSystemId();
+  const restaurantUi = isRestaurantFamilySystem(systemId);
+  const aiCameraFeatures = useAiCameraFeatures();
+  const aiStatus = aiCameraMonitoringStatusLabel(aiCameraFeatures.data);
   const [showDevices, setShowDevices] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -87,6 +98,35 @@ export function SecurityPage(): JSX.Element {
           highlight={Boolean(metrics && metrics.policyViolations > 0)}
         />
       </div>
+
+      {restaurantUi ? (
+        <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-sm font-medium text-white">AI Camera Monitoring</div>
+              <p className="mt-1 text-xs text-slate-500">
+                Org-wide status (all branches). Change Active / Inactive in Settings.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge
+                tone={
+                  aiStatus === "Active"
+                    ? "success"
+                    : aiStatus === "Inactive"
+                      ? "warning"
+                      : "neutral"
+                }
+              >
+                {aiCameraFeatures.isLoading ? "…" : aiStatus}
+              </Badge>
+              <Link to="../settings" className="text-xs text-sky-400 hover:underline">
+                Settings
+              </Link>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {showDevices ? (
         <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">

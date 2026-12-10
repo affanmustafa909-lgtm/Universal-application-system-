@@ -32,16 +32,18 @@ export function SuperAdminTaxMapPage(): JSX.Element {
       fbrEnabled: boolean;
       praFakeEnabled: boolean;
       praRealEnabled: boolean;
+      aiCameraMonitoringAllowed: boolean;
     }) =>
       updatePlatformBusiness(args.id, {
         fbrEnabled: args.fbrEnabled,
         praFakeEnabled: args.praFakeEnabled,
         praRealEnabled: args.praRealEnabled,
+        aiCameraMonitoringAllowed: args.aiCameraMonitoringAllowed,
       }),
     onSuccess: async (saved) => {
       const pra = resolvePraFlags(saved);
       setMessage(
-        `${saved.name}: FBR ${saved.fbrEnabled ? "ON" : "OFF"} · FPRA ${pra.praFakeEnabled ? "ON" : "OFF"} · Real PRA ${pra.praRealEnabled ? "ON" : "OFF"}`,
+        `${saved.name}: FBR ${saved.fbrEnabled ? "ON" : "OFF"} · FPRA ${pra.praFakeEnabled ? "ON" : "OFF"} · Real PRA ${pra.praRealEnabled ? "ON" : "OFF"} · AI Camera ${saved.aiCameraMonitoringAllowed ? "UNLOCKED" : "LOCKED"}`,
       );
       await qc.invalidateQueries({ queryKey: ["platform", "businesses"] });
     },
@@ -52,22 +54,25 @@ export function SuperAdminTaxMapPage(): JSX.Element {
   const fbrOn = list.filter((b) => b.fbrEnabled).length;
   const praFakeOn = list.filter((b) => resolvePraFlags(b).praFakeEnabled).length;
   const praRealOn = list.filter((b) => resolvePraFlags(b).praRealEnabled).length;
+  const aiOn = list.filter((b) => b.aiCameraMonitoringAllowed).length;
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className={`text-lg font-semibold ${headingClass}`}>FBR / FPRA / Real PRA</h2>
+        <h2 className={`text-lg font-semibold ${headingClass}`}>FBR / FPRA / Real PRA / AI Camera</h2>
         <p className={`mt-1 text-sm ${mutedClass}`}>
-          Enable FBR / FPRA / Real PRA per business. Admins see Tax &amp; compliance after
-          refresh / re-login. FPRA = demo fiscal slip; Real PRA = live e-IMS.
+          Unlock FBR / FPRA / Real PRA / AI Camera Monitoring per business. Admins turn
+          Active/Inactive in Settings after refresh. FPRA = demo fiscal slip; Real PRA = live
+          e-IMS; AI Camera = org-wide monitoring gate.
         </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Stat label="Businesses" value={list.length} />
         <Stat label="FBR on" value={fbrOn} />
         <Stat label="FPRA on" value={praFakeOn} />
         <Stat label="Real PRA on" value={praRealOn} />
+        <Stat label="AI Camera unlocked" value={aiOn} />
       </div>
 
       <input
@@ -91,6 +96,7 @@ export function SuperAdminTaxMapPage(): JSX.Element {
               <th className="px-4 py-3 font-medium">FBR</th>
               <th className="px-4 py-3 font-medium">FPRA</th>
               <th className="px-4 py-3 font-medium">Real PRA</th>
+              <th className="px-4 py-3 font-medium">AI Camera</th>
               <th className="px-4 py-3 font-medium">Save</th>
             </tr>
           </thead>
@@ -106,16 +112,23 @@ export function SuperAdminTaxMapPage(): JSX.Element {
                   fbr={Boolean(b.fbrEnabled)}
                   praFake={pra.praFakeEnabled}
                   praReal={pra.praRealEnabled}
+                  aiCamera={Boolean(b.aiCameraMonitoringAllowed)}
                   busy={saveMut.isPending}
-                  onSave={(fbrEnabled, praFakeEnabled, praRealEnabled) =>
-                    saveMut.mutate({ id: b.id, fbrEnabled, praFakeEnabled, praRealEnabled })
+                  onSave={(fbrEnabled, praFakeEnabled, praRealEnabled, aiCameraMonitoringAllowed) =>
+                    saveMut.mutate({
+                      id: b.id,
+                      fbrEnabled,
+                      praFakeEnabled,
+                      praRealEnabled,
+                      aiCameraMonitoringAllowed,
+                    })
                   }
                 />
               );
             })}
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={5} className={`px-4 py-8 text-sm ${mutedClass}`}>
+                <td colSpan={6} className={`px-4 py-8 text-sm ${mutedClass}`}>
                   No businesses match.
                 </td>
               </tr>
@@ -134,6 +147,7 @@ function TaxRow({
   fbr,
   praFake,
   praReal,
+  aiCamera,
   busy,
   onSave,
 }: {
@@ -143,21 +157,27 @@ function TaxRow({
   fbr: boolean;
   praFake: boolean;
   praReal: boolean;
+  aiCamera: boolean;
   busy: boolean;
-  onSave: (fbr: boolean, praFake: boolean, praReal: boolean) => void;
+  onSave: (fbr: boolean, praFake: boolean, praReal: boolean, aiCamera: boolean) => void;
 }): JSX.Element {
   const [fbrEnabled, setFbr] = useState(fbr);
   const [praFakeEnabled, setPraFake] = useState(praFake);
   const [praRealEnabled, setPraReal] = useState(praReal);
+  const [aiCameraAllowed, setAiCamera] = useState(aiCamera);
 
   useEffect(() => {
     setFbr(fbr);
     setPraFake(praFake);
     setPraReal(praReal);
-  }, [fbr, praFake, praReal]);
+    setAiCamera(aiCamera);
+  }, [fbr, praFake, praReal, aiCamera]);
 
   const dirty =
-    fbrEnabled !== fbr || praFakeEnabled !== praFake || praRealEnabled !== praReal;
+    fbrEnabled !== fbr ||
+    praFakeEnabled !== praFake ||
+    praRealEnabled !== praReal ||
+    aiCameraAllowed !== aiCamera;
 
   return (
     <tr>
@@ -196,10 +216,18 @@ function TaxRow({
         />
       </td>
       <td className="px-4 py-3">
+        <input
+          type="checkbox"
+          checked={aiCameraAllowed}
+          onChange={(e) => setAiCamera(e.target.checked)}
+          title="Unlock AI Camera Monitoring for this business"
+        />
+      </td>
+      <td className="px-4 py-3">
         <Button
           type="button"
           disabled={!dirty || busy}
-          onClick={() => onSave(fbrEnabled, praFakeEnabled, praRealEnabled)}
+          onClick={() => onSave(fbrEnabled, praFakeEnabled, praRealEnabled, aiCameraAllowed)}
         >
           Save
         </Button>

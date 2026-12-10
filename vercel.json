@@ -5,6 +5,9 @@
   "buildCommand": "pnpm --filter universal-web build",
   "outputDirectory": "apps/universal-web/dist",
   "rewrites": [
-    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+    { "source": "/ai-camera/assets/(.*)", "destination": "/ai-camera/assets/$1" },
+    { "source": "/ai-camera", "destination": "/ai-camera/index.html" },
+    { "source": "/ai-camera/(.*)", "destination": "/ai-camera/index.html" },
+    { "source": "/((?!assets/|ai-camera/).*)", "destination": "/index.html" }
   ]
 }

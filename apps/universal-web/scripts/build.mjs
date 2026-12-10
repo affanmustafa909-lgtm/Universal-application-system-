@@ -73,5 +73,39 @@ if (!existsSync(join(outDir, "index.html"))) {
   process.exit(1);
 }
 
+// Embed independent AI Camera Monitoring SPA under /ai-camera/ on the same Vercel URL.
+const aicamWebRoot = resolve(join(webRoot, "..", "ai-camera-web"));
+const aicamOut = join(outDir, "ai-camera");
+if (existsSync(join(aicamWebRoot, "index.html"))) {
+  console.log("Building AI Camera Monitoring embed from", aicamWebRoot);
+  let aicamViteBin;
+  try {
+    aicamViteBin = resolveViteBin(join(aicamWebRoot, "package.json"));
+  } catch {
+    aicamViteBin = viteBin;
+  }
+  const aicamApiBase = `${apiBase.replace(/\/$/, "")}/aicam`;
+  const aicamResult = spawnSync(
+    process.execPath,
+    [aicamViteBin, "build", "--outDir", aicamOut, "--emptyOutDir"],
+    {
+      cwd: aicamWebRoot,
+      env: {
+        ...process.env,
+        AICAM_BASE_PATH: "/ai-camera/",
+        VITE_API_BASE_URL: aicamApiBase,
+      },
+      stdio: "inherit",
+    },
+  );
+  if (aicamResult.status !== 0) {
+    console.warn("AI Camera embed build failed — continuing without /ai-camera/");
+  } else {
+    console.log("AI Camera embed ready at", aicamOut, "API:", aicamApiBase);
+  }
+} else {
+  console.warn("AI Camera web missing at", aicamWebRoot, "— skip /ai-camera/ embed");
+}
+
 console.log("universal-web dist ready at", outDir);
 console.log("API base:", apiBase);

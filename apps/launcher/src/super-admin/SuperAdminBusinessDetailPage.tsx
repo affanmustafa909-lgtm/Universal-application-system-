@@ -47,6 +47,7 @@ export function SuperAdminBusinessDetailPage(): JSX.Element {
   const [fbrEnabled, setFbrEnabled] = useState(false);
   const [praFakeEnabled, setPraFakeEnabled] = useState(false);
   const [praRealEnabled, setPraRealEnabled] = useState(false);
+  const [aiCameraMonitoringAllowed, setAiCameraMonitoringAllowed] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [resetFor, setResetFor] = useState<string | null>(null);
   const [password, setPassword] = useState("");
@@ -71,6 +72,7 @@ export function SuperAdminBusinessDetailPage(): JSX.Element {
     const pra = resolvePraFlags(business.data);
     setPraFakeEnabled(pra.praFakeEnabled);
     setPraRealEnabled(pra.praRealEnabled);
+    setAiCameraMonitoringAllowed(Boolean(business.data.aiCameraMonitoringAllowed));
   }, [business.data]);
 
   useEffect(() => {
@@ -94,23 +96,26 @@ export function SuperAdminBusinessDetailPage(): JSX.Element {
         fbrEnabled,
         praFakeEnabled,
         praRealEnabled,
+        aiCameraMonitoringAllowed,
       }),
     onSuccess: async (saved) => {
       setFbrEnabled(Boolean(saved.fbrEnabled));
       const savedPra = resolvePraFlags(saved);
       setPraFakeEnabled(savedPra.praFakeEnabled);
       setPraRealEnabled(savedPra.praRealEnabled);
+      setAiCameraMonitoringAllowed(Boolean(saved.aiCameraMonitoringAllowed));
       const applied =
         Boolean(saved.fbrEnabled) === Boolean(fbrEnabled) &&
         savedPra.praFakeEnabled === praFakeEnabled &&
-        savedPra.praRealEnabled === praRealEnabled;
+        savedPra.praRealEnabled === praRealEnabled &&
+        Boolean(saved.aiCameraMonitoringAllowed) === Boolean(aiCameraMonitoringAllowed);
       if (!applied) {
         setMessage(
-          "Tax settings were not applied by the server. Redeploy backend-system, then try again.",
+          "Feature settings were not applied by the server. Redeploy backend-system, then try again.",
         );
       } else {
         setMessage(
-          `Saved. FBR ${saved.fbrEnabled ? "ON" : "OFF"} · PRA ${savedPra.praEnabled ? "ON" : "OFF"} (fake ${savedPra.praFakeEnabled ? "ON" : "OFF"} / real ${savedPra.praRealEnabled ? "ON" : "OFF"}) — business admins can open Tax & compliance after refresh.`,
+          `Saved. FBR ${saved.fbrEnabled ? "ON" : "OFF"} · PRA ${savedPra.praEnabled ? "ON" : "OFF"} (fake ${savedPra.praFakeEnabled ? "ON" : "OFF"} / real ${savedPra.praRealEnabled ? "ON" : "OFF"}) · AI Camera ${saved.aiCameraMonitoringAllowed ? "UNLOCKED" : "LOCKED"} — business admins can manage Active/Inactive after refresh.`,
         );
       }
       await qc.invalidateQueries({ queryKey: ["platform"] });
@@ -120,28 +125,35 @@ export function SuperAdminBusinessDetailPage(): JSX.Element {
 
   const saveTaxMut = useMutation({
     mutationFn: () =>
-      updatePlatformBusiness(businessId, { fbrEnabled, praFakeEnabled, praRealEnabled }),
+      updatePlatformBusiness(businessId, {
+        fbrEnabled,
+        praFakeEnabled,
+        praRealEnabled,
+        aiCameraMonitoringAllowed,
+      }),
     onSuccess: async (saved) => {
       const savedPra = resolvePraFlags(saved);
       const applied =
         Boolean(saved.fbrEnabled) === Boolean(fbrEnabled) &&
         savedPra.praFakeEnabled === praFakeEnabled &&
-        savedPra.praRealEnabled === praRealEnabled;
+        savedPra.praRealEnabled === praRealEnabled &&
+        Boolean(saved.aiCameraMonitoringAllowed) === Boolean(aiCameraMonitoringAllowed);
       setFbrEnabled(Boolean(saved.fbrEnabled));
       setPraFakeEnabled(savedPra.praFakeEnabled);
       setPraRealEnabled(savedPra.praRealEnabled);
+      setAiCameraMonitoringAllowed(Boolean(saved.aiCameraMonitoringAllowed));
       if (!applied) {
         setMessage(
-          "Tax settings were not applied by the server. Hosted API is outdated — redeploy backend-system.",
+          "Feature settings were not applied by the server. Hosted API is outdated — redeploy backend-system.",
         );
       } else {
         setMessage(
-          `Tax settings saved. FBR ${saved.fbrEnabled ? "ON" : "OFF"} · PRA ${savedPra.praEnabled ? "ON" : "OFF"} (fake ${savedPra.praFakeEnabled ? "ON" : "OFF"} / real ${savedPra.praRealEnabled ? "ON" : "OFF"})`,
+          `Settings saved. FBR ${saved.fbrEnabled ? "ON" : "OFF"} · PRA ${savedPra.praEnabled ? "ON" : "OFF"} (fake ${savedPra.praFakeEnabled ? "ON" : "OFF"} / real ${savedPra.praRealEnabled ? "ON" : "OFF"}) · AI Camera ${saved.aiCameraMonitoringAllowed ? "UNLOCKED" : "LOCKED"}`,
         );
       }
       await qc.invalidateQueries({ queryKey: ["platform", "businesses", businessId] });
     },
-    onError: (err) => setMessage(err instanceof Error ? err.message : "Tax settings save failed"),
+    onError: (err) => setMessage(err instanceof Error ? err.message : "Feature settings save failed"),
   });
 
   const statusMut = useMutation({
@@ -387,11 +399,11 @@ export function SuperAdminBusinessDetailPage(): JSX.Element {
       </section>
 
       <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 border-slate-200 bg-white">
-        <h3 className={`text-base font-semibold ${headingClass}`}>Tax authority (FBR / PRA)</h3>
+        <h3 className={`text-base font-semibold ${headingClass}`}>Tax &amp; AI Camera</h3>
         <p className={`text-sm ${mutedClass}`}>
-          Show Tax sections for this business. Admins control Active / Inactive and credentials.
+          Unlock Tax / AI Camera for this business. Admins control Active / Inactive and credentials.
         </p>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="flex items-start gap-3 rounded-lg border border-slate-200 p-3 dark:border-white/15">
             <input
               type="checkbox"
@@ -434,9 +446,23 @@ export function SuperAdminBusinessDetailPage(): JSX.Element {
               </span>
             </span>
           </label>
+          <label className="flex items-start gap-3 rounded-lg border border-slate-200 p-3 dark:border-white/15">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4"
+              checked={aiCameraMonitoringAllowed}
+              onChange={(e) => setAiCameraMonitoringAllowed(e.target.checked)}
+            />
+            <span>
+              <span className="block text-sm font-medium">Unlock AI Camera</span>
+              <span className={`text-xs ${mutedClass}`}>
+                Admin can turn AI Camera Monitoring Active/Inactive
+              </span>
+            </span>
+          </label>
         </div>
         <Button type="button" disabled={saveTaxMut.isPending} onClick={() => saveTaxMut.mutate()}>
-          {saveTaxMut.isPending ? "Saving…" : "Save tax settings"}
+          {saveTaxMut.isPending ? "Saving…" : "Save feature settings"}
         </Button>
       </section>
 

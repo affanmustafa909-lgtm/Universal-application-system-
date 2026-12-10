@@ -10,6 +10,11 @@ import { useSessionStore } from "../../stores/sessionStore";
 import { usePopsStore } from "../../stores/popsStore";
 import { amberPillActiveClass, pillInactiveClass } from "../lib/themeClasses";
 import { isTaxAuthorityEnabled, useTaxAuthorityFeatures } from "../hooks/useTaxAuthorityFeatures";
+import {
+  isAiCameraMonitoringActive,
+  isAiCameraNavPath,
+  useAiCameraFeatures,
+} from "../hooks/useAiCameraFeatures";
 import { useOrgModuleCeiling } from "../hooks/useOrgModuleCeiling";
 import { filterNavItemsByPermissions } from "../lib/roleAccess";
 import { type PopsNavGroup, type PopsNavItem } from "../spec/modules";
@@ -194,6 +199,17 @@ function stripTaxNavItems(items: PopsNavItem[]): PopsNavItem[] {
     .filter((item): item is PopsNavItem => item != null);
 }
 
+function stripAiCameraNavItems(items: PopsNavItem[]): PopsNavItem[] {
+  return items
+    .map((item) => {
+      if (item.type === "link") return isAiCameraNavPath(item.path) ? null : item;
+      const children = item.children.filter((c) => !isAiCameraNavPath(c.path));
+      if (children.length === 0) return null;
+      return { ...item, children };
+    })
+    .filter((item): item is PopsNavItem => item != null);
+}
+
 function useSystemNavItems(): PopsNavItem[] {
   const systemId = useActiveSystemId();
   const jwtPermissions = useSessionStore((s) => s.claims?.permissions ?? []);
@@ -201,6 +217,8 @@ function useSystemNavItems(): PopsNavItem[] {
   const displayRole = usePopsStore((s) => s.displayRole);
   const taxFeatures = useTaxAuthorityFeatures();
   const taxEnabled = isTaxAuthorityEnabled(taxFeatures.data);
+  const aiCameraFeatures = useAiCameraFeatures();
+  const aiCameraActive = isAiCameraMonitoringActive(aiCameraFeatures.data);
   const orgCeiling = useOrgModuleCeiling();
 
   const educationModulesQuery = useQuery({
@@ -231,16 +249,19 @@ function useSystemNavItems(): PopsNavItem[] {
     const permissions = applyOrgModuleCeiling(roleOrJwt, ceiling);
     // Path allowlist only applies to the signed-in membership (not admin role preview).
     const allowlist = isAdminPreview ? null : navAllowlist;
-    const filtered = filterNavItemsByPermissions(items, permissions, allowlist);
+    let filtered = filterNavItemsByPermissions(items, permissions, allowlist);
     // Tax nav only when Super Admin enabled FBR and/or PRA for this business.
-    if (taxEnabled) return filtered;
-    return stripTaxNavItems(filtered);
+    if (!taxEnabled) filtered = stripTaxNavItems(filtered);
+    // AI Camera nav only when org-wide monitoring is Active (Allowed + Enabled).
+    if (!aiCameraActive) filtered = stripAiCameraNavItems(filtered);
+    return filtered;
   }, [
     systemId,
     jwtPermissions,
     displayRole,
     navAllowlist,
     taxEnabled,
+    aiCameraActive,
     orgCeiling,
     educationModulesQuery.data,
   ]);

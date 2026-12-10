@@ -83,6 +83,7 @@ function emptyForm(
     fbrEnabled: false,
     praFakeEnabled: false,
     praRealEnabled: false,
+    aiCameraMonitoringAllowed: false,
   };
 }
 
@@ -194,12 +195,20 @@ export function SuperAdminBusinessesPage(): JSX.Element {
       fbrEnabled,
       praFakeEnabled,
       praRealEnabled,
+      aiCameraMonitoringAllowed,
     }: {
       id: string;
       fbrEnabled: boolean;
       praFakeEnabled: boolean;
       praRealEnabled: boolean;
-    }) => updatePlatformBusiness(id, { fbrEnabled, praFakeEnabled, praRealEnabled }),
+      aiCameraMonitoringAllowed: boolean;
+    }) =>
+      updatePlatformBusiness(id, {
+        fbrEnabled,
+        praFakeEnabled,
+        praRealEnabled,
+        aiCameraMonitoringAllowed,
+      }),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["platform"] });
     },
@@ -472,8 +481,8 @@ export function SuperAdminBusinessesPage(): JSX.Element {
             </section>
 
             <section className="space-y-3">
-              <SectionTitle>Tax authorities</SectionTitle>
-              <div className="grid gap-2 sm:grid-cols-3">
+              <SectionTitle>Tax authorities &amp; AI Camera</SectionTitle>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 <TaxChip
                   checked={Boolean(form.fbrEnabled)}
                   title="Show FBR"
@@ -499,6 +508,17 @@ export function SuperAdminBusinessesPage(): JSX.Element {
                     setForm((f) => ({
                       ...f,
                       praRealEnabled: checked,
+                    }))
+                  }
+                />
+                <TaxChip
+                  checked={Boolean(form.aiCameraMonitoringAllowed)}
+                  title="Unlock AI Camera"
+                  description="Admin can turn AI Camera Monitoring Active/Inactive"
+                  onChange={(checked) =>
+                    setForm((f) => ({
+                      ...f,
+                      aiCameraMonitoringAllowed: checked,
                     }))
                   }
                 />
@@ -624,6 +644,9 @@ export function SuperAdminBusinessesPage(): JSX.Element {
                                   fbrEnabled: e.target.checked,
                                   praFakeEnabled: pra.praFakeEnabled,
                                   praRealEnabled: pra.praRealEnabled,
+                                  aiCameraMonitoringAllowed: Boolean(
+                                    b.aiCameraMonitoringAllowed,
+                                  ),
                                 })
                               }
                             />
@@ -642,6 +665,9 @@ export function SuperAdminBusinessesPage(): JSX.Element {
                                   fbrEnabled: Boolean(b.fbrEnabled),
                                   praFakeEnabled: checked,
                                   praRealEnabled: pra.praRealEnabled,
+                                  aiCameraMonitoringAllowed: Boolean(
+                                    b.aiCameraMonitoringAllowed,
+                                  ),
                                 });
                               }}
                             />
@@ -662,10 +688,31 @@ export function SuperAdminBusinessesPage(): JSX.Element {
                                   fbrEnabled: Boolean(b.fbrEnabled),
                                   praFakeEnabled: pra.praFakeEnabled,
                                   praRealEnabled: checked,
+                                  aiCameraMonitoringAllowed: Boolean(
+                                    b.aiCameraMonitoringAllowed,
+                                  ),
                                 });
                               }}
                             />
                             <span>Real PRA</span>
+                          </label>
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              className="h-3.5 w-3.5"
+                              checked={Boolean(b.aiCameraMonitoringAllowed)}
+                              disabled={taxMut.isPending}
+                              onChange={(e) =>
+                                taxMut.mutate({
+                                  id: b.id,
+                                  fbrEnabled: Boolean(b.fbrEnabled),
+                                  praFakeEnabled: pra.praFakeEnabled,
+                                  praRealEnabled: pra.praRealEnabled,
+                                  aiCameraMonitoringAllowed: e.target.checked,
+                                })
+                              }
+                            />
+                            <span>AI Camera</span>
                           </label>
                         </div>
                       </td>
