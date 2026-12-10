@@ -32,7 +32,9 @@ export function CamerasPage({
   const [brand, setBrand] = useState<string>("onvif");
   const [host, setHost] = useState("192.168.1.64");
   const [streamUrl, setStreamUrl] = useState("rtsp://192.168.1.64:554/stream1");
-  const [previewUrl, setPreviewUrl] = useState("https://remotion.media/video.mp4");
+  const [previewUrl, setPreviewUrl] = useState(
+    "https://assets.mixkit.co/videos/4879/4879-1080.mp4",
+  );
   const [branchId, setBranchId] = useState<string | undefined>(session.branches[0]?.id);
 
   async function syncWorkspace() {
