@@ -1032,6 +1032,46 @@
   color: #0f5c44;
 }
 
+.public-menu-security {
+  margin: 0.9rem 0 0;
+  padding: 0.85rem 0.95rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(14, 116, 144, 0.28);
+  background: linear-gradient(160deg, #f0f9ff 0%, #eef6f3 100%);
+}
+
+.public-menu-security h3 {
+  margin: 0 0 0.55rem;
+  font-size: 0.88rem;
+  font-weight: 750;
+  color: #0c4a6e;
+}
+
+.public-menu-security-field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: #334155;
+}
+
+.public-menu-security-field input {
+  width: 100%;
+  border-radius: 0.65rem;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: #fff;
+  padding: 0.7rem 0.8rem;
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+}
+
+.public-menu-security-hint {
+  margin: 0.55rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #475569;
+}
+
 .public-menu-online-note {
   margin: 0.85rem 0 0;
   padding: 0.7rem 0.85rem;

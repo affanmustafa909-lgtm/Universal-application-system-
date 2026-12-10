@@ -337,7 +337,19 @@ export async function fetchCustomerMenuLinks(branchCode: string): Promise<Custom
     const err = (await res.json().catch(() => null)) as { message?: string } | null;
     throw new Error(err?.message ?? `Customer links failed: ${res.status}`);
   }
-  return customerMenuLinksSchema.parse(await res.json());
+  const raw = await res.json();
+  const parsed = customerMenuLinksSchema.safeParse(raw);
+  if (parsed.success) return parsed.data;
+  // Older APIs omit reservation / guestSecurity — keep house + tables usable.
+  const loose = customerMenuLinksSchema.partial().passthrough().safeParse(raw);
+  if (loose.success && loose.data.house && Array.isArray(loose.data.tables)) {
+    return customerMenuLinksSchema.parse({
+      ...loose.data,
+      showBranding: loose.data.showBranding ?? true,
+      tables: loose.data.tables,
+    });
+  }
+  throw new Error(parsed.error.message);
 }
 
 export async function setPublicMenuEnabled(enabled: boolean): Promise<RestaurantMenuQr> {

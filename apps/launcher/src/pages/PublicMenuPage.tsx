@@ -789,6 +789,33 @@ export function PublicMenuPage(): JSX.Element {
                 rows={2}
               />
 
+              {(menuQuery.data?.security?.pinRequired ||
+                menuQuery.data?.security?.geoRequired) && (
+                <div className="public-menu-security">
+                  <h3>Security check</h3>
+                  {menuQuery.data.security.pinRequired ? (
+                    <label className="public-menu-security-field">
+                      Today&apos;s staff PIN
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        value={staffPin}
+                        onChange={(e) => setStaffPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                        placeholder="4–8 digits from staff"
+                      />
+                    </label>
+                  ) : null}
+                  {menuQuery.data.security.geoRequired ? (
+                    <p className="public-menu-security-hint">
+                      Payment requires GPS within {menuQuery.data.security.geoRadiusM}m of the
+                      restaurant.
+                      {geoHint ? ` ${geoHint}` : ""}
+                    </p>
+                  ) : null}
+                </div>
+              )}
+
               <p className="public-menu-online-note">
                 Online JazzCash checkout is coming soon. For now use Wallet / Bank from the list,
                 or Cash / Card with staff.
@@ -1041,26 +1068,32 @@ export function PublicMenuPage(): JSX.Element {
                 current order is paid.
               </p>
             ) : null}
-            {menuQuery.data?.security?.pinRequired ? (
-              <label className="public-menu-mode-hint" style={{ display: "block" }}>
-                Today&apos;s staff PIN
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  className="public-menu-notes"
-                  value={staffPin}
-                  onChange={(e) => setStaffPin(e.target.value)}
-                  placeholder="4–8 digits from staff"
-                />
-              </label>
-            ) : null}
-            {menuQuery.data?.security?.geoRequired ? (
-              <p className="public-menu-mode-hint">
-                Ordering requires GPS within {menuQuery.data.security.geoRadiusM}m of the restaurant.
-                {geoHint ? ` ${geoHint}` : ""}
-              </p>
-            ) : null}
+            {(menuQuery.data?.security?.pinRequired ||
+              menuQuery.data?.security?.geoRequired) && (
+              <div className="public-menu-security">
+                <h3>Security check</h3>
+                {menuQuery.data.security.pinRequired ? (
+                  <label className="public-menu-security-field">
+                    Today&apos;s staff PIN
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      value={staffPin}
+                      onChange={(e) => setStaffPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                      placeholder="4–8 digits from staff"
+                    />
+                  </label>
+                ) : null}
+                {menuQuery.data.security.geoRequired ? (
+                  <p className="public-menu-security-hint">
+                    Ordering requires GPS within {menuQuery.data.security.geoRadiusM}m of the
+                    restaurant.
+                    {geoHint ? ` ${geoHint}` : ""}
+                  </p>
+                ) : null}
+              </div>
+            )}
             <button
               type="button"
               className="public-menu-btn"
