@@ -77,6 +77,8 @@ export function sessionCanManageFloor(claims: AccessTokenClaims | null | undefin
 const NAV_PATH_ANY_OF: Record<string, readonly string[]> = {
   /** Main ERP dashboard — admin only. */
   dashboard: ["pops.users.manage"],
+  /** Restaurant AI assistant — managers/admins with assistant permission. */
+  assistant: ["pops.ai.assistant", "pops.users.manage"],
   "pharmacy/dashboard": ["pops.users.manage"],
   "store/dashboard": ["pops.users.manage"],
   auth: ["pops.users.manage"],

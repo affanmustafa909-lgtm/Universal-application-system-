@@ -28,6 +28,17 @@ const icons: Record<string, (props: IconProps) => JSX.Element> = {
       <rect x="14" y="14" width="7" height="7" rx="1.5" />
     </Svg>
   ),
+  "AI Assistant": (p) => (
+    <Svg {...p}>
+      <path d="M12 3v2" />
+      <path d="M12 19v2" />
+      <path d="M5 12H3" />
+      <path d="M21 12h-2" />
+      <circle cx="12" cy="12" r="6" />
+      <path d="M9.5 12h.01M14.5 12h.01" />
+      <path d="M9.5 14.5c.8.8 1.7 1 2.5 1s1.7-.2 2.5-1" />
+    </Svg>
+  ),
   "Users & access": (p) => (
     <Svg {...p}>
       <circle cx="9" cy="8" r="3.5" />

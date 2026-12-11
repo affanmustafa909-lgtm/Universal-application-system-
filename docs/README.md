@@ -1,10 +1,13 @@
 # Documentation
 
-**Master architecture (one detailed doc):** [ARCHITECTURE.md](./ARCHITECTURE.md) — universal control, systems, branches, customer creation/isolation, screens/buttons, QR menu, auth, offline, deploy.
+**Complete system overview (all systems):** [SYSTEM_OVERVIEW.md](./SYSTEM_OVERVIEW.md) — how the whole platform works across every vertical.  
+**Master architecture (deep technical):** [ARCHITECTURE.md](./ARCHITECTURE.md) — universal control, systems, branches, customer creation/isolation, screens/buttons, QR menu, auth, offline, deploy.
 
 | Document | Description |
 | --- | --- |
-| [Architecture](./ARCHITECTURE.md) | **Main detailed guide** — how the whole product works |
+| [System overview](./SYSTEM_OVERVIEW.md) | **Start here** — complete overview of how all systems work |
+| [Architecture](./ARCHITECTURE.md) | **Main detailed guide** — deep technical product map |
+| [Restaurant AI MVP report](./RESTAURANT_AI_MVP_REPORT.md) | AI Insights + Assistant + Voice delivery status |
 | [Offline Sync Audit](./OFFLINE_SYNC_AUDIT.md) | Why offline login / Push to Cloud was incomplete |
 | [Offline Sync Report](./OFFLINE_SYNC_REPORT.md) | Universal offline/sync platform status (not complete) |
 | [Getting started](./getting-started.md) | First-time setup and daily dev commands |

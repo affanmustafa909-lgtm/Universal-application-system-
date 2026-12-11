@@ -12,6 +12,7 @@ export type PopsNavItem = PopsNavLink | PopsNavGroup;
 
 export const popsNavItems: PopsNavItem[] = [
   { type: "link", path: "dashboard", label: "Dashboard" },
+  { type: "link", path: "assistant", label: "AI Assistant" },
   { type: "link", path: "auth", label: "Users & access" },
   { type: "link", path: "menu", label: "Menu" },
   { type: "link", path: "customer-menu", label: "Customer menu" },

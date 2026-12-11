@@ -1,9 +1,17 @@
 import {
+  AI_LLM_PROVIDERS,
+  AI_LLM_PROVIDER_META,
+  DEFAULT_OPENAI_MODEL,
   LICENCE_PLANS,
   LICENCE_PLAN_META,
   LICENCE_PLAN_META_SETTINGS_KEY,
+  OPENAI_API_KEY_CLEAR,
+  OPENAI_SETTINGS_KEYS,
+  defaultModelForProvider,
+  parseAiLlmProvider,
   resolveLicencePlanMeta,
   serializeLicencePlanMeta,
+  type AiLlmProvider,
   type LicencePlan,
   type LicencePlanMeta,
 } from "@platform/contracts";
@@ -65,6 +73,28 @@ export function SuperAdminSettingsPage(): JSX.Element {
   const [message, setMessage] = useState<string | null>(null);
   const [planMessage, setPlanMessage] = useState<string | null>(null);
   const [brandingMessage, setBrandingMessage] = useState<string | null>(null);
+  const [openaiEnabled, setOpenaiEnabled] = useState(true);
+  const [llmProvider, setLlmProvider] = useState<AiLlmProvider>("openai");
+  const [openaiModel, setOpenaiModel] = useState(DEFAULT_OPENAI_MODEL);
+  const [openaiApiKey, setOpenaiApiKey] = useState("");
+  const [openrouterApiKey, setOpenrouterApiKey] = useState("");
+  const [groqApiKey, setGroqApiKey] = useState("");
+  const [keyHints, setKeyHints] = useState<Record<AiLlmProvider, string | null>>({
+    openai: null,
+    openrouter: null,
+    groq: null,
+  });
+  const [keysConfigured, setKeysConfigured] = useState<Record<AiLlmProvider, boolean>>({
+    openai: false,
+    openrouter: false,
+    groq: false,
+  });
+  const [envFallbacks, setEnvFallbacks] = useState<Record<AiLlmProvider, boolean>>({
+    openai: false,
+    openrouter: false,
+    groq: false,
+  });
+  const [openaiMessage, setOpenaiMessage] = useState<string | null>(null);
 
   useEffect(() => {
     setPoweredBy(loadReceiptPoweredBy());
@@ -79,6 +109,47 @@ export function SuperAdminSettingsPage(): JSX.Element {
     }
     setEntries(next);
     setPlanMeta(resolveLicencePlanMeta(settings.data.entries));
+    const e = settings.data.entries;
+    const enabledRaw = e[OPENAI_SETTINGS_KEYS.enabled];
+    setOpenaiEnabled(
+      enabledRaw === undefined || enabledRaw === null
+        ? true
+        : enabledRaw === true || enabledRaw === "true" || enabledRaw === 1 || enabledRaw === "1",
+    );
+    const provider = parseAiLlmProvider(e[OPENAI_SETTINGS_KEYS.provider]);
+    setLlmProvider(provider);
+    setOpenaiModel(
+      typeof e[OPENAI_SETTINGS_KEYS.model] === "string" && String(e[OPENAI_SETTINGS_KEYS.model]).trim()
+        ? String(e[OPENAI_SETTINGS_KEYS.model]).trim()
+        : defaultModelForProvider(provider),
+    );
+    setKeysConfigured({
+      openai: Boolean(e[OPENAI_SETTINGS_KEYS.apiKeyConfigured]),
+      openrouter: Boolean(e[OPENAI_SETTINGS_KEYS.openrouterApiKeyConfigured]),
+      groq: Boolean(e[OPENAI_SETTINGS_KEYS.groqApiKeyConfigured]),
+    });
+    setKeyHints({
+      openai:
+        typeof e[OPENAI_SETTINGS_KEYS.apiKeyHint] === "string"
+          ? String(e[OPENAI_SETTINGS_KEYS.apiKeyHint])
+          : null,
+      openrouter:
+        typeof e[OPENAI_SETTINGS_KEYS.openrouterApiKeyHint] === "string"
+          ? String(e[OPENAI_SETTINGS_KEYS.openrouterApiKeyHint])
+          : null,
+      groq:
+        typeof e[OPENAI_SETTINGS_KEYS.groqApiKeyHint] === "string"
+          ? String(e[OPENAI_SETTINGS_KEYS.groqApiKeyHint])
+          : null,
+    });
+    setEnvFallbacks({
+      openai: Boolean(e.openai_env_fallback),
+      openrouter: Boolean(e.openrouter_env_fallback),
+      groq: Boolean(e.groq_env_fallback),
+    });
+    setOpenaiApiKey("");
+    setOpenrouterApiKey("");
+    setGroqApiKey("");
   }, [settings.data]);
 
   const saveMut = useMutation({
@@ -104,6 +175,73 @@ export function SuperAdminSettingsPage(): JSX.Element {
     },
     onError: (err) => setPlanMessage(err instanceof Error ? err.message : "Save failed"),
   });
+
+  const saveOpenaiMut = useMutation({
+    mutationFn: () => {
+      const payload: Record<string, unknown> = {
+        [OPENAI_SETTINGS_KEYS.enabled]: openaiEnabled,
+        [OPENAI_SETTINGS_KEYS.provider]: llmProvider,
+        [OPENAI_SETTINGS_KEYS.model]:
+          openaiModel.trim() || defaultModelForProvider(llmProvider),
+      };
+      if (openaiApiKey.trim()) payload[OPENAI_SETTINGS_KEYS.apiKey] = openaiApiKey.trim();
+      if (openrouterApiKey.trim()) {
+        payload[OPENAI_SETTINGS_KEYS.openrouterApiKey] = openrouterApiKey.trim();
+      }
+      if (groqApiKey.trim()) payload[OPENAI_SETTINGS_KEYS.groqApiKey] = groqApiKey.trim();
+      return updatePlatformSettings({ entries: payload });
+    },
+    onSuccess: async () => {
+      setOpenaiMessage(
+        `LLM settings saved (${AI_LLM_PROVIDER_META[llmProvider].label}). Restaurant AI will use this provider.`,
+      );
+      setOpenaiApiKey("");
+      setOpenrouterApiKey("");
+      setGroqApiKey("");
+      await qc.invalidateQueries({ queryKey: ["platform", "settings"] });
+      await qc.invalidateQueries({ queryKey: ["restaurant-ai-status"] });
+    },
+    onError: (err) => setOpenaiMessage(err instanceof Error ? err.message : "Save failed"),
+  });
+
+  const clearOpenaiKeyMut = useMutation({
+    mutationFn: (provider: AiLlmProvider) => {
+      const keyField =
+        provider === "openrouter"
+          ? OPENAI_SETTINGS_KEYS.openrouterApiKey
+          : provider === "groq"
+            ? OPENAI_SETTINGS_KEYS.groqApiKey
+            : OPENAI_SETTINGS_KEYS.apiKey;
+      return updatePlatformSettings({
+        entries: { [keyField]: OPENAI_API_KEY_CLEAR },
+      });
+    },
+    onSuccess: async (_data, provider) => {
+      const meta = AI_LLM_PROVIDER_META[provider];
+      setOpenaiMessage(
+        `Stored ${meta.label} API key cleared. Env ${meta.keyEnv} will be used if present.`,
+      );
+      if (provider === "openai") setOpenaiApiKey("");
+      if (provider === "openrouter") setOpenrouterApiKey("");
+      if (provider === "groq") setGroqApiKey("");
+      await qc.invalidateQueries({ queryKey: ["platform", "settings"] });
+      await qc.invalidateQueries({ queryKey: ["restaurant-ai-status"] });
+    },
+    onError: (err) => setOpenaiMessage(err instanceof Error ? err.message : "Clear failed"),
+  });
+
+  function onProviderChange(next: AiLlmProvider): void {
+    setLlmProvider(next);
+    setOpenaiModel(defaultModelForProvider(next));
+    setOpenaiMessage(null);
+  }
+
+  const modelSuggestions =
+    llmProvider === "openrouter"
+      ? ["openai/gpt-4o-mini", "openai/gpt-4o", "anthropic/claude-3.5-sonnet", "google/gemini-2.0-flash-001"]
+      : llmProvider === "groq"
+        ? ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768", "gemma2-9b-it"]
+        : ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"];
 
   function savePoweredBy(): void {
     const next = saveReceiptBranding({ poweredBy });
@@ -133,6 +271,166 @@ export function SuperAdminSettingsPage(): JSX.Element {
       </div>
 
       <SuperAdminAuthenticatorCard />
+
+      <section className={`${saCardClass} space-y-4`}>
+        <div>
+          <h3 className={saHeadingClass}>LLM / Restaurant AI</h3>
+          <p className={`mt-1 text-xs ${saMutedClass}`}>
+            Choose <strong>OpenAI</strong>, <strong>OpenRouter</strong>, or <strong>Groq</strong>, set
+            the model, and store API keys. Active provider key → matching env fallback. Raw keys are
+            never shown again after save.
+          </p>
+        </div>
+        {settings.isLoading ? (
+          <p className={saMutedClass}>Loading…</p>
+        ) : (
+          <div className="space-y-3">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={openaiEnabled}
+                onChange={(e) => {
+                  setOpenaiEnabled(e.target.checked);
+                  setOpenaiMessage(null);
+                }}
+              />
+              <span className={saLabelClass}>Enable LLM features</span>
+            </label>
+
+            <label className="block text-sm">
+              <span className={saLabelClass}>Active provider</span>
+              <select
+                className={saInputClass}
+                value={llmProvider}
+                onChange={(e) => onProviderChange(parseAiLlmProvider(e.target.value))}
+              >
+                {AI_LLM_PROVIDERS.map((id) => (
+                  <option key={id} value={id}>
+                    {AI_LLM_PROVIDER_META[id].label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block text-sm">
+              <span className={saLabelClass}>Model ({AI_LLM_PROVIDER_META[llmProvider].label})</span>
+              <input
+                className={saInputClass}
+                value={openaiModel}
+                onChange={(e) => {
+                  setOpenaiModel(e.target.value);
+                  setOpenaiMessage(null);
+                }}
+                placeholder={defaultModelForProvider(llmProvider)}
+                list="llm-model-suggestions"
+              />
+              <datalist id="llm-model-suggestions">
+                {modelSuggestions.map((m) => (
+                  <option key={m} value={m} />
+                ))}
+              </datalist>
+              <span className={`mt-1 block text-xs ${saMutedClass}`}>
+                Suggested default: {defaultModelForProvider(llmProvider)}. You can type any model id
+                the provider supports.
+              </span>
+            </label>
+
+            {(
+              [
+                {
+                  id: "openai" as const,
+                  label: "OpenAI API key",
+                  value: openaiApiKey,
+                  setValue: setOpenaiApiKey,
+                  placeholder: "sk-…",
+                },
+                {
+                  id: "openrouter" as const,
+                  label: "OpenRouter API key",
+                  value: openrouterApiKey,
+                  setValue: setOpenrouterApiKey,
+                  placeholder: "sk-or-…",
+                },
+                {
+                  id: "groq" as const,
+                  label: "Groq API key",
+                  value: groqApiKey,
+                  setValue: setGroqApiKey,
+                  placeholder: "gsk_…",
+                },
+              ] as const
+            ).map((row) => (
+              <label key={row.id} className="block text-sm">
+                <span className={saLabelClass}>
+                  {row.label}
+                  {llmProvider === row.id ? " (active)" : ""}
+                </span>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  className={saInputClass}
+                  value={row.value}
+                  onChange={(e) => {
+                    row.setValue(e.target.value);
+                    setOpenaiMessage(null);
+                  }}
+                  placeholder={
+                    keysConfigured[row.id]
+                      ? "Leave blank to keep the current key"
+                      : row.placeholder
+                  }
+                />
+                <span className={`mt-1 flex flex-wrap items-center gap-2 text-xs ${saMutedClass}`}>
+                  <span>
+                    {keysConfigured[row.id]
+                      ? `Stored: ${keyHints[row.id] ?? "configured"}`
+                      : "No Super Admin key stored."}
+                    {envFallbacks[row.id]
+                      ? ` Env ${AI_LLM_PROVIDER_META[row.id].keyEnv} fallback present.`
+                      : ` No ${AI_LLM_PROVIDER_META[row.id].keyEnv} env fallback.`}
+                  </span>
+                  <button
+                    type="button"
+                    className="underline-offset-2 hover:underline disabled:opacity-40"
+                    disabled={!keysConfigured[row.id] || clearOpenaiKeyMut.isPending}
+                    onClick={() => {
+                      setOpenaiMessage(null);
+                      clearOpenaiKeyMut.mutate(row.id);
+                    }}
+                  >
+                    Clear
+                  </button>
+                </span>
+              </label>
+            ))}
+
+            {openaiMessage ? (
+              <p
+                className={`text-sm ${
+                  /fail|error/i.test(openaiMessage)
+                    ? "text-red-600 dark:text-red-300"
+                    : "text-emerald-700 dark:text-emerald-300"
+                }`}
+              >
+                {openaiMessage}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={saBtnPrimaryClass}
+                disabled={saveOpenaiMut.isPending}
+                onClick={() => {
+                  setOpenaiMessage(null);
+                  saveOpenaiMut.mutate();
+                }}
+              >
+                {saveOpenaiMut.isPending ? "Saving…" : "Save LLM settings"}
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
 
       <section className={`${saWarnPanelClass} space-y-3`}>
         <div>

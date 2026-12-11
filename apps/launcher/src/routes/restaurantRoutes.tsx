@@ -5,6 +5,11 @@ import { lazy } from "react";
 const PopsDashboardPage = lazy(() =>
   import("../pops/pages/PopsDashboardPage").then((m) => ({ default: m.PopsDashboardPage })),
 );
+const RestaurantAiAssistantPage = lazy(() =>
+  import("../pops/pages/modules/RestaurantAiAssistantPage").then((m) => ({
+    default: m.RestaurantAiAssistantPage,
+  })),
+);
 const MenuPage = lazy(() => import("../pops/pages/modules/MenuPage").then((m) => ({ default: m.MenuPage })));
 const PosPage = lazy(() => import("../pops/pages/modules/PosPage").then((m) => ({ default: m.PosPage })));
 const CashDrawerPage = lazy(() =>
@@ -181,6 +186,7 @@ export function restaurantRoutes(): JSX.Element {
       <Route path="inventory/stock-count" element={<StockCountPage />} />
       <Route path="inventory/reports" element={<InventoryReportsPage />} />
       <Route path="inventory/audit-logs" element={<InventoryAuditLogsPage />} />
+      <Route path="assistant" element={<RestaurantAiAssistantPage />} />
       <Route path="purchase" element={<PurchasePage />} />
       <Route path="accounting" element={<AccountingPage />} />
       <Route path="accounting/sales" element={<SalesAccountingPage />} />

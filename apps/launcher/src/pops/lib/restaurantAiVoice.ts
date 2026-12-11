@@ -1,0 +1,134 @@
+export type SpeechLocale = "en" | "ur";
+
+export function speechLangForLocale(locale: SpeechLocale): string {
+  return locale === "ur" ? "ur-PK" : "en-US";
+}
+
+type SpeechRecognitionLike = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+};
+
+function getSpeechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
+  const w = window as unknown as {
+    SpeechRecognition?: new () => SpeechRecognitionLike;
+    webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+export function isSpeechRecognitionSupported(): boolean {
+  return Boolean(getSpeechRecognitionCtor());
+}
+
+export function isSpeechSynthesisSupported(): boolean {
+  return typeof window !== "undefined" && "speechSynthesis" in window;
+}
+
+export type VoiceListenHandle = {
+  stop: () => void;
+};
+
+export function startVoiceListening(input: {
+  locale: SpeechLocale;
+  onPartial?: (text: string) => void;
+  onFinal: (text: string) => void;
+  onError: (message: string) => void;
+  onEnd?: () => void;
+}): VoiceListenHandle | null {
+  const Ctor = getSpeechRecognitionCtor();
+  if (!Ctor) {
+    input.onError("Speech recognition is not supported in this browser.");
+    return null;
+  }
+
+  const recognition = new Ctor();
+  recognition.lang = speechLangForLocale(input.locale);
+  recognition.continuous = false;
+  recognition.interimResults = true;
+
+  recognition.onresult = (event) => {
+    let interim = "";
+    let finalText = "";
+    for (let i = 0; i < event.results.length; i++) {
+      const result = event.results[i];
+      const transcript = result?.[0]?.transcript ?? "";
+      // Final results typically appear last; browsers vary — treat last chunk as final when available.
+      if (i === event.results.length - 1) {
+        finalText = transcript;
+      } else {
+        interim += transcript;
+      }
+    }
+    if (interim && input.onPartial) input.onPartial(interim);
+    if (finalText) input.onFinal(finalText.trim());
+  };
+
+  recognition.onerror = (event) => {
+    const code = event.error ?? "unknown";
+    if (code === "not-allowed" || code === "service-not-allowed") {
+      input.onError("Microphone permission denied.");
+    } else if (code === "no-speech") {
+      input.onError("No speech detected. Try again.");
+    } else {
+      input.onError(`Speech recognition error: ${code}`);
+    }
+  };
+
+  recognition.onend = () => input.onEnd?.();
+
+  try {
+    recognition.start();
+  } catch {
+    input.onError("Could not start microphone capture.");
+    return null;
+  }
+
+  return {
+    stop: () => {
+      try {
+        recognition.stop();
+      } catch {
+        try {
+          recognition.abort();
+        } catch {
+          /* ignore */
+        }
+      }
+    },
+  };
+}
+
+export function speakText(text: string, locale: SpeechLocale): void {
+  if (!isSpeechSynthesisSupported()) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = speechLangForLocale(locale);
+  const voices = window.speechSynthesis.getVoices();
+  const preferred =
+    voices.find((v) => v.lang.toLowerCase().startsWith(locale === "ur" ? "ur" : "en")) ?? null;
+  if (preferred) utter.voice = preferred;
+  window.speechSynthesis.speak(utter);
+}
+
+export function stopSpeaking(): void {
+  if (!isSpeechSynthesisSupported()) return;
+  window.speechSynthesis.cancel();
+}
+
+export function pauseSpeaking(): void {
+  if (!isSpeechSynthesisSupported()) return;
+  window.speechSynthesis.pause();
+}
+
+export function resumeSpeaking(): void {
+  if (!isSpeechSynthesisSupported()) return;
+  window.speechSynthesis.resume();
+}

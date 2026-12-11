@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Suspense, useEffect, useRef, useState, startTransition } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { RouteFallback } from "../../components/RouteFallback";
-import { getBusinessSystem } from "../../lib/businessSystems";
+import { getBusinessSystem, isRestaurantFamilySystem } from "../../lib/businessSystems";
+import { canAccessNavPath } from "../lib/roleAccess";
 import { resolveAssignedBusinessSystemId } from "../../lib/assignedSystem";
 import { businessLogoLetter } from "../../lib/businessLogoLetter";
 import { getEffectiveSystemLock, getInstalledSystemId } from "../../lib/deviceInstall";
@@ -410,6 +411,16 @@ export function PopsShell(): JSX.Element {
               </div>
 
               <div className="hidden flex-nowrap items-center gap-0.5 lg:flex">
+                {isRestaurantFamilySystem(systemId) &&
+                canAccessNavPath("assistant", claims?.permissions ?? []) ? (
+                  <Button
+                    variant="ghost"
+                    className="h-8 px-2 text-xs"
+                    onClick={() => go("/pops/assistant")}
+                  >
+                    AI Assistant
+                  </Button>
+                ) : null}
                 <Button
                   variant="ghost"
                   className="h-8 px-2 text-xs"

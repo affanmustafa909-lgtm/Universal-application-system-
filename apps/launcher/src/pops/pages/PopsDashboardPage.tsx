@@ -8,6 +8,7 @@ import { fetchAccountingDashboard } from "../api/accounting";
 import { fetchCompletedOrders } from "../api/billing";
 import { fetchKitchenTickets } from "../api/kitchen";
 import { fetchDashboard, SessionExpiredError, isSessionExpiredError } from "../api/operations";
+import { AiInsightsPanel } from "../components/dashboard/AiInsightsPanel";
 import { DashboardChartsGrid } from "../components/dashboard/DashboardChartsGrid";
 import { summarizePendingOrders } from "../lib/pendingOrdersMetrics";
 import {
@@ -426,6 +427,10 @@ export function PopsDashboardPage(): JSX.Element {
                 pendingTickets={pendingQuery.data ?? []}
                 businessDay={businessDay}
               />
+            ) : null}
+
+            {branch?.code ? (
+              <AiInsightsPanel branchCode={branch.code} from={fromDate} to={toDate} />
             ) : null}
 
             {accountingQuery.data &&

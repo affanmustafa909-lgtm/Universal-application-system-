@@ -20,6 +20,10 @@ export function prefetchPopsPath(to: string): void {
     warm("dashboard", () => import("../pops/pages/PopsDashboardPage"));
     return;
   }
+  if (path === "assistant" || path.startsWith("assistant/")) {
+    warm("assistant", () => import("../pops/pages/modules/RestaurantAiAssistantPage"));
+    return;
+  }
   if (path === "pos" || path.startsWith("pos/")) {
     warm("pos", () => import("../pops/pages/modules/PosPage"));
     return;
