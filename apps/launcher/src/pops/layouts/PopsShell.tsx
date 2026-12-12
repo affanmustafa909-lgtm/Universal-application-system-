@@ -391,22 +391,14 @@ export function PopsShell(): JSX.Element {
                     <DistGlobalSearch />
                   </div>
                 ) : null}
-                <LiveServerBadge compact />
+                <OnlineStatusDot />
                 <div className="hidden sm:block">
                   <UiZoomControls compact />
                 </div>
-                <ThemeToggle compact />
                 <PopsAlertCenter />
               </div>
 
-              <div className="hidden flex-nowrap items-center gap-0.5 lg:flex">
-                <Button
-                  variant="ghost"
-                  className="h-8 px-2 text-xs"
-                  onClick={() => go("/pops/branches")}
-                >
-                  Switch branch
-                </Button>
+              <div className="hidden flex-nowrap items-center gap-1 lg:flex">
                 {canSwitchSystem ? (
                   <Button
                     variant="ghost"
@@ -428,6 +420,13 @@ export function PopsShell(): JSX.Element {
                     AZRA AI
                   </Button>
                 ) : null}
+                <Button
+                  variant="ghost"
+                  className="h-8 px-2 text-xs"
+                  onClick={() => go("/pops/branches")}
+                >
+                  Switch branch
+                </Button>
                 <UserProfileMenu
                   showSwitchSystem={canSwitchSystem}
                   onSwitchSystem={switchSystem}
@@ -446,33 +445,29 @@ export function PopsShell(): JSX.Element {
                     AZRA AI
                   </Button>
                 ) : null}
-                <div className="relative" ref={moreRef}>
-                  <Button
-                    variant="ghost"
-                    className="h-8 px-2 text-xs"
-                    aria-expanded={headerMoreOpen}
-                    aria-haspopup="menu"
-                    onClick={() => setHeaderMoreOpen((v) => !v)}
-                  >
-                    More
-                  </Button>
-                  {headerMoreOpen ? (
-                    <div
-                      role="menu"
-                      className="absolute right-0 z-40 mt-1 w-48 overflow-hidden rounded-xl border border-[color:var(--line)] bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+                <Button
+                  variant="ghost"
+                  className="h-8 px-2 text-xs"
+                  onClick={() => go("/pops/branches")}
+                >
+                  Switch branch
+                </Button>
+                {canSwitchSystem ? (
+                  <div className="relative" ref={moreRef}>
+                    <Button
+                      variant="ghost"
+                      className="h-8 px-2 text-xs"
+                      aria-expanded={headerMoreOpen}
+                      aria-haspopup="menu"
+                      onClick={() => setHeaderMoreOpen((v) => !v)}
                     >
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
-                        onClick={() => {
-                          setHeaderMoreOpen(false);
-                          go("/pops/branches");
-                        }}
+                      More
+                    </Button>
+                    {headerMoreOpen ? (
+                      <div
+                        role="menu"
+                        className="absolute right-0 z-40 mt-1 w-48 overflow-hidden rounded-xl border border-[color:var(--line)] bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900"
                       >
-                        Switch branch
-                      </button>
-                      {canSwitchSystem ? (
                         <button
                           type="button"
                           role="menuitem"
@@ -484,10 +479,10 @@ export function PopsShell(): JSX.Element {
                         >
                           Switch system
                         </button>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
                 <UserProfileMenu
                   showSwitchSystem={canSwitchSystem}
                   onSwitchSystem={switchSystem}
@@ -509,7 +504,7 @@ export function PopsShell(): JSX.Element {
               <VendorBrandMark compact />
             </div>
             <div className="flex items-center gap-2">
-              <LiveServerBadge compact />
+              <OnlineStatusDot />
               <div className="hidden sm:block">
                 <UiZoomControls compact />
               </div>
