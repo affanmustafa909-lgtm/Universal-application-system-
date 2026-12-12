@@ -7,6 +7,7 @@ import { clearDeviceInstall } from "./lib/deviceInstall";
 import { getApiBaseUrl } from "./lib/apiBase";
 import { ensureLocalStorageHeadroom, reclaimLocalStorageSpace } from "./lib/localStorageGuard";
 import { initUiSpacing } from "./lib/uiSpacing";
+import { initTheme } from "./lib/theme";
 import "./index.css";
 import "./theme-overrides.css";
 import "./shell-chrome.css";
@@ -16,6 +17,7 @@ import "./date-filters-bar.css";
 import "./dashboard-charts.css";
 
 installChunkLoadRecovery();
+initTheme();
 initUiSpacing();
 
 // Clear device lock / reclaim quota before stores hydrate so login can persist.

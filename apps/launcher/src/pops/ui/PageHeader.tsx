@@ -15,7 +15,6 @@ export function PageHeader({
       style={{
         gap: "var(--erp-heading-gap, 0.75rem)",
         paddingBottom: "var(--erp-heading-gap, 0.75rem)",
-        marginBottom: "var(--erp-section-gap, 1.25rem)",
       }}
     >
       <div className="min-w-0">

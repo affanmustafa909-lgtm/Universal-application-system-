@@ -410,7 +410,7 @@ export function RestaurantAiAssistantPage(): JSX.Element {
             </span>
             <div>
               <h1 className="text-base font-semibold tracking-tight text-[color:var(--ink)] dark:text-white">
-                AI Assistant
+                AZRA AI
               </h1>
               <p className={`text-[11px] leading-snug ${mutedClass}`}>
                 Live data · {branch?.name ?? "No branch"} ·{" "}

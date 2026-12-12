@@ -12,7 +12,7 @@ import {
   POS_FULLSCREEN_OPEN_EVENT,
 } from "../pops/lib/posTopExperience";
 import { useSessionStore } from "../stores/sessionStore";
-import { SyncStatusChip } from "./SyncStatusChip";
+import { OnlineStatusDot } from "./OnlineStatusDot";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function HistoryNavBar(): JSX.Element | null {
@@ -109,7 +109,7 @@ export function HistoryNavBar(): JSX.Element | null {
             <span className="sm:hidden">SA</span>
           </button>
         ) : null}
-        <SyncStatusChip />
+        <OnlineStatusDot />
         <ThemeToggle compact />
       </div>
     </header>

@@ -5,10 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { RouteFallback } from "../../components/RouteFallback";
 import { getBusinessSystem, isRestaurantFamilySystem } from "../../lib/businessSystems";
 import { canAccessNavPath } from "../lib/roleAccess";
-import { resolveAssignedBusinessSystemId } from "../../lib/assignedSystem";
 import { businessLogoLetter } from "../../lib/businessLogoLetter";
-import { getEffectiveSystemLock, getInstalledSystemId } from "../../lib/deviceInstall";
-import { roleSelectPath } from "../../lib/loginRoles";
 import { SOFTWARE_VENDOR_NAME } from "../../lib/productBrand";
 import {
   loadUiZoomIndex,
@@ -24,15 +21,16 @@ import { VendorBrandMark } from "../../components/VendorBrandMark";
 import { useSessionStore } from "../../stores/sessionStore";
 import { usePopsStore } from "../../stores/popsStore";
 import { useSystemStore } from "../../stores/systemStore";
-import { ThemeToggle } from "../../components/ThemeToggle";
-import { LiveServerBadge } from "../../components/LiveServerBadge";
+import { OnlineStatusDot } from "../../components/OnlineStatusDot";
 import { PopsAlertCenter } from "../components/PopsAlertCenter";
 import { LicencePaymentAlertBanner } from "../components/LicencePaymentAlertBanner";
 import { BranchAutoConnect } from "../components/BranchAutoConnect";
 import { BranchPrintBootstrap } from "../components/BranchPrintBootstrap";
 import { RestaurantAiFloatingWidget } from "../components/RestaurantAiFloatingWidget";
+import { UserProfileMenu } from "../components/UserProfileMenu";
 import { IconSparkles } from "../components/restaurantAiIcons";
 import { fetchBusinessProfile } from "../api/operations";
+import { isSuperAdminClaims } from "../../lib/jwt";
 import {
   loadPosHeaderVisible,
   POS_HEADER_VISIBLE_EVENT,
@@ -111,13 +109,8 @@ export function PopsShell(): JSX.Element {
     !online || offlineSession || connectionMode === "local_only";
   const systemId = useActiveSystemId();
   const system = getBusinessSystem(systemId);
-  const assignedSystemId = resolveAssignedBusinessSystemId(claims, {
-    preferred: systemId ?? getInstalledSystemId(),
-  });
-  const systemLocked =
-    assignedSystemId != null
-      ? assignedSystemId !== "restaurant"
-      : Boolean(getEffectiveSystemLock());
+  /** Switch system is Super Admin only — never show inside ERP for tenant users (even universal builds). */
+  const canSwitchSystem = isSuperAdminClaims(claims);
   const [sidebarOpen, setSidebarOpen] = useState(readSidebarVisible);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [headerMoreOpen, setHeaderMoreOpen] = useState(false);
@@ -211,15 +204,6 @@ export function PopsShell(): JSX.Element {
   function go(to: string, opts?: { replace?: boolean }): void {
     startTransition(() => {
       navigate(to, opts);
-    });
-  }
-
-  function signOut(): void {
-    const returnTo = getEffectiveSystemLock() ?? systemId;
-    clearSession();
-    clearBranch();
-    startTransition(() => {
-      navigate(roleSelectPath(returnTo), { replace: true });
     });
   }
 
@@ -416,6 +400,23 @@ export function PopsShell(): JSX.Element {
               </div>
 
               <div className="hidden flex-nowrap items-center gap-0.5 lg:flex">
+                <Button
+                  variant="ghost"
+                  className="h-8 px-2 text-xs"
+                  onClick={() => go("/pops/branches")}
+                >
+                  Switch branch
+                </Button>
+                {canSwitchSystem ? (
+                  <Button
+                    variant="ghost"
+                    className="h-8 px-2 text-xs"
+                    title="Open system picker (Super Admin)"
+                    onClick={switchSystem}
+                  >
+                    Switch system
+                  </Button>
+                ) : null}
                 {isRestaurantFamilySystem(systemId) &&
                 canAccessNavPath("assistant", claims?.permissions ?? []) ? (
                   <Button
@@ -424,101 +425,73 @@ export function PopsShell(): JSX.Element {
                     onClick={() => go("/pops/assistant")}
                   >
                     <IconSparkles className="h-3.5 w-3.5" />
-                    AI Assistant
+                    AZRA AI
                   </Button>
                 ) : null}
-                <Button
-                  variant="ghost"
-                  className="h-8 px-2 text-xs"
-                  onClick={() => go("/pops/branches")}
-                >
-                  Switch branch
-                </Button>
-                {systemLocked ? null : (
+                <UserProfileMenu
+                  showSwitchSystem={canSwitchSystem}
+                  onSwitchSystem={switchSystem}
+                />
+              </div>
+
+              <div className="flex items-center gap-1 lg:hidden">
+                {isRestaurantFamilySystem(systemId) &&
+                canAccessNavPath("assistant", claims?.permissions ?? []) ? (
+                  <Button
+                    variant="ghost"
+                    className="h-8 gap-1 px-2 text-xs"
+                    onClick={() => go("/pops/assistant")}
+                  >
+                    <IconSparkles className="h-3.5 w-3.5" />
+                    AZRA AI
+                  </Button>
+                ) : null}
+                <div className="relative" ref={moreRef}>
                   <Button
                     variant="ghost"
                     className="h-8 px-2 text-xs"
-                    title="Signs out so you can open another system"
-                    onClick={switchSystem}
+                    aria-expanded={headerMoreOpen}
+                    aria-haspopup="menu"
+                    onClick={() => setHeaderMoreOpen((v) => !v)}
                   >
-                    Switch system
+                    More
                   </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  className="h-8 px-2 text-xs"
-                  onClick={() => go("/platform")}
-                >
-                  Module runtime
-                </Button>
-                <Button variant="ghost" className="h-8 px-2 text-xs" onClick={signOut}>
-                  Sign out
-                </Button>
-              </div>
-
-              <div className="relative lg:hidden" ref={moreRef}>
-                <Button
-                  variant="ghost"
-                  className="h-8 px-2 text-xs"
-                  aria-expanded={headerMoreOpen}
-                  aria-haspopup="menu"
-                  onClick={() => setHeaderMoreOpen((v) => !v)}
-                >
-                  More
-                </Button>
-                {headerMoreOpen ? (
-                  <div
-                    role="menu"
-                    className="absolute right-0 z-40 mt-1 w-48 overflow-hidden rounded-xl border border-[color:var(--line)] bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900"
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
-                      onClick={() => {
-                        setHeaderMoreOpen(false);
-                        go("/pops/branches");
-                      }}
+                  {headerMoreOpen ? (
+                    <div
+                      role="menu"
+                      className="absolute right-0 z-40 mt-1 w-48 overflow-hidden rounded-xl border border-[color:var(--line)] bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900"
                     >
-                      Switch branch
-                    </button>
-                    {systemLocked ? null : (
                       <button
                         type="button"
                         role="menuitem"
                         className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
                         onClick={() => {
                           setHeaderMoreOpen(false);
-                          switchSystem();
+                          go("/pops/branches");
                         }}
                       >
-                        Switch system
+                        Switch branch
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
-                      onClick={() => {
-                        setHeaderMoreOpen(false);
-                        go("/platform");
-                      }}
-                    >
-                      Module runtime
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="block w-full px-3 py-2 text-left text-xs font-medium text-rose-600 hover:bg-[var(--bg)] dark:text-rose-400 dark:hover:bg-slate-800"
-                      onClick={() => {
-                        setHeaderMoreOpen(false);
-                        signOut();
-                      }}
-                    >
-                      Sign out
-                    </button>
-                  </div>
-                ) : null}
+                      {canSwitchSystem ? (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
+                          onClick={() => {
+                            setHeaderMoreOpen(false);
+                            switchSystem();
+                          }}
+                        >
+                          Switch system
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+                <UserProfileMenu
+                  showSwitchSystem={canSwitchSystem}
+                  onSwitchSystem={switchSystem}
+                />
               </div>
             </div>
           </header>
@@ -557,11 +530,17 @@ export function PopsShell(): JSX.Element {
                 : "pops-erp-main flex min-h-0 flex-1 flex-col overflow-hidden px-3 py-3 sm:px-4 sm:py-4 md:px-6 md:py-5"
           }
         >
-          <div className="pops-main-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+          <div
+            className={
+              isPosRoute
+                ? "pops-main-scroll flex min-h-0 flex-1 flex-col overflow-hidden overscroll-contain"
+                : "pops-main-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
+            }
+          >
             <div
               className={
                 isFillMainRoute
-                  ? "pops-main-scroll-inner flex min-h-0 min-w-0 flex-1 flex-col"
+                  ? "pops-main-scroll-inner flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
                   : "pops-main-scroll-inner flex min-h-0 min-w-0 flex-1 flex-col pb-[max(5.5rem,calc(env(safe-area-inset-bottom,0px)+4.75rem))]"
               }
             >

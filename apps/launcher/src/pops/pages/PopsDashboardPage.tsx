@@ -233,7 +233,7 @@ export function PopsDashboardPage(): JSX.Element {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="erp-page-stack">
       <PageHeader
         title="Operations dashboard"
         subtitle={`Signed in as ${signedInAs} · Branch ${branch?.name ?? "—"}`}

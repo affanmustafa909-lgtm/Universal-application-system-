@@ -359,7 +359,7 @@ function AnalyticsBody({ insights }: { insights: RestaurantAiInsights }): JSX.El
             to="/pops/assistant"
             className="rounded-full bg-[color:var(--brand)] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-95"
           >
-            Open AI Assistant →
+            Open AZRA AI →
           </Link>
         </div>
       </div>

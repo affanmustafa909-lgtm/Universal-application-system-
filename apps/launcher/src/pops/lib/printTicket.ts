@@ -57,6 +57,7 @@ import {
 } from "./thermalPrintSettings";
 import { sampleBillPrintInput } from "./billSampleReceipt";
 import { useSessionStore } from "../../stores/sessionStore";
+import { loadUserDisplayName } from "../../lib/userDisplayName";
 import { printBusinessDisplayName } from "./printBusinessName";
 
 export type PrintLine = {
@@ -2825,14 +2826,20 @@ function lookupCachedPrintName(userId: string): string {
 export function resolveSessionPrintName(userIdOrEmail: string | undefined | null): string {
   const raw = (userIdOrEmail ?? "").trim();
   if (!raw) return "";
-  if (raw.includes("@")) return prettyNameFromEmail(raw);
+  if (raw.includes("@")) {
+    return loadUserDisplayName(raw) || prettyNameFromEmail(raw);
+  }
+  const override = loadUserDisplayName(raw);
+  if (override) return override;
   const cached = lookupCachedPrintName(raw);
   if (cached) return cached;
   // UUID without a resolved name — try current session email, never show the id.
   if (isUuidLike(raw)) {
     try {
       const sessionEmail = useSessionStore.getState().email?.trim();
-      if (sessionEmail) return prettyNameFromEmail(sessionEmail);
+      if (sessionEmail) {
+        return loadUserDisplayName(sessionEmail) || prettyNameFromEmail(sessionEmail);
+      }
     } catch {
       // ignore (non-browser)
     }

@@ -90,8 +90,35 @@ html[data-theme="dark"] .dist-drawer-backdrop {
 
 /* ── Text ─────────────────────────────────────────────────────────────── */
 
+/* Ensure restaurant/default light tokens stay dark-on-light (CSS vars, not only Tailwind). */
+html[data-theme="light"]:not([data-erp="ice-cream-bar"]) {
+  --ink: #172033;
+  --muted: #475569;
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --line: #d9e1ea;
+  --sidebar: #ffffff;
+  --sidebar-fg: #172033;
+  --sidebar-muted: #64748b;
+  --sidebar-line: #d9e1ea;
+  --brand-cream: #fff7e6;
+  --brand-peach: #fbbf24;
+}
+
+/* Main panes always inherit readable ink when children omit a color class */
+html[data-theme="light"] .pops-erp-main,
+html[data-theme="light"] .pops-main-scroll,
+html[data-theme="light"] .pops-main-scroll-inner {
+  color: var(--ink);
+}
+
 /* Legacy dark-first pages: remap white text on light surfaces, keep accent buttons */
-html[data-theme="light"] .text-white {
+html[data-theme="light"] .text-white,
+html[data-theme="light"] .text-white\/50,
+html[data-theme="light"] .text-white\/60,
+html[data-theme="light"] .text-white\/70,
+html[data-theme="light"] .text-white\/80,
+html[data-theme="light"] .text-white\/90 {
   color: #172033 !important;
 }
 
@@ -105,7 +132,13 @@ html[data-theme="light"] [class*="bg-rose-"].text-white,
 html[data-theme="light"] [class*="bg-red-5"].text-white,
 html[data-theme="light"] [class*="bg-amber-5"].text-white,
 html[data-theme="light"] [class*="bg-sky-5"].text-white,
-html[data-theme="light"] [class*="bg-violet-"].text-white {
+html[data-theme="light"] [class*="bg-violet-"].text-white,
+html[data-theme="light"] [class*="bg-indigo-"][class*="text-white"],
+html[data-theme="light"] [class*="bg-emerald-"][class*="text-white"],
+html[data-theme="light"] [class*="bg-red-5"][class*="text-white"],
+html[data-theme="light"] [class*="bg-amber-5"][class*="text-white"],
+html[data-theme="light"] [class*="bg-sky-5"][class*="text-white"],
+html[data-theme="light"] [class*="bg-violet-"][class*="text-white"] {
   color: #ffffff !important;
 }
 
@@ -116,23 +149,38 @@ html[data-theme="light"] .text-red-200\/90 {
 }
 
 html[data-theme="light"] .text-slate-50,
-html[data-theme="light"] .text-slate-100 {
+html[data-theme="light"] .text-slate-50\/80,
+html[data-theme="light"] .text-slate-50\/90,
+html[data-theme="light"] .text-slate-100,
+html[data-theme="light"] .text-slate-100\/80,
+html[data-theme="light"] .text-slate-100\/90 {
   color: #1e293b !important;
 }
 
-html[data-theme="light"] .text-slate-200 {
+html[data-theme="light"] .text-slate-200,
+html[data-theme="light"] .text-slate-200\/70,
+html[data-theme="light"] .text-slate-200\/80,
+html[data-theme="light"] .text-slate-200\/90 {
   color: #334155 !important;
 }
 
-html[data-theme="light"] .text-slate-300 {
-  color: #475569 !important;
+html[data-theme="light"] .text-slate-300,
+html[data-theme="light"] .text-slate-300\/70,
+html[data-theme="light"] .text-slate-300\/80,
+html[data-theme="light"] .text-slate-300\/90 {
+  color: #334155 !important;
 }
 
-html[data-theme="light"] .text-slate-400 {
+html[data-theme="light"] .text-slate-400,
+html[data-theme="light"] .text-slate-400\/70,
+html[data-theme="light"] .text-slate-400\/80,
+html[data-theme="light"] .text-slate-400\/90 {
   color: #475569 !important;
 }
 
 html[data-theme="light"] .text-slate-500,
+html[data-theme="light"] .text-slate-500\/80,
+html[data-theme="light"] .text-slate-500\/90,
 html[data-theme="light"] .text-slate-600 {
   color: #334155 !important;
 }
@@ -147,26 +195,35 @@ html[data-theme="light"] .text-slate-900 {
 html[data-theme="light"] h1,
 html[data-theme="light"] h2,
 html[data-theme="light"] h3 {
-  color: #172033;
+  color: var(--ink, #172033);
 }
 
 html[data-theme="light"] .text-amber-100,
+html[data-theme="light"] .text-amber-100\/80,
+html[data-theme="light"] .text-amber-100\/90,
 html[data-theme="light"] .text-amber-200,
+html[data-theme="light"] .text-amber-200\/60,
 html[data-theme="light"] .text-amber-200\/80,
 html[data-theme="light"] .text-amber-200\/90,
-html[data-theme="light"] .text-amber-300 {
-  color: #d97706 !important;
+html[data-theme="light"] .text-amber-300,
+html[data-theme="light"] .text-amber-300\/80,
+html[data-theme="light"] .text-amber-300\/90 {
+  color: #b45309 !important;
 }
 
 html[data-theme="light"] .text-amber-800,
+html[data-theme="light"] .text-amber-800\/80,
+html[data-theme="light"] .text-amber-800\/90,
 html[data-theme="light"] .text-amber-900,
+html[data-theme="light"] .text-amber-900\/90,
 html[data-theme="light"] .text-amber-950 {
   color: #451a03 !important;
 }
 
 html[data-theme="light"] .text-amber-400,
+html[data-theme="light"] .text-amber-400\/80,
 html[data-theme="light"] .text-amber-400\/90 {
-  color: #64748b !important;
+  color: #92400e !important;
 }
 
 html[data-theme="light"] .text-emerald-200,
@@ -239,8 +296,30 @@ html[data-theme="light"] .text-violet-400 {
 
 html[data-theme="light"] .placeholder\:text-slate-400::placeholder,
 html[data-theme="light"] .placeholder\:text-slate-500::placeholder,
-html[data-theme="light"] .placeholder\:text-slate-600::placeholder {
+html[data-theme="light"] .placeholder\:text-slate-600::placeholder,
+html[data-theme="light"] .placeholder\:text-slate-300::placeholder,
+html[data-theme="light"] .placeholder\:text-white::placeholder,
+html[data-theme="light"] .placeholder\:text-white\/50::placeholder,
+html[data-theme="light"] .placeholder\:text-white\/60::placeholder {
   color: #64748b !important;
+}
+
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder {
+  color: var(--muted, #64748b);
+  opacity: 1;
+}
+
+/* Labels / helper copy that stayed pale on remapped white cards */
+html[data-theme="light"] label,
+html[data-theme="light"] legend {
+  color: inherit;
+}
+
+html[data-theme="light"] .text-\[11px\].text-slate-400,
+html[data-theme="light"] .text-xs.text-slate-400,
+html[data-theme="light"] .text-\[10px\].text-slate-500 {
+  color: #475569 !important;
 }
 
 /* Status badges: ensure readable text on tinted light backgrounds */

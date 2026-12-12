@@ -303,6 +303,18 @@
     color-scheme: light;
   }
 
+  html[data-theme="light"]:not([data-erp="ice-cream-bar"]) {
+    --ink: #172033;
+    --muted: #475569;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --line: #d9e1ea;
+    --sidebar: #ffffff;
+    --sidebar-fg: #172033;
+    --sidebar-muted: #64748b;
+    --sidebar-line: #d9e1ea;
+  }
+
   html[data-theme="light"] body,
   html[data-theme="light"] #root,
   html[data-theme="dark"] body,
@@ -338,6 +350,12 @@
 
   .pops-main-scroll-inner {
     min-height: min-content;
+  }
+
+  /* POS fill route: keep page height inside the shell (no 100vh overflow / clipped Pay). */
+  .pops-erp-main--fill > .pops-main-scroll > .pops-main-scroll-inner {
+    min-height: 0;
+    height: 100%;
   }
 
   /* Consistent restaurant-family page / card / heading spacing */

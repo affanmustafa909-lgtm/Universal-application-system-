@@ -2579,7 +2579,7 @@ export function PosPage(): JSX.Element {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-4.25rem)] flex-col gap-2">
+    <div className="flex h-full min-h-0 flex-1 flex-col gap-2 overflow-hidden p-2 sm:p-2.5">
       {terminalBlocked ? (
         <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200">
           This terminal is not authorized for POS access. Ask an admin to authorize it under Settings →
@@ -2587,7 +2587,7 @@ export function PosPage(): JSX.Element {
         </div>
       ) : null}
       {/* Compact toolbar */}
-      <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-xl border border-[var(--line)] bg-white px-2.5 py-2 shadow-card dark:border-slate-800/80 dark:bg-slate-900/40">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-xl border border-[var(--line)] bg-white px-2.5 py-1.5 shadow-card dark:border-slate-800/80 dark:bg-slate-900/40">
         <button
           type="button"
           className={POS_HEADER_TOGGLE_BTN}
@@ -2846,10 +2846,10 @@ export function PosPage(): JSX.Element {
         />
       ) : null}
 
-      {/* Main POS grid — UI zoom is applied globally from the top nav */}
-      <div className="grid flex-1 grid-cols-12 gap-3 lg:items-start">
+      {/* Main POS grid — fills shell height; columns scroll internally (no 100vh math). */}
+      <div className="grid min-h-0 flex-1 grid-cols-12 gap-2 overflow-hidden lg:gap-3 lg:items-stretch">
         {/* Menu column */}
-        <div className={`col-span-12 flex min-h-0 flex-col lg:sticky lg:top-0 lg:h-[calc(100vh-9rem)] lg:max-h-[calc(100vh-9rem)] ${isIceCream ? "lg:col-span-5" : "lg:col-span-4"}`}>
+        <div className={`col-span-12 flex min-h-0 flex-col overflow-hidden lg:h-full ${isIceCream ? "lg:col-span-5" : "lg:col-span-4"}`}>
           {/* Category pills — list or icon tiles */}
           {categories.length > 0 ? (
             <div className="mb-2.5 shrink-0 rounded-lg bg-[var(--brand-cream)] p-2.5 ring-1 ring-[var(--line)] dark:bg-slate-900/80 dark:ring-[color:var(--line)]">
@@ -3092,7 +3092,7 @@ export function PosPage(): JSX.Element {
             </p>
           ) : null}
 
-          <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+          <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
             {menuQuery.isLoading ? (
               <p className="text-xs text-slate-500">Loading menu…</p>
             ) : filteredMenu.length === 0 ? (
@@ -3193,8 +3193,8 @@ export function PosPage(): JSX.Element {
           </div>
         </div>
 
-        {/* Current ticket — cart shows 6 items (3×2); scroll for the rest */}
-        <div className="col-span-12 flex min-h-[20rem] flex-col rounded-2xl border border-[var(--line)] bg-white shadow-card sm:min-h-[28rem] lg:col-span-4 lg:sticky lg:top-0 lg:h-[calc(100vh-9rem)] lg:max-h-[calc(100vh-9rem)] lg:min-h-0 dark:border-slate-700/50 dark:bg-gradient-to-b dark:from-slate-900/95 dark:to-slate-950 dark:shadow-xl dark:shadow-black/25 dark:ring-1 dark:ring-white/5">
+        {/* Current ticket — header/footer fixed; middle scrolls so Order/Pay stay visible */}
+        <div className="col-span-12 flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-card lg:col-span-4 lg:h-full dark:border-slate-700/50 dark:bg-gradient-to-b dark:from-slate-900/95 dark:to-slate-950 dark:shadow-xl dark:shadow-black/25 dark:ring-1 dark:ring-white/5">
           <div className="shrink-0 border-b border-[var(--line)] bg-[var(--brand-cream)] px-3 py-2.5 dark:border-slate-800/80 dark:bg-slate-900/40 dark:backdrop-blur-sm">
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -3227,7 +3227,7 @@ export function PosPage(): JSX.Element {
             </div>
           </div>
 
-          <div className="shrink-0 border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800/80 dark:bg-slate-900/30">
+          <div className="no-scrollbar max-h-[36%] shrink-0 overflow-y-auto overscroll-contain border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800/80 dark:bg-slate-900/30">
             <div className={POS_MODE_BAR} title={`Order type (${POS_SHORTCUTS.orderType.key})`}>
               {visiblePosOrderModes.map(({ id, label }) => (
                 <button
@@ -3662,10 +3662,10 @@ export function PosPage(): JSX.Element {
             </p>
           ) : null}
 
-          <div className="shrink-0 p-3">
+          <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pt-2">
             {displayCart.length === 0 ? (
-              <div className="flex min-h-[12rem] flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center dark:border-slate-700/60 dark:bg-slate-950/30">
-                <div className="mb-2 text-2xl opacity-40" aria-hidden>
+              <div className="flex min-h-[4.5rem] flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-center dark:border-slate-700/60 dark:bg-slate-950/30">
+                <div className="mb-1 text-xl opacity-40" aria-hidden>
                   🛒
                 </div>
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-400">No items yet</p>
@@ -3676,21 +3676,7 @@ export function PosPage(): JSX.Element {
             ) : (
               <div
                 ref={cartListRef}
-                className={
-                  displayCart.length >
-                  (cartLayout === "list" ? POS_CART_LIST_VISIBLE_COUNT : POS_CART_VISIBLE_COUNT)
-                    ? "overflow-y-auto overscroll-contain pr-1"
-                    : "overflow-hidden"
-                }
-                style={{
-                  height: `${posCartListHeightPx(displayCart.length, cartLayout)}px`,
-                  maxHeight: `${
-                    cartLayout === "list"
-                      ? POS_CART_LIST_ROW_PX * POS_CART_LIST_VISIBLE_COUNT +
-                        POS_CART_GRID_GAP_PX * (POS_CART_LIST_VISIBLE_COUNT - 1)
-                      : POS_CART_LIST_MAX_PX
-                  }px`,
-                }}
+                className="overscroll-contain pr-1"
               >
               <ul
                 className={
@@ -3922,8 +3908,8 @@ export function PosPage(): JSX.Element {
             )}
           </div>
 
-          <div className="mt-auto shrink-0 border-t border-slate-200 bg-slate-50 p-3 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] dark:border-slate-800/80 dark:bg-slate-950/95 dark:shadow-[0_-4px_12px_rgba(0,0,0,0.35)]">
-            <div className="rounded-lg bg-white p-3 ring-1 ring-slate-200 dark:bg-slate-950/70 dark:ring-slate-800/80">
+          <div className="shrink-0 border-t border-slate-200 bg-slate-50 p-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom,0px))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] dark:border-slate-800/80 dark:bg-slate-950/95 dark:shadow-[0_-4px_12px_rgba(0,0,0,0.35)]">
+            <div className="rounded-lg bg-white p-2.5 ring-1 ring-slate-200 dark:bg-slate-950/70 dark:ring-slate-800/80">
               {autoDiscountEnabled && autoDiscountAmount > 0 ? (
                 <div className="mb-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2">
                   <div className="flex items-center justify-between gap-2">
@@ -4034,7 +4020,7 @@ export function PosPage(): JSX.Element {
                   </div>
                 ) : null}
                 {posSettings.taxEnabled && posSettings.taxByPaymentMethod ? (
-                  <div className="text-[10px] leading-snug text-slate-500 dark:text-slate-400">
+                  <div className="text-[10px] leading-snug text-slate-600 dark:text-slate-400">
                     Rates: cash {posSettings.cashTaxPct}% · card {posSettings.cardTaxPct}% · online{" "}
                     {posSettings.onlineTaxPct}% · default {posSettings.taxPct}% · service{" "}
                     {posSettings.servicePct}%
@@ -4057,7 +4043,7 @@ export function PosPage(): JSX.Element {
               </div>
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="mt-2 grid grid-cols-2 gap-2">
               {editingOrder?.kind === "held-bill" ? (
                 <button
                   type="button"
@@ -4093,7 +4079,7 @@ export function PosPage(): JSX.Element {
                 {checkoutMutation.isPending ? "…" : isIceCream ? "Pay Now" : "Pay"}
               </button>
             </div>
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="mt-1.5 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 className={POS_SECONDARY_BTN}
@@ -4117,7 +4103,7 @@ export function PosPage(): JSX.Element {
         </div>
 
         {/* Latest orders sidebar */}
-        <div className={`col-span-12 flex min-h-[18rem] flex-col lg:sticky lg:top-0 lg:h-[calc(100vh-9rem)] lg:max-h-[calc(100vh-9rem)] ${isIceCream ? "lg:col-span-3" : "lg:col-span-4"}`}>
+        <div className={`col-span-12 flex min-h-0 flex-col overflow-hidden lg:h-full ${isIceCream ? "lg:col-span-3" : "lg:col-span-4"}`}>
           <PosLatestOrdersPanel
             orders={recentOrders}
             isLoading={kitchenQuery.isLoading || ordersQuery.isLoading}

@@ -223,7 +223,7 @@ export function RestaurantAiFloatingWidget(): JSX.Element | null {
                 <button
                   type="button"
                   className="rounded-lg p-1.5 hover:bg-white/15"
-                  title="Full assistant"
+                  title="Open AZRA AI"
                   onClick={() => {
                     setOpen(false);
                     navigate("/pops/assistant");
@@ -274,7 +274,7 @@ export function RestaurantAiFloatingWidget(): JSX.Element | null {
             </div>
             <span
               className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${mutedClass}`}
-              title="Change language on AI Assistant page — voice also updates it"
+              title="Change language on AZRA AI page — voice also updates it"
             >
               {locale}
             </span>
