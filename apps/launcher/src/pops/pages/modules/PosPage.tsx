@@ -2800,6 +2800,56 @@ export function PosPage(): JSX.Element {
           categories={categories}
           items={menuItems}
           initialViewMode={posSettings.menuViewMode}
+          businessName={branch?.name}
+          orderRef={orderRef}
+          mode={mode}
+          orderModes={visiblePosOrderModes}
+          onSwitchMode={switchMode}
+          seatingLabel={seatingLabel}
+          onSelectTable={() => setSeatingModalOpen(true)}
+          onOpenCustomer={() => {
+            if (!posModeShowsCustomerPanel(mode)) switchMode("takeaway");
+            setDeliveryDetailsOpen(true);
+          }}
+          showCustomer={posModeShowsCustomerPanel(mode)}
+          customerName={deliveryCustomer}
+          customerPhone={deliveryPhone}
+          customerAddress={deliveryAddress}
+          onCustomerNameChange={setDeliveryCustomer}
+          onCustomerPhoneChange={setDeliveryPhone}
+          onCustomerAddressChange={setDeliveryAddress}
+          cart={displayCart}
+          onBumpQty={(key, delta) => {
+            const line = displayCart.find((l) => l.key === key);
+            if (!line) return;
+            setQty(key, line.qty + delta);
+          }}
+          onRemoveLine={(key) => setQty(key, 0)}
+          subtotal={subtotal}
+          service={service}
+          servicePct={ticketServicePct}
+          tax={tax}
+          taxPct={taxPct}
+          discount={discount}
+          deliveryCharge={deliveryCharge}
+          total={total}
+          showTax={showTaxRow}
+          orderPending={createOrderMutation.isPending}
+          payPending={checkoutMutation.isPending}
+          onOrder={() => createOrderMutation.mutate()}
+          onPay={() => onPay()}
+          onPrintOrder={() => runPrintOrder()}
+          onPrintInvoice={() => runPrintInvoice()}
+          onClearTicket={() => {
+            cancelEditing();
+            resetAfterKitchenOrder();
+          }}
+          orderButtonLabel={
+            editingOrder?.kind === "ticket" ? "Update order" : "Order"
+          }
+          payButtonLabel={isIceCream ? "Pay Now" : "Pay"}
+          canOrder={Boolean(branch?.code)}
+          canPay={true}
           priceLabel={(item) => {
             const original = menuItemDisplayPrice(item);
             if (happyHourActiveSlot?.percentOff) {
