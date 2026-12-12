@@ -1,6 +1,7 @@
 import { Button } from "@platform/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { uploadMenuImage } from "../api/menu";
 import { fetchBusinessProfile } from "../api/operations";
@@ -76,7 +77,9 @@ export function UserProfileMenu({
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   const businessQuery = useQuery({
     queryKey: ["operations", "business-profile"],
@@ -97,11 +100,34 @@ export function UserProfileMenu({
 
   useEffect(() => {
     if (!menuOpen) return;
-    function onDoc(e: MouseEvent): void {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setMenuOpen(false);
+    function place(): void {
+      const btn = rootRef.current?.querySelector("button");
+      if (!btn) return;
+      const r = btn.getBoundingClientRect();
+      const width = 224;
+      const right = Math.max(8, window.innerWidth - r.right);
+      const top = Math.min(r.bottom + 6, window.innerHeight - 8);
+      setMenuPos({ top, right: Math.min(right, window.innerWidth - width - 8) });
     }
+    place();
+    function onDoc(e: MouseEvent): void {
+      const t = e.target as Node;
+      if (rootRef.current?.contains(t) || menuRef.current?.contains(t)) return;
+      setMenuOpen(false);
+    }
+    function onKey(e: KeyboardEvent): void {
+      if (e.key === "Escape") setMenuOpen(false);
+    }
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
     document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [menuOpen]);
 
   function openProfile(tab: ProfileTab = "account"): void {
@@ -171,81 +197,86 @@ export function UserProfileMenu({
           <span className="hidden max-w-[7rem] truncate sm:inline">{fallbackName}</span>
         </button>
 
-        {menuOpen ? (
-          <div
-            role="menu"
-            className="absolute right-0 z-50 mt-1 w-56 overflow-hidden rounded-xl border border-[color:var(--line)] bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900"
-          >
-            <div className="border-b border-[color:var(--line)] px-3 py-2 dark:border-slate-800">
-              <div className="truncate text-xs font-semibold text-[color:var(--ink)] dark:text-white">
-                {fallbackName}
-              </div>
-              <div className="truncate text-[10px] text-[color:var(--muted)]">{email || "—"}</div>
-            </div>
-            <button
-              type="button"
-              role="menuitem"
-              className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
-              onClick={() => openProfile("account")}
-            >
-              My profile
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
-              onClick={() => openProfile("business")}
-            >
-              Business info
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
-              onClick={() => openProfile("receipt")}
-            >
-              Receipt logo & info
-            </button>
-            {showSwitchSystem && onSwitchSystem ? (
-              <button
-                type="button"
-                role="menuitem"
-                className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onSwitchSystem();
-                }}
+        {menuOpen && menuPos
+          ? createPortal(
+              <div
+                ref={menuRef}
+                role="menu"
+                style={{ top: menuPos.top, right: menuPos.right }}
+                className="fixed z-[400] w-56 overflow-hidden rounded-xl border border-[color:var(--line)] bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-900"
               >
-                Switch system
-              </button>
-            ) : null}
-            {isSuperAdminClaims(claims) ? (
-              <button
-                type="button"
-                role="menuitem"
-                className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
-                onClick={() => {
-                  setMenuOpen(false);
-                  clearSystem();
-                  navigate("/super-admin");
-                }}
-              >
-                Super Admin
-              </button>
-            ) : null}
-            <button
-              type="button"
-              role="menuitem"
-              className="block w-full px-3 py-2 text-left text-xs font-medium text-rose-600 hover:bg-[var(--bg)] dark:text-rose-400 dark:hover:bg-slate-800"
-              onClick={() => {
-                setMenuOpen(false);
-                signOut();
-              }}
-            >
-              Sign out
-            </button>
-          </div>
-        ) : null}
+                <div className="border-b border-[color:var(--line)] px-3 py-2 dark:border-slate-800">
+                  <div className="truncate text-xs font-semibold text-[color:var(--ink)] dark:text-white">
+                    {fallbackName}
+                  </div>
+                  <div className="truncate text-[10px] text-[color:var(--muted)]">{email || "—"}</div>
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
+                  onClick={() => openProfile("account")}
+                >
+                  My profile
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
+                  onClick={() => openProfile("business")}
+                >
+                  Business info
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
+                  onClick={() => openProfile("receipt")}
+                >
+                  Receipt logo & info
+                </button>
+                {showSwitchSystem && onSwitchSystem ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onSwitchSystem();
+                    }}
+                  >
+                    Switch system
+                  </button>
+                ) : null}
+                {isSuperAdminClaims(claims) ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      clearSystem();
+                      navigate("/super-admin");
+                    }}
+                  >
+                    Super Admin
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="block w-full px-3 py-2 text-left text-xs font-medium text-rose-600 hover:bg-[var(--bg)] dark:text-rose-400 dark:hover:bg-slate-800"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    signOut();
+                  }}
+                >
+                  Sign out
+                </button>
+              </div>,
+              document.body,
+            )
+          : null}
       </div>
 
       {modalOpen ? (

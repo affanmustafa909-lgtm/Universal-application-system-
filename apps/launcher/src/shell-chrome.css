@@ -106,6 +106,7 @@
 
 .shell-app-header {
   position: relative;
+  z-index: 40;
   display: flex;
   min-height: 3.5rem;
   flex-shrink: 0;
