@@ -90,6 +90,7 @@ export function PopsDashboardPage(): JSX.Element {
   const [fromTime, setFromTime] = useState("");
   const [toTime, setToTime] = useState("");
   const [zoomIndex, setZoomIndex] = useState(3);
+  const [dateFilterOpen, setDateFilterOpen] = useState(false);
 
   useEffect(() => {
     setBusinessDay(loadBusinessDaySettings(branch?.code));
@@ -266,108 +267,136 @@ export function PopsDashboardPage(): JSX.Element {
         }
       />
 
-      <div className="rounded-xl border border-[var(--line)] bg-white p-3 shadow-card dark:border-slate-800 dark:bg-slate-900/40">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--ink)] dark:text-slate-300">Date &amp; time filter</h2>
-            <p className="text-[10px] text-slate-500">
+      <div className="rounded-xl border border-[var(--line)] bg-white p-2.5 shadow-card sm:p-3 dark:border-slate-800 dark:bg-slate-900/40">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink)] sm:text-xs dark:text-slate-300">
+              Date &amp; time filter
+            </h2>
+            <p className="mt-0.5 hidden text-[10px] text-slate-500 sm:block">
               Filters live pulse, sales, charts, and items sold (business day · PKT).
             </p>
+            <p className="mt-0.5 truncate text-[10px] text-slate-500 sm:hidden">
+              {fromDate === toDate ? fromDate : `${fromDate} → ${toDate}`}
+              {fromTime || toTime
+                ? ` · ${format12Hour(fromTime) || "12:00 AM"}–${format12Hour(toTime) || "11:59 PM"}`
+                : ""}
+              {" · "}
+              {dateFilteredOrders.length} orders
+            </p>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold text-amber-200 hover:bg-amber-500/20"
-              onClick={() => {
-                setFromDate(todayKey);
-                setToDate(todayKey);
-                setFromTime("");
-                setToTime("");
-              }}
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              className="rounded-md border border-slate-600 px-2.5 py-1 text-[10px] text-slate-300 hover:bg-slate-800"
-              onClick={() => {
-                const d = new Date(`${todayKey}T12:00:00`);
-                d.setDate(d.getDate() - 1);
-                const y = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-                setFromDate(y);
-                setToDate(y);
-                setFromTime("");
-                setToTime("");
-              }}
-            >
-              Yesterday
-            </button>
-            <button
-              type="button"
-              className="rounded-md border border-slate-600 px-2.5 py-1 text-[10px] text-slate-300 hover:bg-slate-800"
-              onClick={() => {
-                const end = new Date(`${todayKey}T12:00:00`);
-                const start = new Date(end);
-                start.setDate(start.getDate() - 6);
-                const fmt = (d: Date) =>
-                  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-                setFromDate(fmt(start));
-                setToDate(fmt(end));
-                setFromTime("");
-                setToTime("");
-              }}
-            >
-              Last 7 days
-            </button>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
-        <label className="text-xs text-slate-400">
-          From date
-          <input
-            type="date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            className="mt-1 block rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-white"
-          />
-        </label>
-        <label className="text-xs text-slate-400">
-          To date
-          <input
-            type="date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            className="mt-1 block rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-white"
-          />
-        </label>
-        <div className="h-10 w-px self-end bg-slate-800" aria-hidden />
-        <div className="text-xs text-slate-400">
-          From time
-          <TimeAmPmInput className="mt-1" value={fromTime} onChange={setFromTime} aria-label="From time" />
-        </div>
-        <div className="text-xs text-slate-400">
-          To time
-          <TimeAmPmInput className="mt-1" value={toTime} onChange={setToTime} aria-label="To time" />
-        </div>
-        {fromTime || toTime ? (
           <button
             type="button"
-            className="rounded-md border border-slate-600 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+            className="shrink-0 rounded-md border border-[var(--line)] px-2 py-1 text-[10px] font-semibold text-[color:var(--ink)] sm:hidden dark:border-slate-700"
+            onClick={() => setDateFilterOpen((o) => !o)}
+            aria-expanded={dateFilterOpen}
+          >
+            {dateFilterOpen ? "Hide" : "Edit"}
+          </button>
+        </div>
+
+        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <button
+            type="button"
+            className={`shrink-0 rounded-md border px-2.5 py-1 text-[10px] font-semibold ${
+              fromDate === todayKey && toDate === todayKey && !fromTime && !toTime
+                ? "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200"
+                : "border-[var(--line)] text-[color:var(--muted)] hover:bg-[var(--brand-cream)] dark:border-slate-600 dark:text-slate-300"
+            }`}
             onClick={() => {
+              setFromDate(todayKey);
+              setToDate(todayKey);
               setFromTime("");
               setToTime("");
             }}
           >
-            Clear time
+            Today
           </button>
-        ) : null}
-        <span className="text-xs text-slate-500">
+          <button
+            type="button"
+            className="shrink-0 rounded-md border border-[var(--line)] px-2.5 py-1 text-[10px] text-[color:var(--muted)] hover:bg-[var(--brand-cream)] dark:border-slate-600 dark:text-slate-300"
+            onClick={() => {
+              const d = new Date(`${todayKey}T12:00:00`);
+              d.setDate(d.getDate() - 1);
+              const y = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+              setFromDate(y);
+              setToDate(y);
+              setFromTime("");
+              setToTime("");
+            }}
+          >
+            Yesterday
+          </button>
+          <button
+            type="button"
+            className="shrink-0 rounded-md border border-[var(--line)] px-2.5 py-1 text-[10px] text-[color:var(--muted)] hover:bg-[var(--brand-cream)] dark:border-slate-600 dark:text-slate-300"
+            onClick={() => {
+              const end = new Date(`${todayKey}T12:00:00`);
+              const start = new Date(end);
+              start.setDate(start.getDate() - 6);
+              const fmt = (d: Date) =>
+                `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+              setFromDate(fmt(start));
+              setToDate(fmt(end));
+              setFromTime("");
+              setToTime("");
+            }}
+          >
+            Last 7 days
+          </button>
+        </div>
+
+        <div
+          className={`${
+            dateFilterOpen ? "mt-2 grid" : "hidden"
+          } grid-cols-2 gap-2 sm:mt-3 sm:grid sm:grid-cols-2 sm:gap-3 md:grid-cols-4`}
+        >
+          <label className="min-w-0 text-[10px] text-slate-500 sm:text-xs">
+            From date
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              className="mt-1 block w-full min-w-0 rounded border border-[var(--line)] bg-white px-2 py-1.5 text-xs text-[color:var(--ink)] sm:text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </label>
+          <label className="min-w-0 text-[10px] text-slate-500 sm:text-xs">
+            To date
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              className="mt-1 block w-full min-w-0 rounded border border-[var(--line)] bg-white px-2 py-1.5 text-xs text-[color:var(--ink)] sm:text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </label>
+          <div className="min-w-0 text-[10px] text-slate-500 sm:text-xs">
+            From time
+            <TimeAmPmInput className="mt-1 w-full" value={fromTime} onChange={setFromTime} aria-label="From time" />
+          </div>
+          <div className="min-w-0 text-[10px] text-slate-500 sm:text-xs">
+            To time
+            <TimeAmPmInput className="mt-1 w-full" value={toTime} onChange={setToTime} aria-label="To time" />
+          </div>
+          {(fromTime || toTime) && (
+            <button
+              type="button"
+              className="col-span-2 rounded-md border border-[var(--line)] px-3 py-1.5 text-xs text-[color:var(--muted)] hover:bg-[var(--brand-cream)] md:col-span-4 dark:border-slate-600"
+              onClick={() => {
+                setFromTime("");
+                setToTime("");
+              }}
+            >
+              Clear time
+            </button>
+          )}
+        </div>
+
+        <p className="mt-2 hidden text-xs text-slate-500 sm:block">
           {fromTime || toTime
             ? `${format12Hour(fromTime) || "12:00 AM"} – ${format12Hour(toTime) || "11:59 PM"} (PKT)`
             : formatBusinessDayRange(businessDay)}{" "}
           · {dateFilteredOrders.length} orders in range
-        </span>
-        </div>
+        </p>
       </div>
 
       {dashboardQuery.isError && !isSessionExpiredError(dashboardQuery.error) ? (

@@ -226,18 +226,42 @@ html[data-theme="light"] .text-amber-400\/90 {
   color: #92400e !important;
 }
 
+html[data-theme="light"] .text-emerald-50,
+html[data-theme="light"] .text-emerald-50\/80,
+html[data-theme="light"] .text-emerald-50\/90,
+html[data-theme="light"] .text-emerald-100,
+html[data-theme="light"] .text-emerald-100\/70,
+html[data-theme="light"] .text-emerald-100\/80,
+html[data-theme="light"] .text-emerald-100\/90,
 html[data-theme="light"] .text-emerald-200,
+html[data-theme="light"] .text-emerald-200\/80,
+html[data-theme="light"] .text-emerald-200\/90,
 html[data-theme="light"] .text-emerald-300,
-html[data-theme="light"] .text-emerald-300\/90 {
+html[data-theme="light"] .text-emerald-300\/80,
+html[data-theme="light"] .text-emerald-300\/90,
+html[data-theme="light"] .text-emerald-400,
+html[data-theme="light"] .text-emerald-400\/80 {
   color: #047857 !important;
 }
 
+/* Pale sky / cyan / blue (info banners — were near-white on light tint) */
+html[data-theme="light"] .text-sky-50,
+html[data-theme="light"] .text-sky-50\/80,
+html[data-theme="light"] .text-sky-50\/90,
+html[data-theme="light"] .text-sky-100,
+html[data-theme="light"] .text-sky-100\/70,
+html[data-theme="light"] .text-sky-100\/80,
+html[data-theme="light"] .text-sky-100\/85,
+html[data-theme="light"] .text-sky-100\/90,
 html[data-theme="light"] .text-sky-200,
+html[data-theme="light"] .text-sky-200\/80,
+html[data-theme="light"] .text-sky-200\/90,
 html[data-theme="light"] .text-sky-300,
-html[data-theme="light"] .text-sky-400 {
-  color: #0c4a6e !important;
-}
-
+html[data-theme="light"] .text-sky-300\/80,
+html[data-theme="light"] .text-sky-300\/90,
+html[data-theme="light"] .text-sky-400,
+html[data-theme="light"] .text-sky-400\/80,
+html[data-theme="light"] .text-sky-400\/90,
 html[data-theme="light"] .text-sky-600,
 html[data-theme="light"] .text-sky-700,
 html[data-theme="light"] .text-sky-800,
@@ -245,12 +269,63 @@ html[data-theme="light"] .text-sky-900 {
   color: #0c4a6e !important;
 }
 
+html[data-theme="light"] .text-cyan-50,
+html[data-theme="light"] .text-cyan-100,
+html[data-theme="light"] .text-cyan-200,
+html[data-theme="light"] .text-cyan-300,
+html[data-theme="light"] .text-cyan-400,
+html[data-theme="light"] .text-blue-50,
+html[data-theme="light"] .text-blue-100,
+html[data-theme="light"] .text-blue-100\/80,
+html[data-theme="light"] .text-blue-200,
+html[data-theme="light"] .text-blue-300,
+html[data-theme="light"] .text-blue-400 {
+  color: #1e3a8a !important;
+}
+
+html[data-theme="light"] .text-indigo-50,
+html[data-theme="light"] .text-indigo-100,
+html[data-theme="light"] .text-indigo-100\/80,
+html[data-theme="light"] .text-indigo-300,
+html[data-theme="light"] .text-indigo-400 {
+  color: #3730a3 !important;
+}
+
+html[data-theme="light"] .text-violet-50,
+html[data-theme="light"] .text-violet-100,
+html[data-theme="light"] .text-violet-100\/80,
+html[data-theme="light"] .text-violet-200 {
+  color: #5b21b6 !important;
+}
+
+html[data-theme="light"] .text-red-50,
+html[data-theme="light"] .text-red-100,
+html[data-theme="light"] .text-red-100\/80,
 html[data-theme="light"] .text-red-300,
 html[data-theme="light"] .text-red-400,
 html[data-theme="light"] .text-red-600,
 html[data-theme="light"] .text-red-700,
 html[data-theme="light"] .text-red-800 {
   color: #b91c1c !important;
+}
+
+html[data-theme="light"] .text-zinc-50,
+html[data-theme="light"] .text-zinc-100,
+html[data-theme="light"] .text-zinc-200,
+html[data-theme="light"] .text-zinc-300,
+html[data-theme="light"] .text-zinc-400,
+html[data-theme="light"] .text-gray-50,
+html[data-theme="light"] .text-gray-100,
+html[data-theme="light"] .text-gray-200,
+html[data-theme="light"] .text-gray-300,
+html[data-theme="light"] .text-gray-400 {
+  color: #334155 !important;
+}
+
+html[data-theme="light"] .text-amber-50,
+html[data-theme="light"] .text-amber-50\/80,
+html[data-theme="light"] .text-amber-50\/90 {
+  color: #92400e !important;
 }
 
 /* Inline table action buttons (Deactivate, Delete, etc.) */
@@ -461,11 +536,6 @@ html[data-theme="light"] .bg-amber-500 {
   color: #172033 !important;
 }
 
-html[data-theme="light"] .bg-emerald-500\/10,
-html[data-theme="light"] .bg-emerald-500\/15 {
-  background-color: rgb(16 185 129 / 0.12) !important;
-}
-
 html[data-theme="light"] .bg-emerald-100 {
   background-color: #d1fae5 !important;
 }
@@ -474,19 +544,68 @@ html[data-theme="light"] .text-emerald-800 {
   color: #065f46 !important;
 }
 
+/* Soft status panels: force readable ink on tinted light backgrounds */
+html[data-theme="light"] .bg-sky-500\/10,
+html[data-theme="light"] .bg-sky-500\/15,
+html[data-theme="light"] .bg-sky-500\/20 {
+  background-color: rgb(14 165 233 / 0.12) !important;
+  color: #0c4a6e !important;
+}
+
+html[data-theme="light"] .bg-sky-500\/10 .text-white,
+html[data-theme="light"] .bg-sky-500\/15 .text-white,
+html[data-theme="light"] .bg-sky-500\/20 .text-white,
+html[data-theme="light"] .bg-sky-500\/10 [class*="text-sky-"],
+html[data-theme="light"] .bg-sky-500\/15 [class*="text-sky-"],
+html[data-theme="light"] .bg-sky-500\/20 [class*="text-sky-"] {
+  color: #0c4a6e !important;
+}
+
+html[data-theme="light"] .bg-emerald-500\/10,
+html[data-theme="light"] .bg-emerald-500\/15,
+html[data-theme="light"] .bg-emerald-500\/20 {
+  background-color: rgb(16 185 129 / 0.12) !important;
+  color: #065f46 !important;
+}
+
+html[data-theme="light"] .bg-emerald-500\/10 .text-white,
+html[data-theme="light"] .bg-emerald-500\/15 .text-white,
+html[data-theme="light"] .bg-emerald-500\/10 [class*="text-emerald-"],
+html[data-theme="light"] .bg-emerald-500\/15 [class*="text-emerald-"] {
+  color: #065f46 !important;
+}
+
+html[data-theme="light"] .bg-amber-500\/10,
+html[data-theme="light"] .bg-amber-500\/15,
+html[data-theme="light"] .bg-amber-500\/20 {
+  color: #78350f !important;
+}
+
+html[data-theme="light"] .bg-amber-500\/10 .text-white,
+html[data-theme="light"] .bg-amber-500\/15 .text-white,
+html[data-theme="light"] .bg-amber-500\/10 [class*="text-amber-"],
+html[data-theme="light"] .bg-amber-500\/15 [class*="text-amber-"] {
+  color: #78350f !important;
+}
+
 html[data-theme="light"] .bg-red-500\/10,
 html[data-theme="light"] .bg-red-500\/15 {
   background-color: rgb(239 68 68 / 0.1) !important;
-}
-
-html[data-theme="light"] .bg-sky-500\/10,
-html[data-theme="light"] .bg-sky-500\/15 {
-  background-color: rgb(14 165 233 / 0.12) !important;
+  color: #7f1d1d !important;
 }
 
 html[data-theme="light"] .bg-indigo-500\/10,
 html[data-theme="light"] .bg-indigo-500\/15 {
   background-color: rgb(99 102 241 / 0.1) !important;
+  color: #3730a3 !important;
+}
+
+/* Solid brand / primary buttons keep contrast text */
+html[data-theme="light"] [class*="bg-[color:var(--brand)]"].text-white,
+html[data-theme="light"] [class*="bg-[var(--brand)]"].text-white,
+html[data-theme="light"] .bg-\[color\:var\(--brand\)\].text-white,
+html[data-theme="light"] .bg-\[var\(--brand\)\].text-white {
+  color: var(--brand-fg, #ffffff) !important;
 }
 
 html[data-theme="light"] .border-amber-500\/30,

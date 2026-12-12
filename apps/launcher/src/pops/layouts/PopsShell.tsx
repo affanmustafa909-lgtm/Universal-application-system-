@@ -22,11 +22,14 @@ import { useSessionStore } from "../../stores/sessionStore";
 import { usePopsStore } from "../../stores/popsStore";
 import { useSystemStore } from "../../stores/systemStore";
 import { OnlineStatusDot } from "../../components/OnlineStatusDot";
+import { ThemeToggle } from "../../components/ThemeToggle";
+import { useNavigationHistory } from "../../hooks/useNavigationHistory";
 import { PopsAlertCenter } from "../components/PopsAlertCenter";
 import { LicencePaymentAlertBanner } from "../components/LicencePaymentAlertBanner";
 import { BranchAutoConnect } from "../components/BranchAutoConnect";
 import { BranchPrintBootstrap } from "../components/BranchPrintBootstrap";
 import { RestaurantAiFloatingWidget } from "../components/RestaurantAiFloatingWidget";
+import { UserProfileMenu } from "../components/UserProfileMenu";
 import { IconSparkles } from "../components/restaurantAiIcons";
 import { fetchBusinessProfile } from "../api/operations";
 import { isSuperAdminClaims } from "../../lib/jwt";
@@ -35,8 +38,6 @@ import {
   POS_HEADER_VISIBLE_EVENT,
 } from "../lib/posTopExperience";
 import { DistGlobalSearch } from "../../distribution/components/DistGlobalSearch";
-import { useConnectivity } from "../../hooks/useConnectivity";
-import { useDataModeStore } from "../../stores/dataModeStore";
 import { PopsSidebarNav } from "./PopsNavMenu";
 
 const SIDEBAR_STORAGE_KEY = "pops-sidebar-visible";
@@ -101,11 +102,7 @@ export function PopsShell(): JSX.Element {
   const clearBranch = usePopsStore((s) => s.clearBranch);
   const branch = usePopsStore((s) => s.branch);
   const displayRole = usePopsStore((s) => s.displayRole);
-  const offlineSession = useSessionStore((s) => s.offlineSession);
-  const connectionMode = useDataModeStore((s) => s.connectionMode);
-  const online = useConnectivity();
-  const showOffline =
-    !online || offlineSession || connectionMode === "local_only";
+  const { canGoBack, canGoForward, goBack, goForward } = useNavigationHistory();
   const systemId = useActiveSystemId();
   const system = getBusinessSystem(systemId);
   /** Switch system is Super Admin only — never show inside ERP for tenant users (even universal builds). */
@@ -202,7 +199,7 @@ export function PopsShell(): JSX.Element {
     });
   }
 
-  /** Size against the app shell (below HistoryNavBar), not full viewport — avoids clipping under the taskbar. */
+  /** Size against the app shell (full content pane), not the window — avoids clipping under the taskbar. */
   const shellBox = {
     zoom: uiZoom,
     width: `${100 / uiZoom}%`,
@@ -237,41 +234,6 @@ export function PopsShell(): JSX.Element {
     </div>
   );
 
-  const syncCard = (
-    <button
-      type="button"
-      onClick={() => {
-        setMobileOpen(false);
-        go("/pops/sync");
-      }}
-      className="w-full rounded-lg border border-[color:var(--sidebar-line,var(--line))] bg-[var(--card,#ffffff)] px-3 py-2 text-left transition hover:border-[color:var(--brand)] dark:border-slate-600 dark:bg-slate-700"
-      title="Open Connection & Sync"
-    >
-      <div className="flex items-center gap-2">
-        <span className="relative flex h-2 w-2">
-          {showOffline ? null : (
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--success)] opacity-40" />
-          )}
-          <span
-            className={`relative inline-flex h-2 w-2 rounded-full ${
-              showOffline ? "bg-amber-500" : "bg-[var(--success)]"
-            }`}
-          />
-        </span>
-        <span className="text-[11px] font-semibold text-[color:var(--ink)] dark:text-slate-100">
-          {showOffline ? "Offline" : "Online"}
-        </span>
-      </div>
-      <p className="mt-1 text-[10px] font-medium leading-relaxed text-[color:var(--muted)] dark:text-slate-300">
-        {showOffline
-          ? connectionMode === "local_only"
-            ? "Local only · SQLite queue"
-            : "SQLite · sync when online"
-          : "SQLite · sync outbox"}
-      </p>
-    </button>
-  );
-
   const sidebarInner = (opts: { closeable: boolean; onNavigate?: () => void }) => (
     <>
       <div className="shrink-0 border-b border-[color:var(--sidebar-line,var(--line))] bg-[var(--sidebar,#ffffff)] px-4 py-4 dark:border-slate-800 dark:bg-slate-800">
@@ -300,8 +262,7 @@ export function PopsShell(): JSX.Element {
         <PopsSidebarNav onNavigate={opts.onNavigate} />
       </nav>
       <div className="shrink-0 border-t border-[color:var(--sidebar-line,var(--line))] bg-[var(--sidebar,#ffffff)] px-4 py-3 dark:border-slate-800 dark:bg-slate-800">
-        <VendorBrandMark className="mb-2 px-1" />
-        {syncCard}
+        <VendorBrandMark className="px-1" />
       </div>
     </>
   );
@@ -339,7 +300,7 @@ export function PopsShell(): JSX.Element {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {showHeader ? (
           <header className="shell-app-header">
-            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <div className="shell-app-header-left">
               <button
                 type="button"
                 className="shell-icon-btn sm:hidden"
@@ -360,7 +321,33 @@ export function PopsShell(): JSX.Element {
                   <MenuIcon />
                 </button>
               ) : null}
-              <div className="shell-app-header-meta">
+              <div className="flex shrink-0 items-center gap-0.5">
+                <button
+                  type="button"
+                  className="shell-icon-btn disabled:cursor-not-allowed disabled:opacity-40"
+                  onClick={goBack}
+                  disabled={!canGoBack}
+                  aria-label="Go back"
+                  title="Back"
+                >
+                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="shell-icon-btn disabled:cursor-not-allowed disabled:opacity-40"
+                  onClick={goForward}
+                  disabled={!canGoForward}
+                  aria-label="Go forward"
+                  title="Forward"
+                >
+                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+              <div className="shell-app-header-meta min-w-0">
                 <div className="shell-app-header-title">{branch?.name ?? "—"}</div>
                 <div className="shell-app-header-sub">
                   {branch?.city} · Role:{" "}
@@ -369,49 +356,73 @@ export function PopsShell(): JSX.Element {
               </div>
             </div>
 
-            <div className="flex min-w-0 shrink-0 flex-nowrap items-center justify-end gap-2">
-              <div className="flex flex-nowrap items-center gap-2">
-                <VendorBrandMark compact className="hidden sm:block" />
-                {systemId === "distribution" ? (
-                  <div className="hidden min-w-0 max-w-[12rem] lg:block xl:max-w-[16rem]">
-                    <DistGlobalSearch />
-                  </div>
-                ) : null}
-                <OnlineStatusDot />
-                <div className="hidden sm:block">
-                  <UiZoomControls compact />
+            <div className="shell-app-header-right">
+              <VendorBrandMark compact className="hidden lg:block" />
+              {systemId === "distribution" ? (
+                <div className="hidden min-w-0 max-w-[12rem] lg:block xl:max-w-[16rem]">
+                  <DistGlobalSearch />
                 </div>
-                <PopsAlertCenter />
+              ) : null}
+              <span className="hidden sm:inline-flex">
+                <OnlineStatusDot />
+              </span>
+              <ThemeToggle compact />
+              <div className="hidden md:block">
+                <UiZoomControls compact />
               </div>
-
-              <div className="flex flex-nowrap items-center gap-1">
-                {canSwitchSystem ? (
-                  <Button
-                    variant="ghost"
-                    className="h-8 px-2 text-xs"
-                    title="Open system picker (Super Admin)"
-                    onClick={switchSystem}
-                  >
-                    Switch system
-                  </Button>
-                ) : null}
-                {isRestaurantFamilySystem(systemId) &&
-                canAccessNavPath("assistant", claims?.permissions ?? []) ? (
-                  <Button
-                    variant="ghost"
-                    className="h-8 gap-1 px-2 text-xs"
-                    onClick={() => go("/pops/assistant")}
-                  >
-                    <IconSparkles className="h-3.5 w-3.5" />
-                    AZRA AI
-                  </Button>
-                ) : null}
-              </div>
+              <PopsAlertCenter />
+              {branch ? (
+                <button
+                  type="button"
+                  className="shell-icon-btn !h-8 !w-auto px-2 text-[10px] font-semibold max-sm:hidden sm:px-2.5 sm:text-xs"
+                  onClick={() => go("/pops/branches")}
+                  title="Switch branch"
+                >
+                  Switch branch
+                </button>
+              ) : null}
+              {isRestaurantFamilySystem(systemId) &&
+              canAccessNavPath("assistant", claims?.permissions ?? []) ? (
+                <Button
+                  variant="ghost"
+                  className="hidden h-8 gap-1 px-2 text-xs md:inline-flex"
+                  onClick={() => go("/pops/assistant")}
+                >
+                  <IconSparkles className="h-3.5 w-3.5" />
+                  AZRA AI
+                </Button>
+              ) : null}
+              <UserProfileMenu
+                showSwitchSystem={canSwitchSystem}
+                onSwitchSystem={switchSystem}
+              />
             </div>
           </header>
         ) : isPosRoute ? (
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[color:var(--line)] bg-white px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900/30">
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="shell-icon-btn !h-8 !w-auto gap-1 px-2 text-[11px] font-semibold disabled:opacity-40"
+                onClick={goBack}
+                disabled={!canGoBack}
+                aria-label="Go back"
+              >
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="shell-icon-btn !h-8 !w-auto gap-1 px-2 text-[11px] font-semibold disabled:opacity-40"
+                onClick={goForward}
+                disabled={!canGoForward}
+                aria-label="Go forward"
+              >
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
               <button
                 type="button"
                 className="inline-flex rounded-lg border border-[color:var(--line)] bg-white p-1.5 text-[color:var(--muted)] sm:hidden dark:border-slate-700"
@@ -424,9 +435,14 @@ export function PopsShell(): JSX.Element {
             </div>
             <div className="flex items-center gap-2">
               <OnlineStatusDot />
+              <ThemeToggle compact />
               <div className="hidden sm:block">
                 <UiZoomControls compact />
               </div>
+              <UserProfileMenu
+                showSwitchSystem={canSwitchSystem}
+                onSwitchSystem={switchSystem}
+              />
             </div>
           </div>
         ) : null}

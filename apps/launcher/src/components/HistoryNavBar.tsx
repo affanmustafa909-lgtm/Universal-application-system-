@@ -12,9 +12,6 @@ import {
   POS_FULLSCREEN_OPEN_EVENT,
 } from "../pops/lib/posTopExperience";
 import { useSessionStore } from "../stores/sessionStore";
-import { useSystemStore } from "../stores/systemStore";
-import { usePopsStore } from "../stores/popsStore";
-import { UserProfileMenu } from "../pops/components/UserProfileMenu";
 import { OnlineStatusDot } from "./OnlineStatusDot";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -23,9 +20,6 @@ export function HistoryNavBar(): JSX.Element | null {
   const navigate = useNavigate();
   const accessToken = useSessionStore((s) => s.accessToken);
   const claims = useSessionStore((s) => s.claims);
-  const clearSession = useSessionStore((s) => s.clear);
-  const clearBranch = usePopsStore((s) => s.clearBranch);
-  const clearSystem = useSystemStore((s) => s.clearSystem);
   const { canGoBack, canGoForward, goBack, goForward } = useNavigationHistory();
   const [posImmersive, setPosImmersive] = useState(() => isPosFullscreenOpen());
 
@@ -70,19 +64,13 @@ export function HistoryNavBar(): JSX.Element | null {
       location.pathname.startsWith("/mobizone") ||
       location.pathname.startsWith("/embroidery") ||
       location.pathname.startsWith("/taqreeb"));
-  const canSwitchSystem = isSuperAdminClaims(claims);
-
-  function switchSystem(): void {
-    clearSession();
-    clearBranch();
-    clearSystem();
-    navigate("/", { replace: true });
-  }
 
   // After all hooks — true full-screen POS must cover light-mode top chrome.
   if (posImmersive) return null;
   // Customer QR menu page — no staff chrome.
   if (location.pathname.startsWith("/m/") || location.pathname.startsWith("/r/")) return null;
+  // ERP shell owns its own top chrome so the left sidebar can start at the top.
+  if (inErpShell) return null;
 
   return (
     <header className="shell-topbar">
@@ -137,21 +125,6 @@ export function HistoryNavBar(): JSX.Element | null {
         ) : null}
         <OnlineStatusDot />
         <ThemeToggle compact />
-        {inErpShell ? (
-          <>
-            <button
-              type="button"
-              className="shell-icon-btn !h-8 !w-auto px-2 text-[10px] font-semibold sm:px-2.5 sm:text-xs"
-              onClick={() => navigate("/pops/branches")}
-            >
-              Switch branch
-            </button>
-            <UserProfileMenu
-              showSwitchSystem={canSwitchSystem}
-              onSwitchSystem={switchSystem}
-            />
-          </>
-        ) : null}
       </div>
     </header>
   );

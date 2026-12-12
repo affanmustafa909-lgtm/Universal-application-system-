@@ -109,15 +109,35 @@
   display: flex;
   min-height: 3.5rem;
   flex-shrink: 0;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem 0.75rem;
   /* Keep horizontal clip for accent, but allow alert menus to escape vertically. */
   overflow: visible;
   border-bottom: 1px solid var(--line, #e2e8f0);
   background: color-mix(in srgb, var(--card, #fff) 96%, transparent);
   padding: 0.55rem 0.75rem;
   animation: shell-fade-down 0.5s ease 0.04s both;
+}
+
+.shell-app-header-left,
+.shell-app-header-right {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.shell-app-header-left {
+  flex: 1 1 auto;
+}
+
+.shell-app-header-right {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
 }
 
 .shell-app-header::before {
@@ -246,8 +266,24 @@
 
   .shell-app-header {
     min-height: 3.25rem;
-    gap: 0.5rem;
-    padding-inline: 0.65rem;
+    gap: 0.4rem 0.5rem;
+    padding-block: 0.45rem;
+    padding-inline: 0.55rem;
+  }
+
+  .shell-app-header-left,
+  .shell-app-header-right {
+    gap: 0.35rem;
+  }
+
+  .shell-app-header-title {
+    font-size: 0.8rem;
+    max-width: 9.5rem;
+  }
+
+  .shell-app-header-sub {
+    font-size: 0.65rem;
+    max-width: 9.5rem;
   }
 
   .shell-page-toolbar {
@@ -256,6 +292,16 @@
 
   .shell-page-actions {
     width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .shell-app-header-title {
+    max-width: 7rem;
+  }
+
+  .shell-app-header-sub {
+    display: none;
   }
 }
 
