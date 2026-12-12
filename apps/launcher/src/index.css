@@ -395,7 +395,6 @@
   html[data-erp="ice-cream-bar"] .erp-page-header {
     gap: var(--erp-heading-gap);
     padding-bottom: var(--erp-heading-gap);
-    margin-bottom: var(--erp-section-gap);
   }
 
   html[data-erp="restaurant"] .dashboard-section-title,
@@ -427,23 +426,27 @@
     padding: var(--erp-card-pad) !important;
   }
 
-  html[data-erp="restaurant"] .grid.gap-2,
-  html[data-erp="restaurant"] .grid.gap-3,
-  html[data-erp="restaurant"] .grid.gap-4,
-  html[data-erp="restaurant"] .grid.gap-5,
-  html[data-erp="ice-cream-bar"] .grid.gap-2,
-  html[data-erp="ice-cream-bar"] .grid.gap-3,
-  html[data-erp="ice-cream-bar"] .grid.gap-4,
-  html[data-erp="ice-cream-bar"] .grid.gap-5 {
+  html[data-erp="restaurant"] .pops-main-scroll-inner .grid.gap-3,
+  html[data-erp="restaurant"] .pops-main-scroll-inner .grid.gap-4,
+  html[data-erp="restaurant"] .pops-main-scroll-inner .grid.gap-5,
+  html[data-erp="ice-cream-bar"] .pops-main-scroll-inner .grid.gap-3,
+  html[data-erp="ice-cream-bar"] .pops-main-scroll-inner .grid.gap-4,
+  html[data-erp="ice-cream-bar"] .pops-main-scroll-inner .grid.gap-5 {
     gap: var(--erp-grid-gap) !important;
   }
 
-  html[data-erp="restaurant"] .flex.flex-col.gap-3,
-  html[data-erp="restaurant"] .flex.flex-col.gap-4,
-  html[data-erp="restaurant"] .flex.flex-col.gap-6,
-  html[data-erp="ice-cream-bar"] .flex.flex-col.gap-3,
-  html[data-erp="ice-cream-bar"] .flex.flex-col.gap-4,
-  html[data-erp="ice-cream-bar"] .flex.flex-col.gap-6 {
+  html[data-erp="restaurant"] .pops-main-scroll-inner > .flex.flex-col.gap-3,
+  html[data-erp="restaurant"] .pops-main-scroll-inner > .flex.flex-col.gap-4,
+  html[data-erp="restaurant"] .pops-main-scroll-inner > .flex.flex-col.gap-6,
+  html[data-erp="restaurant"] .pops-main-scroll-inner > * > .flex.flex-col.gap-3,
+  html[data-erp="restaurant"] .pops-main-scroll-inner > * > .flex.flex-col.gap-4,
+  html[data-erp="restaurant"] .pops-main-scroll-inner > * > .flex.flex-col.gap-6,
+  html[data-erp="ice-cream-bar"] .pops-main-scroll-inner > .flex.flex-col.gap-3,
+  html[data-erp="ice-cream-bar"] .pops-main-scroll-inner > .flex.flex-col.gap-4,
+  html[data-erp="ice-cream-bar"] .pops-main-scroll-inner > .flex.flex-col.gap-6,
+  html[data-erp="ice-cream-bar"] .pops-main-scroll-inner > * > .flex.flex-col.gap-3,
+  html[data-erp="ice-cream-bar"] .pops-main-scroll-inner > * > .flex.flex-col.gap-4,
+  html[data-erp="ice-cream-bar"] .pops-main-scroll-inner > * > .flex.flex-col.gap-6 {
     gap: var(--erp-section-gap) !important;
   }
 }
