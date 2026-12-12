@@ -293,6 +293,13 @@
   body,
   #root {
     font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    height: 100%;
+    max-height: 100dvh;
+  }
+
+  html,
+  body {
+    overflow: hidden;
   }
 
   html.dark {
@@ -349,13 +356,18 @@
   }
 
   .pops-main-scroll-inner {
-    min-height: min-content;
+    min-height: 0;
   }
 
-  /* POS fill route: keep page height inside the shell (no 100vh overflow / clipped Pay). */
+  /* Fill routes (POS / AZRA AI): stay inside remaining shell height (below top bar). */
+  .pops-erp-main--fill {
+    min-height: 0;
+  }
+
   .pops-erp-main--fill > .pops-main-scroll > .pops-main-scroll-inner {
     min-height: 0;
     height: 100%;
+    max-height: 100%;
   }
 
   /* Consistent restaurant-family page / card / heading spacing */

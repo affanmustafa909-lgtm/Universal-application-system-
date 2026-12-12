@@ -287,27 +287,31 @@ function AnalyticsBody({ insights }: { insights: RestaurantAiInsights }): JSX.El
         </div>
       </div>
 
-      {/* Insight cards by category */}
-      {grouped.map((group) => (
-        <div key={group.cat}>
-          <div className="mb-2 flex items-baseline gap-2">
+      {/* All insight cards in one responsive grid (any category mix) */}
+      {insights.cards.length > 0 ? (
+        <div>
+          <div className="mb-2 flex items-baseline justify-between gap-2">
             <h3 className="text-sm font-semibold text-[color:var(--ink)] dark:text-white">
-              {CATEGORY_META[group.cat].emoji} {CATEGORY_META[group.cat].label}
+              Insights
             </h3>
-            <span className={`text-[11px] ${mutedClass}`}>{CATEGORY_META[group.cat].hint}</span>
+            <span className={`text-[11px] ${mutedClass}`}>
+              {grouped.map((g) => CATEGORY_META[g.cat].label).join(" · ")}
+            </span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {group.cards.map((card) => (
-              <InsightCard
-                key={card.id}
-                card={card}
-                open={expandedId === card.id}
-                onToggle={() => setExpandedId(expandedId === card.id ? null : card.id)}
-              />
-            ))}
+            {grouped.flatMap((group) =>
+              group.cards.map((card) => (
+                <InsightCard
+                  key={card.id}
+                  card={card}
+                  open={expandedId === card.id}
+                  onToggle={() => setExpandedId(expandedId === card.id ? null : card.id)}
+                />
+              )),
+            )}
           </div>
         </div>
-      ))}
+      ) : null}
 
       {/* Next actions */}
       <div className="rounded-2xl border border-[color:var(--line)] bg-white p-4 dark:border-slate-800 dark:bg-slate-900/50">

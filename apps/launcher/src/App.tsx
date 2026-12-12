@@ -155,12 +155,13 @@ export function App(): JSX.Element {
     <ThemeProvider>
       <BrowserRouter>
         <NavigationHistoryProvider>
-        <>
+        <div className="flex h-dvh max-h-dvh min-h-0 flex-col overflow-hidden">
           <ErpPaletteSync />
           <HistoryNavBar />
           <DesktopUpdateBanner />
           <MaintenanceBanner />
           <ConnectivityBanner />
+          <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
           <RootErrorBoundary>
           <Routes>
           <Route path="/role" element={<RoleSelectPage />} />
@@ -343,7 +344,8 @@ export function App(): JSX.Element {
           <Route path="*" element={<LoggedInHomeRedirect />} />
           </Routes>
           </RootErrorBoundary>
-        </>
+          </div>
+        </div>
         </NavigationHistoryProvider>
       </BrowserRouter>
     </ThemeProvider>

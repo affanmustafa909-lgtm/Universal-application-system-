@@ -202,7 +202,7 @@ export function RestaurantAiFloatingWidget(): JSX.Element | null {
   const busy = chatMutation.isPending;
 
   return (
-    <div className="pointer-events-none fixed bottom-[max(5.5rem,calc(env(safe-area-inset-bottom,0px)+4.5rem))] right-4 z-[60] flex flex-col items-end gap-3 sm:right-6">
+    <div className="pointer-events-none fixed bottom-[max(1.25rem,calc(env(safe-area-inset-bottom,0px)+0.75rem))] right-4 z-[60] flex flex-col items-end gap-3 sm:right-6">
       {open ? (
         <div
           className="pointer-events-auto flex w-[min(23rem,calc(100vw-1.25rem))] origin-bottom-right flex-col overflow-hidden rounded-[1.25rem] border border-[color:var(--line)] bg-white shadow-[0_18px_50px_-12px_rgba(0,0,0,0.28)] dark:border-slate-700 dark:bg-slate-900"
@@ -215,7 +215,7 @@ export function RestaurantAiFloatingWidget(): JSX.Element | null {
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-sm font-semibold">
                   <IconSparkles className="h-4 w-4 shrink-0" />
-                  AI Assist
+                  AZRA AI
                 </div>
                 <p className="truncate text-[11px] text-white/80">{branch?.name ?? "Select a branch"}</p>
               </div>

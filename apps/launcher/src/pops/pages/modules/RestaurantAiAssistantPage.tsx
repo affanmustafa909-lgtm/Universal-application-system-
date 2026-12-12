@@ -36,6 +36,7 @@ import {
   type SpeechLocale,
 } from "../../lib/restaurantAiVoice";
 import { fieldInputClass, mutedClass } from "../../lib/themeClasses";
+import { IconDatePicker } from "../../ui/IconDatePicker";
 import { useSessionStore } from "../../../stores/sessionStore";
 import { usePopsStore } from "../../../stores/popsStore";
 
@@ -401,7 +402,7 @@ export function RestaurantAiAssistantPage(): JSX.Element {
   }, [branch?.code, searchParams, statusQuery.isLoading, chatMutation.isPending, openaiConfigured]);
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-1 flex-col gap-2.5">
+    <div className="flex h-full max-h-full min-h-0 w-full flex-1 flex-col gap-2.5 overflow-hidden">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2.5">
@@ -465,30 +466,19 @@ export function RestaurantAiAssistantPage(): JSX.Element {
           </div>
 
           <div className="mb-3 shrink-0 space-y-2">
-            <input
-              type="search"
-              value={chatSearch}
-              onChange={(e) => setChatSearch(e.target.value)}
-              placeholder="Search chats…"
-              className={`${fieldInputClass} w-full !px-2.5 !py-2 text-xs`}
-            />
             <div className="flex items-center gap-2">
               <input
-                type="date"
-                value={chatDayFilter}
-                onChange={(e) => setChatDayFilter(e.target.value)}
+                type="search"
+                value={chatSearch}
+                onChange={(e) => setChatSearch(e.target.value)}
+                placeholder="Search chats…"
                 className={`${fieldInputClass} min-w-0 flex-1 !px-2.5 !py-2 text-xs`}
-                title="Filter by day"
               />
-              {chatDayFilter ? (
-                <button
-                  type="button"
-                  className={`shrink-0 rounded-md px-2 py-1.5 text-[10px] ${mutedClass} hover:bg-black/[0.04]`}
-                  onClick={() => setChatDayFilter("")}
-                >
-                  Clear
-                </button>
-              ) : null}
+              <IconDatePicker
+                value={chatDayFilter}
+                onChange={setChatDayFilter}
+                title="Filter chats by day"
+              />
             </div>
             <div className="flex flex-wrap gap-1.5">
               <button
@@ -688,7 +678,7 @@ export function RestaurantAiAssistantPage(): JSX.Element {
             </div>
           ) : null}
 
-          <div className="shrink-0 border-t border-[color:var(--line)] bg-white/90 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
+          <div className="shrink-0 border-t border-[color:var(--line)] bg-white/90 p-3 pb-[max(1rem,env(safe-area-inset-bottom,0px))] backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
             <div className="flex items-end gap-2 rounded-2xl border border-[color:var(--line)] bg-white p-2 shadow-sm focus-within:border-[color:var(--brand)] dark:border-slate-700 dark:bg-slate-950">
               <textarea
                 ref={composerRef}

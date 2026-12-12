@@ -202,12 +202,13 @@ export function PopsShell(): JSX.Element {
     });
   }
 
+  /** Size against the app shell (below HistoryNavBar), not full viewport — avoids clipping under the taskbar. */
   const shellBox = {
     zoom: uiZoom,
-    width: `${100 / uiZoom}dvw`,
-    height: `${100 / uiZoom}dvh`,
-    maxWidth: `${100 / uiZoom}dvw`,
-    maxHeight: `${100 / uiZoom}dvh`,
+    width: `${100 / uiZoom}%`,
+    height: `${100 / uiZoom}%`,
+    maxWidth: `${100 / uiZoom}%`,
+    maxHeight: `${100 / uiZoom}%`,
   } as const;
 
   const brandBlock = (
@@ -307,7 +308,7 @@ export function PopsShell(): JSX.Element {
 
   return (
     <div
-      className="flex overflow-hidden bg-[var(--bg)] text-[color:var(--ink)] dark:bg-slate-950 dark:text-slate-100"
+      className="flex h-full min-h-0 overflow-hidden bg-[var(--bg)] text-[color:var(--ink)] dark:bg-slate-950 dark:text-slate-100"
       style={shellBox}
     >
       <BranchAutoConnect />
@@ -445,7 +446,7 @@ export function PopsShell(): JSX.Element {
         >
           <div
             className={
-              isPosRoute
+              isFillMainRoute
                 ? "pops-main-scroll flex min-h-0 flex-1 flex-col overflow-hidden overscroll-contain"
                 : "pops-main-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
             }

@@ -399,6 +399,41 @@ export function PopsDashboardPage(): JSX.Element {
               </div>
             </section>
 
+            {accountingQuery.data &&
+            (accountingQuery.data.monthlyRevenue > 0 ||
+              accountingQuery.data.totalExpenses > 0 ||
+              Math.abs(accountingQuery.data.profitLoss) > 0 ||
+              accountingQuery.data.cashInHand > 0 ||
+              accountingQuery.data.bankBalance > 0) ? (
+              <section className="mt-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="dashboard-section-title">Finance (accounting)</h2>
+                  <Link to="/pops/accounting" className="dashboard-finance-link">
+                    Open accounting →
+                  </Link>
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {[
+                    { label: "Monthly revenue", value: formatPkr(accountingQuery.data.monthlyRevenue), show: accountingQuery.data.monthlyRevenue > 0 },
+                    { label: "Month expenses", value: formatPkr(accountingQuery.data.totalExpenses), show: accountingQuery.data.totalExpenses > 0 },
+                    { label: "Profit / loss", value: formatPkr(accountingQuery.data.profitLoss), show: Math.abs(accountingQuery.data.profitLoss) > 0 },
+                    {
+                      label: "Cash + bank",
+                      value: formatPkr(accountingQuery.data.cashInHand + accountingQuery.data.bankBalance),
+                      show: accountingQuery.data.cashInHand + accountingQuery.data.bankBalance > 0,
+                    },
+                  ]
+                    .filter((c) => c.show)
+                    .map((c) => (
+                    <div key={c.label} className="dashboard-finance-card">
+                      <div className="dashboard-finance-label">{c.label}</div>
+                      <div className="dashboard-stat-value text-xl">{c.value}</div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
             {topProducts.length > 0 ? (
               <section className="mt-6">
                 <h2 className="dashboard-section-title">Items sold (A–Z)</h2>
@@ -438,41 +473,6 @@ export function PopsDashboardPage(): JSX.Element {
                 pendingTickets={pendingQuery.data ?? []}
                 businessDay={businessDay}
               />
-            ) : null}
-
-            {accountingQuery.data &&
-            (accountingQuery.data.monthlyRevenue > 0 ||
-              accountingQuery.data.totalExpenses > 0 ||
-              Math.abs(accountingQuery.data.profitLoss) > 0 ||
-              accountingQuery.data.cashInHand > 0 ||
-              accountingQuery.data.bankBalance > 0) ? (
-              <section>
-                <div className="flex items-center justify-between">
-                  <h2 className="dashboard-section-title">Finance (accounting)</h2>
-                  <Link to="/pops/accounting" className="dashboard-finance-link">
-                    Open accounting →
-                  </Link>
-                </div>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  {[
-                    { label: "Monthly revenue", value: formatPkr(accountingQuery.data.monthlyRevenue), show: accountingQuery.data.monthlyRevenue > 0 },
-                    { label: "Month expenses", value: formatPkr(accountingQuery.data.totalExpenses), show: accountingQuery.data.totalExpenses > 0 },
-                    { label: "Profit / loss", value: formatPkr(accountingQuery.data.profitLoss), show: Math.abs(accountingQuery.data.profitLoss) > 0 },
-                    {
-                      label: "Cash + bank",
-                      value: formatPkr(accountingQuery.data.cashInHand + accountingQuery.data.bankBalance),
-                      show: accountingQuery.data.cashInHand + accountingQuery.data.bankBalance > 0,
-                    },
-                  ]
-                    .filter((c) => c.show)
-                    .map((c) => (
-                    <div key={c.label} className="dashboard-finance-card">
-                      <div className="dashboard-finance-label">{c.label}</div>
-                      <div className="dashboard-stat-value text-xl">{c.value}</div>
-                    </div>
-                  ))}
-                </div>
-              </section>
             ) : null}
           </>
         ) : null}
