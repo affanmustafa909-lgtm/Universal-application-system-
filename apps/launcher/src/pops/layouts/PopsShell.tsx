@@ -1,6 +1,6 @@
 import { Button } from "@platform/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Suspense, useEffect, useRef, useState, startTransition } from "react";
+import { Suspense, useEffect, useState, startTransition } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { RouteFallback } from "../../components/RouteFallback";
 import { getBusinessSystem, isRestaurantFamilySystem } from "../../lib/businessSystems";
@@ -27,7 +27,6 @@ import { LicencePaymentAlertBanner } from "../components/LicencePaymentAlertBann
 import { BranchAutoConnect } from "../components/BranchAutoConnect";
 import { BranchPrintBootstrap } from "../components/BranchPrintBootstrap";
 import { RestaurantAiFloatingWidget } from "../components/RestaurantAiFloatingWidget";
-import { UserProfileMenu } from "../components/UserProfileMenu";
 import { IconSparkles } from "../components/restaurantAiIcons";
 import { fetchBusinessProfile } from "../api/operations";
 import { isSuperAdminClaims } from "../../lib/jwt";
@@ -113,8 +112,6 @@ export function PopsShell(): JSX.Element {
   const canSwitchSystem = isSuperAdminClaims(claims);
   const [sidebarOpen, setSidebarOpen] = useState(readSidebarVisible);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [headerMoreOpen, setHeaderMoreOpen] = useState(false);
-  const moreRef = useRef<HTMLDivElement | null>(null);
   const [posHeaderVisible, setPosHeaderVisibleState] = useState(loadPosHeaderVisible);
   const [uiZoomIndex, setUiZoomIndexState] = useState(loadUiZoomIndex);
   const isPhone = useIsNarrow(639);
@@ -146,7 +143,6 @@ export function PopsShell(): JSX.Element {
 
   useEffect(() => {
     setMobileOpen(false);
-    setHeaderMoreOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -167,17 +163,6 @@ export function PopsShell(): JSX.Element {
     window.addEventListener(UI_ZOOM_CHANGED_EVENT, onZoomChanged);
     return () => window.removeEventListener(UI_ZOOM_CHANGED_EVENT, onZoomChanged);
   }, []);
-
-  useEffect(() => {
-    if (!headerMoreOpen) return;
-    function onDocClick(e: MouseEvent): void {
-      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
-        setHeaderMoreOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
-  }, [headerMoreOpen]);
 
   // Lock document scroll so only sidebar + main panes scroll (avoids a 2nd browser scrollbar).
   useEffect(() => {
@@ -398,7 +383,7 @@ export function PopsShell(): JSX.Element {
                 <PopsAlertCenter />
               </div>
 
-              <div className="hidden flex-nowrap items-center gap-1 lg:flex">
+              <div className="flex flex-nowrap items-center gap-1">
                 {canSwitchSystem ? (
                   <Button
                     variant="ghost"
@@ -420,73 +405,6 @@ export function PopsShell(): JSX.Element {
                     AZRA AI
                   </Button>
                 ) : null}
-                <Button
-                  variant="ghost"
-                  className="h-8 px-2 text-xs"
-                  onClick={() => go("/pops/branches")}
-                >
-                  Switch branch
-                </Button>
-                <UserProfileMenu
-                  showSwitchSystem={canSwitchSystem}
-                  onSwitchSystem={switchSystem}
-                />
-              </div>
-
-              <div className="flex items-center gap-1 lg:hidden">
-                {isRestaurantFamilySystem(systemId) &&
-                canAccessNavPath("assistant", claims?.permissions ?? []) ? (
-                  <Button
-                    variant="ghost"
-                    className="h-8 gap-1 px-2 text-xs"
-                    onClick={() => go("/pops/assistant")}
-                  >
-                    <IconSparkles className="h-3.5 w-3.5" />
-                    AZRA AI
-                  </Button>
-                ) : null}
-                <Button
-                  variant="ghost"
-                  className="h-8 px-2 text-xs"
-                  onClick={() => go("/pops/branches")}
-                >
-                  Switch branch
-                </Button>
-                {canSwitchSystem ? (
-                  <div className="relative" ref={moreRef}>
-                    <Button
-                      variant="ghost"
-                      className="h-8 px-2 text-xs"
-                      aria-expanded={headerMoreOpen}
-                      aria-haspopup="menu"
-                      onClick={() => setHeaderMoreOpen((v) => !v)}
-                    >
-                      More
-                    </Button>
-                    {headerMoreOpen ? (
-                      <div
-                        role="menu"
-                        className="absolute right-0 z-40 mt-1 w-48 overflow-hidden rounded-xl border border-[color:var(--line)] bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900"
-                      >
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="block w-full px-3 py-2 text-left text-xs font-medium text-[color:var(--ink)] hover:bg-[var(--bg)] dark:text-slate-100 dark:hover:bg-slate-800"
-                          onClick={() => {
-                            setHeaderMoreOpen(false);
-                            switchSystem();
-                          }}
-                        >
-                          Switch system
-                        </button>
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-                <UserProfileMenu
-                  showSwitchSystem={canSwitchSystem}
-                  onSwitchSystem={switchSystem}
-                />
               </div>
             </div>
           </header>
