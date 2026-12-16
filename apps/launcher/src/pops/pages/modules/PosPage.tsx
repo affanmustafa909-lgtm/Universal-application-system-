@@ -16,6 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { fetchTaxAuthorityStatus } from "../../../lib/taxAuthorityApi";
 import { usePopsStore } from "../../../stores/popsStore";
+import { useCurrency } from "../../hooks/useCurrency";
 import { useSessionStore } from "../../../stores/sessionStore";
 import { useThemeStore } from "../../../stores/themeStore";
 import { fetchCompletedOrders, createBill, completeBill, updateBill } from "../../api/billing";
@@ -281,6 +282,7 @@ export function PosPage(): JSX.Element {
   const systemId = useActiveSystemId();
   const isIceCream = systemId === "ice-cream-bar";
   const branch = usePopsStore((s) => s.branch);
+  const { symbol: moneySymbol, format: formatMoneyAmount } = useCurrency();
   const [mode, setMode] = useState<PosOrderMode>("dine-in");
   const [deliveryCustomer, setDeliveryCustomer] = useState("");
   const [deliveryPhone, setDeliveryPhone] = useState("");
@@ -318,6 +320,8 @@ export function PosPage(): JSX.Element {
       return "list";
     }
   });
+  /** Right-side POS tool: current order vs recent orders. */
+  const [rightPanelTab, setRightPanelTab] = useState<"order" | "recent">("order");
   const [search, setSearch] = useState("");
   const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
   const [searchHighlight, setSearchHighlight] = useState(0);
@@ -1157,6 +1161,7 @@ export function PosPage(): JSX.Element {
 
   useEffect(() => {
     if (displayCart.length === 0) return;
+    setRightPanelTab("order");
     const el = cartListRef.current;
     if (!el) return;
     el.scrollTo({ top: 0, behavior: "smooth" });
@@ -2896,10 +2901,10 @@ export function PosPage(): JSX.Element {
         />
       ) : null}
 
-      {/* Main POS grid — fills shell height; columns scroll internally (no 100vh math). */}
+      {/* Main POS grid — wide menu + compact right order tool. */}
       <div className="grid min-h-0 flex-1 grid-cols-12 gap-2 overflow-hidden lg:gap-3 lg:items-stretch">
         {/* Menu column */}
-        <div className={`col-span-12 flex min-h-0 flex-col overflow-hidden lg:h-full ${isIceCream ? "lg:col-span-5" : "lg:col-span-4"}`}>
+        <div className="col-span-12 flex min-h-0 flex-col overflow-hidden lg:col-span-8 lg:h-full">
           {/* Category pills — list or icon tiles */}
           {categories.length > 0 ? (
             <div className="mb-2.5 shrink-0 rounded-lg bg-[var(--brand-cream)] p-2.5 ring-1 ring-[var(--line)] dark:bg-slate-900/80 dark:ring-[color:var(--line)]">
@@ -3208,7 +3213,7 @@ export function PosPage(): JSX.Element {
                       <div className="mt-1 flex items-end justify-between gap-1">
                         <span className="text-[13px] font-bold tabular-nums text-[color:var(--brand-dark)]">
                           {hasPicker ? "From " : ""}
-                          {isIceCream ? "Rs " : ""}
+                          {isIceCream ? `${moneySymbol} ` : ""}
                           {displayPrice.toLocaleString()}
                           {showHappyHourPrice ? (
                             <span className="ml-1 font-normal text-[color:var(--muted)] line-through">
@@ -3243,41 +3248,95 @@ export function PosPage(): JSX.Element {
           </div>
         </div>
 
-        {/* Current ticket — header/footer fixed; middle scrolls so Order/Pay stay visible */}
+        {/* Right order tool — compact Order / Recent tabs (Zillo-style) */}
         <div className="col-span-12 flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-card lg:col-span-4 lg:h-full dark:border-slate-700/50 dark:bg-gradient-to-b dark:from-slate-900/95 dark:to-slate-950 dark:shadow-xl dark:shadow-black/25 dark:ring-1 dark:ring-white/5">
-          <div className="shrink-0 border-b border-[var(--line)] bg-[var(--brand-cream)] px-3 py-2.5 dark:border-slate-800/80 dark:bg-slate-900/40 dark:backdrop-blur-sm">
+          <div className="shrink-0 border-b border-[var(--line)] bg-[var(--brand-cream)] px-2 py-2 dark:border-slate-800/80 dark:bg-slate-900/40">
+            <div className="flex items-center gap-1 rounded-lg bg-white/80 p-0.5 ring-1 ring-[var(--line)] dark:bg-slate-950/60 dark:ring-slate-700">
+              <button
+                type="button"
+                onClick={() => setRightPanelTab("order")}
+                className={`flex-1 rounded-md px-2 py-1.5 text-[11px] font-semibold transition ${
+                  rightPanelTab === "order"
+                    ? "bg-[var(--brand)] text-[color:var(--brand-fg,var(--ink))] shadow-sm"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                }`}
+              >
+                Order
+                {displayCart.length > 0 ? (
+                  <span className="ml-1 tabular-nums opacity-80">({displayCart.reduce((s, l) => s + l.qty, 0)})</span>
+                ) : null}
+              </button>
+              <button
+                type="button"
+                onClick={() => setRightPanelTab("recent")}
+                className={`flex-1 rounded-md px-2 py-1.5 text-[11px] font-semibold transition ${
+                  rightPanelTab === "recent"
+                    ? "bg-[var(--brand)] text-[color:var(--brand-fg,var(--ink))] shadow-sm"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                }`}
+              >
+                Recent
+              </button>
+            </div>
+          </div>
+
+          {rightPanelTab === "recent" ? (
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <PosLatestOrdersPanel
+                orders={recentOrders}
+                isLoading={kitchenQuery.isLoading || ordersQuery.isLoading}
+                isError={
+                  (kitchenQuery.isError || ordersQuery.isError) && recentOrders.length === 0
+                }
+                onEdit={(order) => {
+                  setRightPanelTab("order");
+                  loadRecentOrderForEdit(order);
+                }}
+                onPayOrder={(order, options) => {
+                  setRightPanelTab("order");
+                  loadRecentOrderForPayment(order, options);
+                }}
+                closeAfterPayBillId={closeAfterPayBillId}
+                onCloseAfterPayHandled={() => setCloseAfterPayBillId(null)}
+                onNotice={(message, tone = "success") => setPrintNotice({ message, tone })}
+                quickPrintRef={latestOrdersQuickPrintRef}
+                embedded
+              />
+            </div>
+          ) : (
+          <>
+          <div className="shrink-0 border-b border-[var(--line)] px-3 py-2 dark:border-slate-800/80">
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <div className="flex items-center gap-2">
-                  <div className="text-[10px] font-medium uppercase tracking-wider text-slate-500">
-                    {editingOrder ? "Editing" : isIceCream ? "Current order" : "Current ticket"}
-                  </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-mono text-sm font-bold tracking-wide text-[var(--ink)] dark:text-amber-400">
+                    {orderRef}
+                  </span>
                   <span className="rounded-full bg-[var(--brand)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--brand-fg,var(--ink))]">
                     {posOrderModeLabel(mode)}
                   </span>
                 </div>
-                <div className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                  {editingOrder ? "Modify order" : mode === "staff-food" ? "Staff food" : "New order"}
+                <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  {editingOrder
+                    ? "Editing order"
+                    : mode === "staff-food"
+                      ? "Staff food"
+                      : `${displayCart.length} line${displayCart.length === 1 ? "" : "s"} · ${displayCart.reduce((s, l) => s + l.qty, 0)} items`}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                {editingOrder ? (
-                  <button
-                    type="button"
-                    className="rounded-lg px-2 py-1 text-[10px] font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
-                    onClick={cancelEditing}
-                  >
-                    Cancel
-                  </button>
-                ) : null}
-                <span className="rounded-lg bg-white px-2.5 py-1 font-mono text-sm font-bold tracking-wide text-[var(--ink)] ring-1 ring-[var(--line)] dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/25">
-                  {orderRef}
-                </span>
-              </div>
+              {editingOrder ? (
+                <button
+                  type="button"
+                  className="rounded-lg px-2 py-1 text-[10px] font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                  onClick={cancelEditing}
+                >
+                  Cancel
+                </button>
+              ) : null}
             </div>
           </div>
 
-          <div className="no-scrollbar max-h-[36%] shrink-0 overflow-y-auto overscroll-contain border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800/80 dark:bg-slate-900/30">
+          <div className="no-scrollbar max-h-[28%] shrink-0 overflow-y-auto overscroll-contain border-b border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-800/80 dark:bg-slate-900/30">
             <div className={POS_MODE_BAR} title={`Order type (${POS_SHORTCUTS.orderType.key})`}>
               {visiblePosOrderModes.map(({ id, label }) => (
                 <button
@@ -3712,27 +3771,30 @@ export function PosPage(): JSX.Element {
             </p>
           ) : null}
 
-          <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pt-2">
+          <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5 pt-2">
             {displayCart.length === 0 ? (
-              <div className="flex min-h-[4.5rem] flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-center dark:border-slate-700/60 dark:bg-slate-950/30">
-                <div className="mb-1 text-xl opacity-40" aria-hidden>
-                  🛒
-                </div>
+              <div className="flex min-h-[5rem] flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center dark:border-slate-700/60 dark:bg-slate-950/30">
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-400">No items yet</p>
                 <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-600">
-                  Tap menu items to add to this ticket
+                  Tap menu items to add
                 </p>
               </div>
             ) : (
               <div
                 ref={cartListRef}
-                className="overscroll-contain pr-1"
+                className="overscroll-contain pr-0.5"
+                style={{
+                  minHeight: `${posCartListHeightPx(
+                    Math.min(displayCart.length, cartLayout === "list" ? 4 : 6),
+                    cartLayout,
+                  )}px`,
+                }}
               >
               <ul
                 className={
                   cartLayout === "list"
                     ? "flex flex-col gap-1.5"
-                    : "grid grid-cols-2 gap-2 sm:grid-cols-3"
+                    : "grid grid-cols-2 gap-2"
                 }
                 style={
                   cartLayout === "grid"
@@ -3742,6 +3804,7 @@ export function PosPage(): JSX.Element {
               >
                 {displayCart.map((line) => {
                   const isSelected = selectedCartLine?.key === line.key;
+                  const lineTotal = cartLineNet(line);
                   if (cartLayout === "list") {
                     return (
                       <li
@@ -3755,7 +3818,7 @@ export function PosPage(): JSX.Element {
                             setSelectedCartKey(line.key);
                           }
                         }}
-                        className={`flex min-h-[48px] cursor-pointer items-center gap-2 rounded-lg border px-2 py-1.5 transition ${
+                        className={`flex min-h-[52px] cursor-pointer items-center gap-2 rounded-lg border px-2 py-1.5 transition ${
                           line.isComplimentary
                             ? "border-amber-400/40 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/5"
                             : isSelected
@@ -3764,19 +3827,29 @@ export function PosPage(): JSX.Element {
                         }`}
                       >
                         <div className="min-w-0 flex-1">
-                          <div className="truncate text-[11px] font-medium text-slate-900 dark:text-slate-100">
-                            {cartLinePrintLabel(line)}
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 truncate text-[11px] font-semibold text-slate-900 dark:text-slate-100">
+                              {cartLinePrintLabel(line)}
+                            </div>
+                            <div className="shrink-0 text-[11px] font-bold tabular-nums text-slate-900 dark:text-white">
+                              {line.isComplimentary ? "Free" : lineTotal.toLocaleString()}
+                            </div>
                           </div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px] tabular-nums text-slate-500">
                             {line.isComplimentary ? (
-                              <span className="font-medium text-amber-700 dark:text-amber-400">Free</span>
+                              <span className="font-medium text-amber-700 dark:text-amber-400">Complimentary</span>
                             ) : (
-                              <span>Rs {line.unitPrice.toLocaleString()}</span>
+                              <span>
+                                {line.qty}× {line.unitPrice.toLocaleString()}
+                              </span>
                             )}
                             {line.lineNote?.trim() ? (
                               <span className="truncate text-amber-700 dark:text-amber-300">
                                 · {line.lineNote.trim()}
                               </span>
+                            ) : null}
+                            {!line.isComplimentary && !isMenuItemDiscountable(line.item) ? (
+                              <span className="text-rose-600 dark:text-rose-400">· No disc</span>
                             ) : null}
                           </div>
                         </div>
@@ -3853,10 +3926,10 @@ export function PosPage(): JSX.Element {
                           <span className="font-medium text-amber-700 dark:text-amber-400">Free</span>
                         ) : (
                           <>
-                            Rs {line.unitPrice.toLocaleString()} each
+                            {moneySymbol} {line.unitPrice.toLocaleString()} each
                             {cartLineManualDiscountPkr(line) > 0 ? (
                               <span className="ml-1 text-emerald-600 dark:text-emerald-400">
-                                · net Rs {cartLineNet(line).toLocaleString()}
+                                · net {formatMoneyAmount(cartLineNet(line))}
                               </span>
                             ) : null}
                           </>
@@ -3932,7 +4005,7 @@ export function PosPage(): JSX.Element {
                             />
                           </label>
                           <label className="text-[9px] uppercase tracking-wide text-slate-500">
-                            Disc Rs
+                            Disc {moneySymbol}
                             <input
                               type="number"
                               min={0}
@@ -4007,7 +4080,7 @@ export function PosPage(): JSX.Element {
                       />
                     </label>
                     <label className="flex flex-col gap-1 text-[10px] font-medium uppercase tracking-wide text-slate-500">
-                      Disc Rs
+                      Disc {moneySymbol}
                       <input
                         type="number"
                         min={0}
@@ -4022,7 +4095,7 @@ export function PosPage(): JSX.Element {
               ) : selectedCartLine && lineBlocksBillDiscount(selectedCartLine) ? (
                 <p className="mb-2 text-[10px] text-rose-600 dark:text-rose-400">
                   {selectedCartLine.item.nonTaxable ? "Non-taxable" : "Non-discountable"} item
-                  selected — Disc % / Disc Rs hidden. Tap a normal item to show discount.
+                  selected — Disc % / Disc {moneySymbol} hidden. Tap a normal item to show discount.
                 </p>
               ) : null}
               <div
@@ -4150,23 +4223,8 @@ export function PosPage(): JSX.Element {
               </button>
             </div>
           </div>
-        </div>
-
-        {/* Latest orders sidebar */}
-        <div className={`col-span-12 flex min-h-0 flex-col overflow-hidden lg:h-full ${isIceCream ? "lg:col-span-3" : "lg:col-span-4"}`}>
-          <PosLatestOrdersPanel
-            orders={recentOrders}
-            isLoading={kitchenQuery.isLoading || ordersQuery.isLoading}
-            isError={
-              (kitchenQuery.isError || ordersQuery.isError) && recentOrders.length === 0
-            }
-            onEdit={loadRecentOrderForEdit}
-            onPayOrder={loadRecentOrderForPayment}
-            closeAfterPayBillId={closeAfterPayBillId}
-            onCloseAfterPayHandled={() => setCloseAfterPayBillId(null)}
-            onNotice={(message, tone = "success") => setPrintNotice({ message, tone })}
-            quickPrintRef={latestOrdersQuickPrintRef}
-          />
+          </>
+          )}
         </div>
       </div>
 

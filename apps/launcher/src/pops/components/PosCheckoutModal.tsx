@@ -24,6 +24,7 @@ import {
 import { loadPosSettings, POS_SETTINGS_CHANGED_EVENT, isTaxEnabledForOrderMode } from "../lib/posSettings";
 import type { PosOrderMode } from "../lib/posOrderMode";
 import { usePopsStore } from "../../stores/popsStore";
+import { useCurrency } from "../hooks/useCurrency";
 
 /** Checkout labels: wallet = Online (user-facing). */
 const CHECKOUT_METHOD_LABELS: Record<PaymentMethod, string> = {
@@ -75,6 +76,7 @@ export function PosCheckoutModal({
   onConfirm,
 }: Props): JSX.Element {
   const branch = usePopsStore((s) => s.branch);
+  const { symbol: moneySymbol, format: formatMoneyAmount } = useCurrency();
   const [settingsTick, setSettingsTick] = useState(0);
   useEffect(() => {
     function refresh(): void {
@@ -309,35 +311,35 @@ export function PosCheckoutModal({
           <div className="space-y-1 rounded-lg border border-[var(--line)] bg-[var(--brand-cream)] p-3 dark:border-slate-800 dark:bg-slate-950/50">
             <div className="flex justify-between text-slate-500">
               <span>Subtotal</span>
-              <span>Rs {subtotal.toLocaleString()}</span>
+              <span>{formatMoneyAmount(subtotal)}</span>
             </div>
             {discount > 0 ? (
               <div className="flex justify-between text-slate-500">
                 <span>Discount</span>
-                <span>− Rs {discount.toLocaleString()}</span>
+                <span>− {formatMoneyAmount(discount)}</span>
               </div>
             ) : null}
             {totals.service > 0 ? (
               <div className="flex justify-between text-slate-500">
                 <span>Service ({liveServicePct}%)</span>
-                <span>Rs {totals.service.toLocaleString()}</span>
+                <span>{formatMoneyAmount(totals.service)}</span>
               </div>
             ) : null}
             {posSettings.taxEnabled && totals.tax > 0 ? (
               <div className="flex justify-between text-slate-500">
                 <span>Tax ({effectiveTaxPct}%)</span>
-                <span>Rs {totals.tax.toLocaleString()}</span>
+                <span>{formatMoneyAmount(totals.tax)}</span>
               </div>
             ) : null}
             {deliveryCharge > 0 ? (
               <div className="flex justify-between text-slate-500">
                 <span>Delivery</span>
-                <span>Rs {deliveryCharge.toLocaleString()}</span>
+                <span>{formatMoneyAmount(deliveryCharge)}</span>
               </div>
             ) : null}
             <div className="flex justify-between border-t border-[var(--line)] pt-2 text-sm font-semibold text-[var(--ink)] dark:border-slate-800 dark:text-white">
               <span>Total</span>
-              <span className="tabular-nums text-[var(--brand-dark)]">Rs {totals.total.toLocaleString()}</span>
+              <span className="tabular-nums text-[var(--brand-dark)]">{formatMoneyAmount(totals.total)}</span>
             </div>
           </div>
 
@@ -416,7 +418,9 @@ export function PosCheckoutModal({
                           key={d.value}
                           className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-12"
                         >
-                          <span className="text-[10px] text-slate-400 sm:col-span-3">Rs {d.label}</span>
+                          <span className="text-[10px] text-slate-400 sm:col-span-3">
+                            {moneySymbol} {d.label}
+                          </span>
                           <input
                             type="number"
                             min={0}
@@ -428,13 +432,15 @@ export function PosCheckoutModal({
                             placeholder="Qty"
                           />
                           <span className="text-right text-[10px] tabular-nums text-slate-500 sm:col-span-5">
-                            Rs {rowTotalForDenomination(d.value, denomQty[d.value] ?? "").toLocaleString()}
+                            {formatMoneyAmount(
+                              rowTotalForDenomination(d.value, denomQty[d.value] ?? ""),
+                            )}
                           </span>
                         </div>
                       ))}
                       <div className="flex items-center justify-between border-t border-slate-800 pt-2">
                         <span className="text-[10px] text-slate-400">
-                          Total: Rs {cashDenomTotal.toLocaleString()}
+                          Total: {formatMoneyAmount(cashDenomTotal)}
                         </span>
                         <button
                           type="button"
@@ -451,10 +457,12 @@ export function PosCheckoutModal({
 
               {paid > 0 ? (
                 <p className={`mt-2 text-[10px] ${change < 0 && !allowPartial ? "text-red-300" : "text-slate-500"}`}>
-                  {paymentSummary(payments)} · Paid Rs {paid.toLocaleString()}
-                  {change > 0 ? ` · Change Rs ${change.toLocaleString()}` : ""}
-                  {due > 0 && allowPartial ? ` · Balance due Rs ${due.toLocaleString()}` : ""}
-                  {change < 0 && !allowPartial ? ` · Short Rs ${Math.abs(change).toLocaleString()}` : ""}
+                  {paymentSummary(payments)} · Paid {formatMoneyAmount(paid)}
+                  {change > 0 ? ` · Change ${formatMoneyAmount(change)}` : ""}
+                  {due > 0 && allowPartial ? ` · Balance due ${formatMoneyAmount(due)}` : ""}
+                  {change < 0 && !allowPartial
+                    ? ` · Short ${formatMoneyAmount(Math.abs(change))}`
+                    : ""}
                 </p>
               ) : null}
               {paymentError || shortfallMessage ? (

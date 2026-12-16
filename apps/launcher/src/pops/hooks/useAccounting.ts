@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSessionStore } from "../../stores/sessionStore";
 import { usePopsStore } from "../../stores/popsStore";
 import { fieldInputClass } from "../lib/themeClasses";
+import { formatMoney } from "../lib/currencySettings";
 
 export function useAccountingAccess() {
   const branch = usePopsStore((s) => s.branch);
@@ -25,8 +26,10 @@ export function useInvalidateAccounting() {
   };
 }
 
+/** Formats with the active branch currency from Settings → POS & tax. */
 export function formatPkr(amount: number): string {
-  return `Rs ${amount.toLocaleString("en-PK")}`;
+  const branchCode = usePopsStore.getState().branch?.code;
+  return formatMoney(amount, { branchCode });
 }
 
 export const accountingInputClass = fieldInputClass;

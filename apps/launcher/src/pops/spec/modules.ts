@@ -153,6 +153,7 @@ export const popsNavItems: PopsNavItem[] = [
     type: "group",
     label: "Settings",
     children: [
+      { path: "profile", label: "Business profile" },
       { path: "settings", label: "All settings" },
       { path: "printer", label: "Printer settings" },
       { path: "security", label: "Security audit" },

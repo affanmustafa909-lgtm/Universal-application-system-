@@ -86,7 +86,7 @@
       font-weight: 800; font-size: 1.5rem;
       box-shadow: 0 18px 40px rgba(245,158,11,0.35);
     }
-    .sub { color: #94a3b8; font-size: 1rem; max-width: 34rem; margin: 0 auto; }
+    .sub { color: #94a3b8; font-size: 1rem; max-width: 36rem; margin: 0 auto; }
     .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; margin-top: 0.4rem; }
     .chip {
       border: 1px solid var(--line);
@@ -147,15 +147,17 @@
       <div class="hero">
         <div class="mark">AO</div>
         <div>
-          <div class="eyebrow">Live system screenshots</div>
+          <div class="eyebrow">Live system screenshots · Dec 2026</div>
           <h1 style="font-size:clamp(2rem,4vw,3.2rem)"><span style="color:var(--accent)">Azra OS</span> Restaurant POS</h1>
-          <p class="sub">Real UI from production · POS · Kitchen · AZRA AI · AI Camera simulation</p>
+          <p class="sub">Real UI from production · POS · Kitchen · Waiter · AZRA AI · AI Camera · management</p>
           <div class="chips">
             <span class="chip">Dashboard</span>
             <span class="chip">POS</span>
             <span class="chip">Kitchen</span>
+            <span class="chip">Waiter</span>
             <span class="chip">AZRA AI</span>
             <span class="chip">AI Camera Live</span>
+            <span class="chip">Management</span>
           </div>
         </div>
       </div>
@@ -169,48 +171,60 @@
 
     <section class="slide">
       <div class="eyebrow">02 · Front of house</div>
-      <h1>POS — order · pay · KOT</h1>
+      <h1>POS — full screen · order · pay · KOT</h1>
       <div class="shot"><img src="./shots/02-pos.png" alt="POS" /></div>
     </section>
 
     <section class="slide">
       <div class="eyebrow">03 · Floor</div>
-      <h1>Tables — sections & occupancy</h1>
+      <h1>Tables — sections & seating</h1>
       <div class="shot"><img src="./shots/03-tables.png" alt="Tables" /></div>
     </section>
 
     <section class="slide">
-      <div class="eyebrow">04 · Kitchen</div>
-      <h1>KOT board — bump · track · ready</h1>
+      <div class="eyebrow">04 · Service</div>
+      <h1>Waiter — table calls & tickets</h1>
+      <div class="shot"><img src="./shots/10-waiter.png" alt="Waiter" /></div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">05 · Kitchen</div>
+      <h1>KOT Kanban — received → ready → done</h1>
       <div class="shot"><img src="./shots/04-kitchen.png" alt="Kitchen" /></div>
     </section>
 
     <section class="slide">
-      <div class="eyebrow">05 · Menu</div>
-      <h1>Menu + scan menu photo</h1>
+      <div class="eyebrow">06 · Menu</div>
+      <h1>Menu + categories · happy hour</h1>
       <div class="shot"><img src="./shots/06-menu.png" alt="Menu" /></div>
     </section>
 
     <section class="slide">
-      <div class="eyebrow">06 · Stock</div>
+      <div class="eyebrow">07 · Stock</div>
       <h1>Inventory — recipe → POS flow</h1>
       <div class="shot"><img src="./shots/07-inventory.png" alt="Inventory" /></div>
     </section>
 
     <section class="slide">
-      <div class="eyebrow">07 · AI · every run</div>
-      <h1>AZRA AI — ask live POS data</h1>
+      <div class="eyebrow">08 · Access</div>
+      <h1>Users & roles — PIN · permissions</h1>
+      <div class="shot"><img src="./shots/11-users.png" alt="Users and access" /></div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">09 · AI · every run</div>
+      <h1>AZRA AI — live stock & sales answers</h1>
       <div class="shot"><img src="./shots/05-azra-ai.png" alt="AZRA AI" /></div>
     </section>
 
     <section class="slide">
-      <div class="eyebrow">08 · AI Camera</div>
+      <div class="eyebrow">10 · AI Camera</div>
       <h1>Monitoring control plane</h1>
       <div class="shot"><img src="./shots/08-ai-camera-dashboard.png" alt="AI Camera dashboard" /></div>
     </section>
 
     <section class="slide">
-      <div class="eyebrow">09 · AI Camera simulation</div>
+      <div class="eyebrow">11 · AI Camera simulation</div>
       <h1>Live feed · person + table boxes</h1>
       <div class="shot"><img src="./shots/09-ai-camera-live.png" alt="AI Camera live detection" /></div>
     </section>
@@ -219,8 +233,8 @@
       <div class="hero">
         <div>
           <div class="eyebrow">Azra OS · BARIQ ERP</div>
-          <h1 style="font-size:clamp(1.8rem,3.5vw,2.8rem)">Restaurant that sells, cooks, and <span style="color:var(--accent)">sees</span>.</h1>
-          <p class="sub">POS · Kitchen · Inventory · AZRA AI · AI Camera occupancy</p>
+          <h1 style="font-size:clamp(1.8rem,3.5vw,2.8rem)">Restaurant that sells, cooks, serves, and <span style="color:var(--accent)">sees</span>.</h1>
+          <p class="sub">POS · Kitchen · Waiter · Inventory · AZRA AI · AI Camera occupancy</p>
         </div>
       </div>
     </section>
@@ -229,7 +243,7 @@
   <div class="chrome">
     <div class="progress" id="dots"></div>
     <div><kbd>→</kbd>/<kbd>Space</kbd> next · <kbd>←</kbd> back · <kbd>P</kbd> pause · <kbd>F</kbd> fullscreen · auto <span id="speedLabel">3.8s</span></div>
-    <div id="counter">1 / 11</div>
+    <div id="counter">1 / 13</div>
   </div>
 
   <script>
@@ -240,7 +254,7 @@
     const pauseBadge = document.getElementById("pauseBadge");
     const speedLabel = document.getElementById("speedLabel");
     // Fast pitch — AI camera live a bit longer
-    const DWELL = [2800, 3800, 4000, 3600, 3800, 3600, 3800, 4200, 3600, 5200, 3200];
+    const DWELL = [2800, 3600, 4200, 3600, 3800, 4000, 3600, 3600, 3600, 4200, 3600, 5200, 3200];
     let i = 0, paused = false, started = 0, remain = DWELL[0];
 
     slides.forEach((_, idx) => {

@@ -29,9 +29,10 @@ import { PageHeader } from "../ui/PageHeader";
 import { erpEntryPathForRole, sessionCanManageUsers } from "../lib/roleAccess";
 import { format12Hour, TimeAmPmInput } from "../components/TimeAmPmInput";
 import { prettyNameFromEmail, resolveSessionPrintName } from "../lib/printTicket";
+import { formatMoney } from "../lib/currencySettings";
 
 function formatPkr(amount: number): string {
-  return `Rs ${amount.toLocaleString("en-PK")}`;
+  return formatMoney(amount, { branchCode: usePopsStore.getState().branch?.code });
 }
 
 function slaLabel(status: "green" | "yellow" | "red"): string {

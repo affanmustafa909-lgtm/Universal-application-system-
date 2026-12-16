@@ -84,6 +84,8 @@ type Props = {
   onCloseAfterPayHandled?: () => void;
   /** Parent (POS) wires shortcut P → quick print selected bill. */
   quickPrintRef?: { current: (() => boolean) | null };
+  /** Nest inside POS right tool — no outer card chrome. */
+  embedded?: boolean;
 };
 
 function statusDotClass(tone: PosRecentOrder["statusTone"]): string {
@@ -103,6 +105,7 @@ export function PosLatestOrdersPanel({
   closeAfterPayBillId = null,
   onCloseAfterPayHandled,
   quickPrintRef,
+  embedded = false,
 }: Props): JSX.Element {
   const queryClient = useQueryClient();
   const branch = usePopsStore((s) => s.branch);
@@ -706,14 +709,22 @@ export function PosLatestOrdersPanel({
 
   return (
     <>
-      <aside className="flex h-full min-h-0 flex-col rounded-xl border border-[var(--line)] bg-white shadow-card dark:border-slate-800/80 dark:bg-slate-900/50">
-        <div className="shrink-0 border-b border-[var(--line)] px-3 py-2.5 dark:border-slate-800">
+      <aside
+        className={`flex h-full min-h-0 flex-col bg-white dark:bg-slate-900/50 ${
+          embedded
+            ? ""
+            : "rounded-xl border border-[var(--line)] shadow-card dark:border-slate-800/80"
+        }`}
+      >
+        <div className="shrink-0 border-b border-[var(--line)] px-3 py-2 dark:border-slate-800">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="text-[11px] font-semibold text-[var(--ink)] dark:text-slate-200">
-                {isIceCream ? "Recent orders" : "Latest orders"}
-              </div>
-              <div className="mt-0.5 text-[10px] text-[var(--muted)]">
+              {embedded ? null : (
+                <div className="text-[11px] font-semibold text-[var(--ink)] dark:text-slate-200">
+                  {isIceCream ? "Recent orders" : "Latest orders"}
+                </div>
+              )}
+              <div className={`${embedded ? "" : "mt-0.5 "}text-[10px] text-[var(--muted)]`}>
                 Select bill → <kbd className="rounded bg-[var(--brand-cream)] px-1 text-[var(--brand-dark)] dark:bg-slate-800 dark:text-amber-300">P</kbd> quick
                 print · Close = PRA
               </div>

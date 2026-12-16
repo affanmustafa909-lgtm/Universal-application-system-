@@ -12,10 +12,15 @@ import { AnimatedBarChart } from "./AnimatedBarChart";
 import { AnimatedDonutChart } from "./AnimatedDonutChart";
 import { ChartCard } from "./chartShared";
 
+import { currencySymbol, formatMoney } from "../../lib/currencySettings";
+import { usePopsStore } from "../../../stores/popsStore";
+
 function formatPkrShort(amount: number): string {
-  if (amount >= 100_000) return `Rs ${(amount / 100_000).toFixed(1)}L`;
-  if (amount >= 1_000) return `Rs ${(amount / 1_000).toFixed(1)}k`;
-  return `Rs ${amount.toLocaleString("en-PK")}`;
+  const branchCode = usePopsStore.getState().branch?.code;
+  const sym = currencySymbol(branchCode);
+  if (amount >= 100_000) return `${sym} ${(amount / 100_000).toFixed(1)}L`;
+  if (amount >= 1_000) return `${sym} ${(amount / 1_000).toFixed(1)}k`;
+  return formatMoney(amount, { branchCode });
 }
 
 type Props = {

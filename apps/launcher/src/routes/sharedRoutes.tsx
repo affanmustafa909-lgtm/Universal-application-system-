@@ -15,6 +15,11 @@ const SecurityPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import("../pops/pages/modules/SettingsPage").then((m) => ({ default: m.SettingsPage })),
 );
+const BusinessProfilePage = lazy(() =>
+  import("../pops/pages/modules/BusinessProfilePage").then((m) => ({
+    default: m.BusinessProfilePage,
+  })),
+);
 const TaxPage = lazy(() => import("../pops/pages/modules/TaxPage").then((m) => ({ default: m.TaxPage })));
 const ClosingPage = lazy(() =>
   import("../pops/pages/modules/ClosingPage").then((m) => ({ default: m.ClosingPage })),
@@ -111,6 +116,7 @@ export function sharedRoutes(): JSX.Element {
       <Route path="notifications/templates" element={<NotificationTemplatesPage />} />
       <Route path="security" element={<SecurityPage />} />
       <Route path="settings" element={<SettingsPage />} />
+      <Route path="profile" element={<BusinessProfilePage />} />
       <Route path="tax" element={<TaxPage />} />
       <Route path="tax/fbr" element={<TaxPage />} />
       <Route path="tax/pra" element={<TaxPage />} />

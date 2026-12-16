@@ -54,6 +54,15 @@ import {
   revokeTerminal,
 } from "../../lib/terminalAuth";
 import { computeTicketTotals } from "../../lib/posDiscount";
+import {
+  CURRENCY_OPTIONS,
+  DEFAULT_CURRENCY_CODE,
+  formatMoney,
+  isCurrencyCode,
+  loadCurrencyCode,
+  saveCurrencyCode,
+  type CurrencyCode,
+} from "../../lib/currencySettings";
 import { DashboardBusinessDaySettings } from "../../components/dashboard/DashboardBusinessDaySettings";
 import { TaxAuthoritySettingsPanel } from "../../components/TaxAuthoritySettingsPanel";
 import { AiCameraMonitoringSettingsPanel } from "../../components/AiCameraMonitoringSettingsPanel";
@@ -344,6 +353,7 @@ export function SettingsPage(): JSX.Element {
   }
   const [saved, setSaved] = useState<PosSettings>(DEFAULT_POS_SETTINGS);
   const [draft, setDraft] = useState<PosSettings>(DEFAULT_POS_SETTINGS);
+  const [currencyDraft, setCurrencyDraft] = useState<CurrencyCode>(DEFAULT_CURRENCY_CODE);
   const [modeVisibilityDraft, setModeVisibilityDraft] = useState<PosOrderModeVisibility>(
     DEFAULT_POS_ORDER_MODE_VISIBILITY,
   );
@@ -396,6 +406,7 @@ export function SettingsPage(): JSX.Element {
     const loaded = loadPosSettings(branch?.code);
     setSaved(loaded);
     setDraft(loaded);
+    setCurrencyDraft(loadCurrencyCode(branch?.code));
     setModeVisibilityDraft(loadPosOrderModeVisibility(branch?.code));
     setOrderNumDraft(loadOrderNumberSettings(branch?.code));
   }, [branch?.code]);
@@ -499,6 +510,7 @@ export function SettingsPage(): JSX.Element {
       });
       setSaved(next);
       setDraft(next);
+      saveCurrencyCode(branch.code, currencyDraft);
       const nextVisibility = normalizePosOrderModeVisibility(modeVisibilityDraft);
       savePosOrderModeVisibility(branch.code, nextVisibility);
       setModeVisibilityDraft(nextVisibility);
@@ -528,6 +540,7 @@ export function SettingsPage(): JSX.Element {
 
   function reset(): void {
     setDraft(DEFAULT_POS_SETTINGS);
+    setCurrencyDraft(DEFAULT_CURRENCY_CODE);
     setModeVisibilityDraft(DEFAULT_POS_ORDER_MODE_VISIBILITY);
   }
 
@@ -766,7 +779,28 @@ export function SettingsPage(): JSX.Element {
       {activeTab === "pos" ? (
       <div className="max-w-xl rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/40">
         <div className="text-sm font-semibold text-slate-900 dark:text-white">POS charges & tax</div>
-        <p className="mt-1 text-xs text-slate-500">
+        <label className="mt-4 block text-xs text-slate-400">
+          Currency
+          <select
+            className="mt-1.5 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500/50"
+            value={currencyDraft}
+            onChange={(e) => {
+              const next = e.target.value;
+              if (isCurrencyCode(next)) setCurrencyDraft(next);
+            }}
+          >
+            {CURRENCY_OPTIONS.map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {opt.code} — {opt.name} ({opt.symbol})
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="mt-1 text-[10px] text-slate-500">
+          Used on POS, dashboard, accounting, and receipts for this branch. Example:{" "}
+          {formatMoney(10000, { code: currencyDraft })}
+        </p>
+        <p className="mt-3 text-xs text-slate-500">
           Current: service {saved.servicePct}%
           {(() => {
             const serviceModes = POS_ORDER_MODES.filter(
@@ -1140,13 +1174,16 @@ export function SettingsPage(): JSX.Element {
         </div>
 
         <p className="mt-4 text-xs text-slate-500">
-          Example on Rs 10,000 subtotal
+          Example on {formatMoney(10_000, { code: currencyDraft })} subtotal
           {draft.autoDiscountEnabled
             ? ` with ${draft.autoDiscountPct}% auto discount`
             : ""}
-          : service Rs {preview.service.toLocaleString()}, tax Rs {preview.tax.toLocaleString()}
-          {preview.discount > 0 ? `, discount −Rs ${preview.discount.toLocaleString()}` : ""}, total
-          Rs {preview.total.toLocaleString()}.
+          : service {formatMoney(preview.service, { code: currencyDraft })}, tax{" "}
+          {formatMoney(preview.tax, { code: currencyDraft })}
+          {preview.discount > 0
+            ? `, discount −${formatMoney(preview.discount, { code: currencyDraft })}`
+            : ""}
+          , total {formatMoney(preview.total, { code: currencyDraft })}.
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2">

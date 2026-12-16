@@ -40,6 +40,7 @@ import type { PrinterPaperSize, PrinterProfile } from "./printerRouting";
 import { printerTextScaleFactor } from "./printerRouting";
 import { loadReceiptPoweredBy } from "./receiptBranding";
 import { resolveBusinessLogoSrc } from "./businessLogo";
+import { formatMoney as formatBranchMoney } from "./currencySettings";
 import { printImageToSystemPrinter, printToSystemPrinter, isVirtualSystemPrinter, isXpsSystemPrinter, preferPdfOverXpsPrinter, isDesktopAppRuntime } from "./systemPrinters";
 import { buildPraReceiptFooterHtml, PRA_RECEIPT_FOOTER_CSS, type PraReceiptFooter } from "./praReceiptFooter";
 import { asPrinterName } from "./asPrinterName";
@@ -231,14 +232,22 @@ function pushCustomLinePlain(
 
 /** Set per print job from thermal settings — keeps call sites simple. */
 let activeShowCurrencyPrefix = false;
+let activePrintBranchCode: string | undefined;
 
 function formatMoney(pkr: number, compact = false, showRs = false): string {
-  const digits = compact
-    ? `${Math.round(pkr).toLocaleString("en-PK").replace(/,/g, "")}`
-    : pkr.toLocaleString("en-PK");
-  // Thermal receipts: numbers only by default (no "Rs" prefix).
-  if (!(showRs || activeShowCurrencyPrefix)) return digits;
-  return compact ? `Rs${digits}` : `Rs ${digits}`;
+  // Thermal receipts: numbers only by default (no currency prefix).
+  if (!(showRs || activeShowCurrencyPrefix)) {
+    return formatBranchMoney(pkr, {
+      compact: true,
+      showSymbol: false,
+      branchCode: activePrintBranchCode,
+    });
+  }
+  return formatBranchMoney(pkr, {
+    compact,
+    showSymbol: true,
+    branchCode: activePrintBranchCode,
+  });
 }
 
 /**
@@ -602,6 +611,7 @@ export function buildThermalPlainText(
   const width = thermalCharsPerLine(paper, thermal);
   const compact = thermal.compactMoney;
   activeShowCurrencyPrefix = thermal.showCurrencyPrefix === true;
+  activePrintBranchCode = input.branchCode;
   const billSettings =
     input.billPrintSettings ??
     (input.branchCode
@@ -861,6 +871,7 @@ export function buildTicketHtml(input: PrintTicketInput): string {
   const contentWidthMm = thermalContentWidthMm(paperSize, marginMm, thermal.customPaperWidthMm);
   const moneyCompact = thermal.compactMoney;
   activeShowCurrencyPrefix = thermal.showCurrencyPrefix === true;
+  activePrintBranchCode = input.branchCode;
   const textScale =
     typeof input.textScale === "number" && input.textScale > 0 ? input.textScale : 1;
   const receiptFontsBase = billReceiptFontSizes(billSettings.baseFontSize);
