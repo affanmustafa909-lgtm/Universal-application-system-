@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Azra OS — Restaurant POS (Live Screenshots)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --text: #f4f7fb;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --line: #243041;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Outfit, system-ui, sans-serif;
+      overflow: hidden;
+    }
+    .deck { height: 100%; position: relative; }
+    .slide {
+      position: absolute; inset: 0;
+      display: none;
+      flex-direction: column;
+      padding: 1.1rem 1.4rem 3rem;
+      background:
+        radial-gradient(900px 400px at 0% 0%, rgba(245,158,11,0.12), transparent 55%),
+        var(--bg);
+    }
+    .slide.active { display: flex; animation: in 220ms ease-out; }
+    @keyframes in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+    .eyebrow {
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    h1 {
+      font-size: clamp(1.4rem, 2.8vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-top: 0.15rem;
+      line-height: 1.1;
+    }
+    .shot {
+      flex: 1;
+      min-height: 0;
+      margin-top: 0.7rem;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #111827;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+      display: grid;
+      place-items: center;
+    }
+    .shot img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: top center;
+      background: #0f172a;
+    }
+    .hero {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      gap: 0.8rem;
+    }
+    .mark {
+      width: 78px; height: 78px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #f59e0b, #ea580c);
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 1.5rem;
+      box-shadow: 0 18px 40px rgba(245,158,11,0.35);
+    }
+    .sub { color: #94a3b8; font-size: 1rem; max-width: 34rem; margin: 0 auto; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; margin-top: 0.4rem; }
+    .chip {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0.28rem 0.7rem;
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+    .chrome {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      height: 42px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 1.1rem;
+      background: rgba(11,15,20,0.9);
+      border-top: 1px solid var(--line);
+      font-size: 0.72rem;
+      color: #94a3b8;
+      z-index: 20;
+    }
+    .progress { display: flex; gap: 0.3rem; }
+    .progress i {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #334155; display: block;
+    }
+    .progress i.on { background: var(--accent); }
+    .progress i.done { background: rgba(245,158,11,0.4); }
+    kbd {
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 0.05rem 0.3rem;
+      color: #e2e8f0;
+      font-size: 0.65rem;
+    }
+    .timer-bar {
+      position: fixed; top: 0; left: 0; height: 3px;
+      background: linear-gradient(90deg, #f59e0b, #38bdf8);
+      width: 0%; z-index: 30;
+    }
+    .pause-badge {
+      position: fixed; top: 10px; right: 12px; z-index: 40;
+      display: none;
+      font-size: 0.68rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      background: rgba(251,191,36,0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(251,191,36,0.35);
+    }
+    .pause-badge.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="timer-bar" id="timerBar"></div>
+  <div class="pause-badge" id="pauseBadge">PAUSED · Space</div>
+
+  <div class="deck" id="deck">
+    <section class="slide active">
+      <div class="hero">
+        <div class="mark">AO</div>
+        <div>
+          <div class="eyebrow">Live system screenshots</div>
+          <h1 style="font-size:clamp(2rem,4vw,3.2rem)"><span style="color:var(--accent)">Azra OS</span> Restaurant POS</h1>
+          <p class="sub">Real UI from production · POS · Kitchen · AZRA AI · AI Camera simulation</p>
+          <div class="chips">
+            <span class="chip">Dashboard</span>
+            <span class="chip">POS</span>
+            <span class="chip">Kitchen</span>
+            <span class="chip">AZRA AI</span>
+            <span class="chip">AI Camera Live</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">01 · Operations</div>
+      <h1>Dashboard — live pulse</h1>
+      <div class="shot"><img src="./shots/01-dashboard.png" alt="Dashboard" /></div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">02 · Front of house</div>
+      <h1>POS — order · pay · KOT</h1>
+      <div class="shot"><img src="./shots/02-pos.png" alt="POS" /></div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">03 · Floor</div>
+      <h1>Tables — sections & occupancy</h1>
+      <div class="shot"><img src="./shots/03-tables.png" alt="Tables" /></div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">04 · Kitchen</div>
+      <h1>KOT board — bump · track · ready</h1>
+      <div class="shot"><img src="./shots/04-kitchen.png" alt="Kitchen" /></div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">05 · Menu</div>
+      <h1>Menu + scan menu photo</h1>
+      <div class="shot"><img src="./shots/06-menu.png" alt="Menu" /></div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">06 · Stock</div>
+      <h1>Inventory — recipe → POS flow</h1>
+      <div class="shot"><img src="./shots/07-inventory.png" alt="Inventory" /></div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">07 · AI · every run</div>
+      <h1>AZRA AI — ask live POS data</h1>
+      <div class="shot"><img src="./shots/05-azra-ai.png" alt="AZRA AI" /></div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">08 · AI Camera</div>
+      <h1>Monitoring control plane</h1>
+      <div class="shot"><img src="./shots/08-ai-camera-dashboard.png" alt="AI Camera dashboard" /></div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">09 · AI Camera simulation</div>
+      <h1>Live feed · person + table boxes</h1>
+      <div class="shot"><img src="./shots/09-ai-camera-live.png" alt="AI Camera live detection" /></div>
+    </section>
+
+    <section class="slide">
+      <div class="hero">
+        <div>
+          <div class="eyebrow">Azra OS · BARIQ ERP</div>
+          <h1 style="font-size:clamp(1.8rem,3.5vw,2.8rem)">Restaurant that sells, cooks, and <span style="color:var(--accent)">sees</span>.</h1>
+          <p class="sub">POS · Kitchen · Inventory · AZRA AI · AI Camera occupancy</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="chrome">
+    <div class="progress" id="dots"></div>
+    <div><kbd>→</kbd>/<kbd>Space</kbd> next · <kbd>←</kbd> back · <kbd>P</kbd> pause · <kbd>F</kbd> fullscreen · auto <span id="speedLabel">3.8s</span></div>
+    <div id="counter">1 / 11</div>
+  </div>
+
+  <script>
+    const slides = [...document.querySelectorAll(".slide")];
+    const dots = document.getElementById("dots");
+    const counter = document.getElementById("counter");
+    const timerBar = document.getElementById("timerBar");
+    const pauseBadge = document.getElementById("pauseBadge");
+    const speedLabel = document.getElementById("speedLabel");
+    // Fast pitch — AI camera live a bit longer
+    const DWELL = [2800, 3800, 4000, 3600, 3800, 3600, 3800, 4200, 3600, 5200, 3200];
+    let i = 0, paused = false, started = 0, remain = DWELL[0];
+
+    slides.forEach((_, idx) => {
+      const d = document.createElement("i");
+      if (idx === 0) d.classList.add("on");
+      dots.appendChild(d);
+    });
+
+    function show(n) {
+      i = (n + slides.length) % slides.length;
+      slides.forEach((s, idx) => s.classList.toggle("active", idx === i));
+      [...dots.children].forEach((d, idx) => {
+        d.classList.toggle("on", idx === i);
+        d.classList.toggle("done", idx < i);
+      });
+      counter.textContent = `${i + 1} / ${slides.length}`;
+      speedLabel.textContent = (DWELL[i] / 1000).toFixed(1) + "s";
+      remain = DWELL[i];
+      started = performance.now();
+      timerBar.style.width = "0%";
+    }
+
+    function tick(now) {
+      if (!paused) {
+        const elapsed = now - started;
+        timerBar.style.width = Math.min(100, (elapsed / remain) * 100) + "%";
+        if (elapsed >= remain) show(i + 1);
+      } else {
+        started = now - (parseFloat(timerBar.style.width) / 100) * remain;
+      }
+      requestAnimationFrame(tick);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+        e.preventDefault(); show(i + 1);
+      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+        e.preventDefault(); show(i - 1);
+      } else if (e.key === "p" || e.key === "P") {
+        paused = !paused;
+        pauseBadge.classList.toggle("show", paused);
+        if (!paused) started = performance.now() - (parseFloat(timerBar.style.width) / 100) * remain;
+      } else if (e.key === "f" || e.key === "F") {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      }
+    });
+
+    document.getElementById("deck").addEventListener("click", (e) => {
+      const x = e.clientX / window.innerWidth;
+      if (x > 0.55) show(i + 1);
+      else if (x < 0.45) show(i - 1);
+    });
+
+    show(0);
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

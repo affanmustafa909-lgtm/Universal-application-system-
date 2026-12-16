@@ -23,9 +23,8 @@ import { OrderDetailModal } from "../../components/OrderDetailModal";
 import {
   kitchenActiveOrders,
   kitchenCompletedOrders,
+  unifiedOrderAmounts,
   unifiedOrderRef,
-  unifiedOrderStatusLabel,
-  unifiedOrderStatusTone,
   unifiedOrderTable,
   unifiedOrderTotal,
   type UnifiedOrder,
@@ -38,23 +37,55 @@ import {
 } from "../../lib/printTicket";
 import { resolveKotPrinter } from "../../lib/printerRouting";
 import { useSessionStore } from "../../../stores/sessionStore";
-import {
-  ModuleCountBadge,
-  ModuleFilterBar,
-  ModuleSearchInput,
-  ModuleSegmentedControl,
-  ModuleToolbar,
-} from "../../ui/ModuleToolbar";
-import { tableOrderRefClass } from "../../lib/themeClasses";
-import { Badge } from "../../ui/Badge";
-import { SimpleTable } from "../../ui/SimpleTable";
+import { mutedClass } from "../../lib/themeClasses";
 
-function formatWhen(iso: string): string {
-  return new Date(iso).toLocaleString("en-PK", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
+type BoardColumnId = "new" | "cooking" | "ready";
+
+const COLUMNS: Array<{
+  id: BoardColumnId;
+  title: string;
+  subtitle: string;
+  headerBg: string;
+  headerText: string;
+  accent: string;
+  emptyIcon: "bag" | "chef" | "box";
+  emptyText: string;
+  actionLabel: string;
+}> = [
+  {
+    id: "new",
+    title: "Received",
+    subtitle: "Waiting to start",
+    headerBg: "bg-[#dbeafe]",
+    headerText: "text-sky-900",
+    accent: "bg-sky-500",
+    emptyIcon: "bag",
+    emptyText: "No received orders. New KOTs from POS or Guest QR appear here.",
+    actionLabel: "Start preparing →",
+  },
+  {
+    id: "cooking",
+    title: "Preparing",
+    subtitle: "In the kitchen",
+    headerBg: "bg-[#ffedd5]",
+    headerText: "text-orange-900",
+    accent: "bg-orange-500",
+    emptyIcon: "chef",
+    emptyText: "No preparing orders. Move received orders here when you start.",
+    actionLabel: "Mark ready →",
+  },
+  {
+    id: "ready",
+    title: "Ready",
+    subtitle: "Awaiting pickup",
+    headerBg: "bg-[#e2e8f0]",
+    headerText: "text-slate-800",
+    accent: "bg-slate-500",
+    emptyIcon: "box",
+    emptyText: "No ready orders. Orders ready for pickup show here.",
+    actionLabel: "Completed →",
+  },
+];
 
 function parseItemsSummary(summary: string): { label: string; qty: number }[] {
   let items = summary;
@@ -113,6 +144,15 @@ function kitchenItemsSummary(order: UnifiedOrder): string {
   return order.bill.lines.map((line) => `${line.label} x${line.qty}`).join(", ");
 }
 
+function itemCount(order: UnifiedOrder): number {
+  if (order.source === "kitchen") {
+    const fromLines = (order.ticket.lines ?? []).reduce((sum, line) => sum + line.qty, 0);
+    if (fromLines > 0) return fromLines;
+    return parseItemsSummary(order.ticket.itemsSummary).reduce((sum, line) => sum + line.qty, 0);
+  }
+  return order.bill.lines.reduce((sum, line) => sum + line.qty, 0);
+}
+
 function isGuestQrTicket(ticket: KitchenTicket): boolean {
   const notes = (ticket.notes ?? "").toLowerCase();
   const ref = (ticket.orderRef ?? "").toUpperCase();
@@ -126,11 +166,77 @@ function nextKitchenStatus(status: KitchenTicketStatus): KitchenTicketStatus | n
   return null;
 }
 
-function kitchenAdvanceLabel(status: KitchenTicketStatus): string {
-  if (status === "new") return "Start cooking";
-  if (status === "cooking") return "Mark ready";
-  if (status === "ready") return "Completed";
-  return "Done";
+function relativeWait(mins: number): string {
+  if (mins <= 0) return "Just now";
+  if (mins === 1) return "1 min ago";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  const rem = mins % 60;
+  if (rem === 0) return `${hours}h ago`;
+  return `${hours}h ${rem}m ago`;
+}
+
+function initialsFrom(label: string): string {
+  const parts = label.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
+}
+
+function guestLabel(order: UnifiedOrder): string {
+  if (order.source === "bill") {
+    return order.bill.waiterName?.trim() || order.bill.tableLabel?.trim() || "Guest";
+  }
+  const notes = order.ticket.notes ?? "";
+  const customerMatch = notes.match(/(?:customer|guest)\s*[:\-]\s*([^\n|]+)/i);
+  if (customerMatch?.[1]?.trim()) return customerMatch[1].trim();
+  if (order.ticket.createdByName?.trim()) return order.ticket.createdByName.trim();
+  if (isGuestQrTicket(order.ticket)) return "Guest QR";
+  return unifiedOrderTable(order) || "Walk-in";
+}
+
+function ColumnIcon({ kind }: { kind: "bag" | "chef" | "box" }): JSX.Element {
+  if (kind === "bag") {
+    return (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <path d="M6 8h12l-1 12H7L6 8Z" strokeLinejoin="round" />
+        <path d="M9 8V7a3 3 0 0 1 6 0v1" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (kind === "chef") {
+    return (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <path d="M8 10a4 4 0 0 1 8 0" strokeLinecap="round" />
+        <path d="M6 10h12v2a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-2Z" strokeLinejoin="round" />
+        <path d="M8 14v5h8v-5" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path d="M4 8h16v11H4V8Z" strokeLinejoin="round" />
+      <path d="M8 8V6a4 4 0 0 1 8 0v2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function SearchIcon(): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ClockIcon(): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 8v4l2.5 2.5" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 export function KitchenPage(): JSX.Element {
@@ -145,7 +251,6 @@ export function KitchenPage(): JSX.Element {
   const [completedBump, setCompletedBump] = useState(0);
   const monitoringView = isMonitoringBranch(branch?.code);
 
-  // Warm UUID→name cache so KOT "By" shows staff name, not user id.
   useQuery({
     queryKey: ["org-users"],
     queryFn: fetchOrgUsers,
@@ -252,13 +357,36 @@ export function KitchenPage(): JSX.Element {
       const ref = unifiedOrderRef(o).toLowerCase();
       const table = unifiedOrderTable(o).toLowerCase();
       const items = kitchenItemsSummary(o).toLowerCase();
+      const guest = guestLabel(o).toLowerCase();
       const extra =
         o.source === "bill"
           ? o.bill.billRef.toLowerCase()
           : o.ticket.ticketRef.toLowerCase();
-      return ref.includes(q) || table.includes(q) || items.includes(q) || extra.includes(q);
+      return (
+        ref.includes(q) ||
+        table.includes(q) ||
+        items.includes(q) ||
+        extra.includes(q) ||
+        guest.includes(q)
+      );
     });
   }, [sectionOrders, search]);
+
+  const boardColumns = useMemo(() => {
+    const buckets: Record<BoardColumnId, UnifiedOrder[]> = {
+      new: [],
+      cooking: [],
+      ready: [],
+    };
+    for (const order of filtered) {
+      if (order.source !== "kitchen") continue;
+      const status = order.ticket.status;
+      if (status === "new" || status === "cooking" || status === "ready") {
+        buckets[status].push(order);
+      }
+    }
+    return buckets;
+  }, [filtered]);
 
   function invalidate(): void {
     void queryClient.invalidateQueries({ queryKey: ["kitchen"] });
@@ -338,12 +466,11 @@ export function KitchenPage(): JSX.Element {
       setCompletingId(null);
       if (status === "done") {
         setSelectedOrder(null);
-        setView("completed");
-        setNotice("Order completed — customer status shows Done.");
+        setNotice("Order completed — moved to History.");
       } else if (status === "cooking") {
-        setNotice("Cooking started — customer status updated.");
+        setNotice("Cooking started — ticket moved to Preparing.");
       } else if (status === "ready") {
-        setNotice("Marked ready — customer can see Ready.");
+        setNotice("Marked ready — awaiting pickup.");
       }
     },
     onError: (err: Error, _vars, context) => {
@@ -383,258 +510,311 @@ export function KitchenPage(): JSX.Element {
   const errorMessage = (ordersQuery.error ?? ticketsQuery.error ?? doneTicketsQuery.error) as Error | null;
 
   if (!branch?.code) {
-    return <p className="text-sm text-slate-500">Select a branch to view kitchen orders.</p>;
+    return <p className={`text-sm ${mutedClass}`}>Select a branch to view kitchen orders.</p>;
+  }
+
+  function advanceTicket(order: UnifiedOrder): void {
+    if (order.source !== "kitchen") return;
+    const next = nextKitchenStatus(order.ticket.status);
+    if (!next) return;
+    setCompletingId(order.ticket.id);
+    statusMutation.mutate({
+      id: order.ticket.id,
+      ticket: order.ticket,
+      branchCode: ticketBranchById.get(order.ticket.id) ?? branch!.code,
+      status: next,
+    });
+  }
+
+  async function printTicket(order: UnifiedOrder): Promise<void> {
+    if (order.source !== "kitchen") return;
+    const actorId = useSessionStore.getState().claims?.sub;
+    const printedBy = formatSessionPrintName(actorId);
+    const base = ticketToPrint(order.ticket, branch!.name, branch!.code, printedBy);
+    const profile = resolveKotPrinter(branch!.code, null, actorId, "kitchen");
+    const result = await printKotDetailed(withPrinterProfile(base, profile));
+    setNotice(
+      result.ok
+        ? `KOT printed${profile?.systemPrinterName ? ` → ${profile.systemPrinterName}` : profile?.name ? ` → ${profile.name}` : ""}.`
+        : `KOT print failed: ${result.error ?? "assign a kitchen printer to this user in Printer settings"}.`,
+    );
+  }
+
+  function renderCard(order: UnifiedOrder, column?: (typeof COLUMNS)[number]): JSX.Element {
+    const ref = unifiedOrderRef(order);
+    const guest = guestLabel(order);
+    const count = itemCount(order);
+    const total = unifiedOrderTotal(order) ?? unifiedOrderAmounts(order)?.total ?? null;
+    const waitMins = order.source === "kitchen" ? order.ticket.mins : 0;
+    const waitLabel = order.source === "kitchen" ? relativeWait(waitMins) : "—";
+    const unpaid =
+      order.source === "kitchen" || (order.source === "bill" && order.bill.status === "held");
+    const busy = order.source === "kitchen" && statusMutation.isPending && completingId === order.ticket.id;
+    const next = order.source === "kitchen" ? nextKitchenStatus(order.ticket.status) : null;
+    const branchCode =
+      order.source === "kitchen"
+        ? (view === "completed"
+            ? doneTicketBranchById.get(order.ticket.id)
+            : ticketBranchById.get(order.ticket.id)) ?? null
+        : null;
+
+    return (
+      <article
+        key={order.id}
+        className="group relative overflow-hidden rounded-[22px] border border-slate-200/80 bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(15,23,42,0.1)] dark:border-slate-700 dark:bg-slate-900"
+      >
+        {column ? (
+          <span className={`absolute inset-y-0 left-0 w-1.5 ${column.accent}`} aria-hidden />
+        ) : null}
+        <button
+          type="button"
+          className="w-full px-4 pb-3 pt-4 text-left"
+          onClick={() => setSelectedOrder(order)}
+        >
+          <div className="flex items-start justify-between gap-3 pl-1.5">
+            <div className="min-w-0">
+              <p className="truncate font-mono text-[12px] font-semibold tracking-tight text-slate-800 dark:text-slate-100">
+                #{ref}
+              </p>
+              <p className={`mt-1 text-[12px] ${mutedClass}`}>
+                {waitLabel}
+                <span className="mx-1.5 text-slate-300 dark:text-slate-600">·</span>
+                {count} {count === 1 ? "item" : "items"}
+              </p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                {total != null ? `Rs ${total.toLocaleString()}` : "—"}
+              </p>
+              <span
+                className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  unpaid
+                    ? "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300"
+                    : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                }`}
+              >
+                {unpaid ? "Unpaid" : "Paid"}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-3 flex items-center gap-2.5 pl-1.5">
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              {initialsFrom(guest)}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{guest}</p>
+              <p className={`mt-0.5 flex items-center gap-1 text-[11px] ${mutedClass}`}>
+                <ClockIcon />
+                {unifiedOrderTable(order)}
+                {order.source === "kitchen" && order.ticket.priority === "priority" ? (
+                  <span className="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                    Priority
+                  </span>
+                ) : null}
+                {order.source === "kitchen" && isGuestQrTicket(order.ticket) ? (
+                  <span className="ml-1 rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800 dark:bg-sky-500/20 dark:text-sky-300">
+                    Guest QR
+                  </span>
+                ) : null}
+              </p>
+            </div>
+          </div>
+
+          <p className={`mt-3 line-clamp-2 pl-1.5 text-[12px] leading-relaxed ${mutedClass}`}>
+            {kitchenItemsSummary(order)}
+          </p>
+
+          {monitoringView && branchCode ? (
+            <p className="mt-2 pl-1.5 font-mono text-[10px] text-slate-400">{branchCode}</p>
+          ) : null}
+        </button>
+
+        {view === "active" && order.source === "kitchen" && next && column ? (
+          <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-3 pl-5 dark:border-slate-800">
+            <button
+              type="button"
+              disabled={statusMutation.isPending}
+              onClick={() => advanceTicket(order)}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-[12px] font-semibold text-slate-800 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+            >
+              {busy ? "Updating…" : column.actionLabel}
+            </button>
+            <button
+              type="button"
+              className="rounded-xl px-2.5 py-2 text-[12px] font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+              onClick={() => void printTicket(order)}
+            >
+              Print
+            </button>
+          </div>
+        ) : null}
+      </article>
+    );
   }
 
   return (
-    <div className="space-y-3">
-      <ModuleToolbar
-        title="Kitchen"
-        trailing={
-          <>
+    <div className="-mx-1 rounded-[28px] bg-[#f7f4ee] px-3 py-4 sm:px-5 dark:bg-slate-950/40">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500 dark:text-slate-400">
+            Kitchen
+          </p>
+          <h1 className="mt-1 font-serif text-3xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+            Orders
+          </h1>
+          <p className={`mt-1 text-sm ${mutedClass}`}>
+            {activeOrders.length} active · move tickets left to right
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white px-3 py-1.5 text-xs font-semibold text-sky-700 shadow-sm dark:border-sky-500/30 dark:bg-slate-900 dark:text-sky-300">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-sky-500" />
+            </span>
+            Live updates
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-9 rounded-full px-3 text-xs"
+            onClick={() => {
+              void ordersQuery.refetch();
+              void ticketsQuery.refetch();
+              void doneTicketsQuery.refetch();
+            }}
+          >
+            Refresh
+          </Button>
+          {view === "active" && !monitoringView ? (
             <Button
               type="button"
-              variant="ghost"
-              className="h-8 px-2.5 text-xs"
-              onClick={() => {
-                void ordersQuery.refetch();
-                void ticketsQuery.refetch();
-                void doneTicketsQuery.refetch();
-              }}
+              className="h-9 rounded-full px-3 text-xs"
+              disabled={bumpMutation.isPending || activeOrders.length === 0}
+              onClick={() => bumpMutation.mutate()}
             >
-              Refresh
+              Bump priority
             </Button>
-            {view === "active" && !monitoringView ? (
-              <Button
-                type="button"
-                className="h-8 px-2.5 text-xs"
-                disabled={bumpMutation.isPending || activeOrders.length === 0}
-                onClick={() => bumpMutation.mutate()}
-              >
-                Bump priority
-              </Button>
-            ) : null}
-          </>
-        }
-      />
+          ) : null}
+        </div>
+      </div>
 
-      {isLoading ? <p className="text-xs text-slate-500">Loading…</p> : null}
+      {isLoading ? <p className={`mt-3 text-xs ${mutedClass}`}>Loading…</p> : null}
       {isError ? (
-        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+        <p className="mt-3 rounded-2xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300">
           {errorMessage?.message ?? "Could not load orders."}
         </p>
       ) : null}
       {notice ? (
-        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+        <p className="mt-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
           {notice}
         </p>
       ) : null}
       {monitoringView ? (
-        <p className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-200">
-          Monitoring view — showing kitchen tickets from all store branches (including waiter mobile orders on{" "}
-          <span className="font-mono text-sky-100">ISB-GT</span>). Use{" "}
+        <p className="mt-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-800 dark:text-sky-200">
+          Monitoring view — showing kitchen tickets from all store branches. Use{" "}
           <span className="font-medium">Switch branch</span> to focus on one location.
         </p>
       ) : null}
 
-      <ModuleFilterBar>
-        <ModuleSegmentedControl
-          value={view}
-          onChange={setView}
-          options={[
-            { id: "active", label: `Active (${activeOrders.length})`, accent: true },
-            { id: "completed", label: `Completed (${completedOrders.length})` },
-          ]}
-        />
-        <ModuleSearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder="Search KOT, order, table, items…"
-        />
-        <ModuleCountBadge shown={filtered.length} total={sectionOrders.length} />
-      </ModuleFilterBar>
+      <div className="mt-4 flex flex-col gap-3 rounded-[26px] border border-white/70 bg-white/90 p-2 shadow-[0_12px_40px_rgba(15,23,42,0.06)] backdrop-blur sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900/80">
+        <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[20px] px-3 py-2.5">
+          <SearchIcon />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search order # or customer…"
+            className="w-full bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400 dark:text-slate-100"
+          />
+        </label>
+        <div className="flex shrink-0 gap-1 rounded-[20px] bg-slate-100 p-1 dark:bg-slate-800">
+          <button
+            type="button"
+            onClick={() => setView("active")}
+            className={`rounded-[16px] px-3.5 py-2 text-xs font-semibold transition ${
+              view === "active"
+                ? "bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white"
+                : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
+            }`}
+          >
+            Active
+            <span
+              className={`ml-1.5 inline-flex min-w-[1.25rem] justify-center rounded-full px-1.5 py-0.5 text-[10px] ${
+                view === "active"
+                  ? "bg-orange-500 text-white"
+                  : "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300"
+              }`}
+            >
+              {activeOrders.length}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("completed")}
+            className={`rounded-[16px] px-3.5 py-2 text-xs font-semibold transition ${
+              view === "completed"
+                ? "bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white"
+                : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
+            }`}
+          >
+            History
+            <span className="ml-1.5 inline-flex min-w-[1.25rem] justify-center rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+              {completedOrders.length}
+            </span>
+          </button>
+        </div>
+      </div>
 
-      {filtered.length === 0 && !isLoading ? (
-        <p className="rounded-xl border border-dashed border-slate-800 px-4 py-8 text-center text-sm text-slate-500">
-          {view === "active"
-            ? activeOrders.length === 0
-              ? "No active orders. Tickets arrive from POS or Guest QR table orders."
-              : "No active orders match your search."
-            : completedOrders.length === 0
-              ? "No completed orders yet. Advance New → Cooking → Ready → Completed."
-              : "No completed orders match your search."}
+      {view === "active" ? (
+        <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          {COLUMNS.map((column) => {
+            const rows = boardColumns[column.id];
+            return (
+              <section key={column.id} className="min-h-[28rem] rounded-[28px] bg-white/55 p-3 dark:bg-slate-900/40">
+                <header
+                  className={`flex items-center justify-between gap-3 rounded-[22px] px-3.5 py-3 ${column.headerBg} ${column.headerText}`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid h-9 w-9 place-items-center rounded-2xl bg-white/70 shadow-sm">
+                      <ColumnIcon kind={column.emptyIcon} />
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold">{column.title}</p>
+                      <p className="text-[11px] opacity-70">{column.subtitle}</p>
+                    </div>
+                  </div>
+                  <span className="grid h-7 min-w-7 place-items-center rounded-full bg-white/80 px-2 text-xs font-bold text-slate-700 shadow-sm">
+                    {rows.length}
+                  </span>
+                </header>
+
+                <div className="mt-3 space-y-3">
+                  {rows.length === 0 ? (
+                    <div className="flex min-h-[16rem] flex-col items-center justify-center rounded-[24px] border border-dashed border-slate-300/80 bg-white/40 px-6 text-center dark:border-slate-700 dark:bg-slate-950/30">
+                      <span className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+                        <ColumnIcon kind={column.emptyIcon} />
+                      </span>
+                      <p className={`max-w-[16rem] text-sm ${mutedClass}`}>{column.emptyText}</p>
+                    </div>
+                  ) : (
+                    rows.map((order) => renderCard(order, column))
+                  )}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      ) : filtered.length === 0 && !isLoading ? (
+        <p className="mt-6 rounded-[24px] border border-dashed border-slate-300 px-4 py-10 text-center text-sm text-slate-500 dark:border-slate-700">
+          {completedOrders.length === 0
+            ? "No completed orders yet. Advance Received → Preparing → Ready → Completed."
+            : "No completed orders match your search."}
         </p>
       ) : (
-        <SimpleTable
-          rowKey={(r) => r.id}
-          rows={filtered}
-          onRowClick={setSelectedOrder}
-          columns={[
-            {
-              key: "ref",
-              header: "Order",
-              render: (r) => (
-                <button
-                  type="button"
-                  className={tableOrderRefClass}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedOrder(r);
-                  }}
-                >
-                  {unifiedOrderRef(r)}
-                </button>
-              ),
-            },
-            {
-              key: "type",
-              header: "Ref",
-              render: (r) => (
-                <span className="text-xs text-slate-500">
-                  {r.source === "bill" ? r.bill.billRef : r.ticket.ticketRef}
-                </span>
-              ),
-            },
-            ...(monitoringView
-              ? [
-                  {
-                    key: "branch",
-                    header: "Branch",
-                    render: (r: UnifiedOrder) => (
-                      <span className="font-mono text-xs text-slate-400">
-                        {r.source === "kitchen"
-                          ? (view === "completed"
-                              ? doneTicketBranchById.get(r.ticket.id)
-                              : ticketBranchById.get(r.ticket.id)) ?? "—"
-                          : "—"}
-                      </span>
-                    ),
-                  },
-                ]
-              : []),
-            {
-              key: "stationLabel",
-              header: "Table / station",
-              render: (r) => unifiedOrderTable(r),
-            },
-            {
-              key: "items",
-              header: "Items",
-              render: (r) => (
-                <span className="line-clamp-2 max-w-xs text-slate-400" title={kitchenItemsSummary(r)}>
-                  {kitchenItemsSummary(r)}
-                </span>
-              ),
-            },
-            {
-              key: "wait",
-              header: "Wait",
-              render: (r) =>
-                r.source === "kitchen" ? (
-                  <span
-                    className={
-                      r.ticket.mins >= 20 ? "font-semibold text-red-300" : "tabular-nums text-slate-400"
-                    }
-                  >
-                    {r.ticket.mins}m
-                  </span>
-                ) : (
-                  "—"
-                ),
-            },
-            {
-              key: "total",
-              header: "Total",
-              render: (r) => {
-                const total = unifiedOrderTotal(r);
-                return total != null ? `Rs ${total.toLocaleString()}` : "—";
-              },
-            },
-            {
-              key: "createdAt",
-              header: "Received",
-              render: (r) => formatWhen(r.createdAt),
-            },
-            {
-              key: "status",
-              header: "Status",
-              render: (r) => (
-                <span className="flex flex-wrap items-center gap-1.5">
-                  <Badge tone={unifiedOrderStatusTone(r)}>{unifiedOrderStatusLabel(r)}</Badge>
-                  {r.source === "kitchen" && isGuestQrTicket(r.ticket) ? (
-                    <Badge tone="info">Guest QR</Badge>
-                  ) : null}
-                  {r.source === "kitchen" && r.ticket.priority === "priority" ? (
-                    <Badge tone="warning">Priority</Badge>
-                  ) : null}
-                </span>
-              ),
-            },
-            {
-              key: "actions",
-              header: "Update",
-              id: "actions",
-              render: (r) =>
-                r.source === "kitchen" && view === "active" ? (
-                  <span
-                    className="flex flex-wrap items-center gap-2"
-                    onClick={(e) => e.stopPropagation()}
-                    role="presentation"
-                  >
-                    {(() => {
-                      const next = nextKitchenStatus(r.ticket.status);
-                      if (!next) return null;
-                      const busy = statusMutation.isPending && completingId === r.ticket.id;
-                      return (
-                        <Button
-                          type="button"
-                          className={
-                            next === "done"
-                              ? "h-7 border-0 bg-emerald-600 px-2.5 text-[11px] font-semibold text-white hover:bg-emerald-500"
-                              : next === "ready"
-                                ? "h-7 border-0 bg-teal-600 px-2.5 text-[11px] font-semibold text-white hover:bg-teal-500"
-                                : "h-7 border-0 bg-amber-600 px-2.5 text-[11px] font-semibold text-white hover:bg-amber-500"
-                          }
-                          disabled={statusMutation.isPending}
-                          onClick={() => {
-                            setCompletingId(r.ticket.id);
-                            statusMutation.mutate({
-                              id: r.ticket.id,
-                              ticket: r.ticket,
-                              branchCode: ticketBranchById.get(r.ticket.id) ?? branch!.code,
-                              status: next,
-                            });
-                          }}
-                        >
-                          {busy ? "…" : kitchenAdvanceLabel(r.ticket.status)}
-                        </Button>
-                      );
-                    })()}
-                    <button
-                      type="button"
-                      className="text-[11px] text-amber-300 hover:text-amber-200"
-                      onClick={() => {
-                        void (async () => {
-                          const actorId = useSessionStore.getState().claims?.sub;
-                          const printedBy = formatSessionPrintName(actorId);
-                          const base = ticketToPrint(r.ticket, branch.name, branch.code, printedBy);
-                          const profile = resolveKotPrinter(branch.code, null, actorId, "kitchen");
-                          const result = await printKotDetailed(withPrinterProfile(base, profile));
-                          setNotice(
-                            result.ok
-                              ? `KOT printed${profile?.systemPrinterName ? ` → ${profile.systemPrinterName}` : profile?.name ? ` → ${profile.name}` : ""}.`
-                              : `KOT print failed: ${result.error ?? "assign a kitchen printer to this user in Printer settings"}.`,
-                          );
-                        })();
-                      }}
-                    >
-                      Print KOT
-                    </button>
-                  </span>
-                ) : null,
-            },
-          ]}
-        />
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((order) => renderCard(order))}
+        </div>
       )}
 
       {selectedOrder ? (
