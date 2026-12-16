@@ -13,7 +13,10 @@ const RestaurantAiAssistantPage = lazy(() =>
 const MenuPage = lazy(() => import("../pops/pages/modules/MenuPage").then((m) => ({ default: m.MenuPage })));
 const PosPage = lazy(() => import("../pops/pages/modules/PosPage").then((m) => ({ default: m.PosPage })));
 const CashDrawerPage = lazy(() =>
-  import("../pops/pages/modules/CashDrawerPage").then((m) => ({ default: m.CashDrawerPage })),
+  import("../pops/pages/modules/CashDrawerPage").then((m) => {
+    if (!m?.CashDrawerPage) throw new Error("CashDrawerPage export missing");
+    return { default: m.CashDrawerPage };
+  }),
 );
 const TablesPage = lazy(() => import("../pops/pages/modules/TablesPage").then((m) => ({ default: m.TablesPage })));
 const CustomerMenuPage = lazy(() =>
