@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { mutedClass } from "../../../lib/themeClasses";
 
 const FLOW = [
   { label: "POS Sale", path: "/pops/pos" },
@@ -9,22 +10,25 @@ const FLOW = [
 
 export function AccountingFlowBanner(): JSX.Element {
   return (
-    <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-4 py-3">
-      <div className="text-xs font-medium uppercase tracking-wider text-emerald-400/80">
-        Integrated flow
+    <div className="rounded-xl border border-[color:var(--brand)]/25 bg-[color:var(--brand)]/8 px-4 py-3 dark:border-emerald-500/25 dark:bg-emerald-500/10">
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--brand-dark)] dark:text-emerald-300/90">
+        AI · Integrated finance flow
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-1 text-sm text-slate-300">
+      <div className="mt-2 flex flex-wrap items-center gap-1 text-sm font-medium text-[color:var(--ink)] dark:text-slate-200">
         {FLOW.map((step, i) => (
           <span key={step.path} className="flex items-center gap-1">
-            {i > 0 ? <span className="text-slate-600">→</span> : null}
-            <Link to={step.path} className="rounded px-2 py-0.5 transition hover:bg-emerald-500/10 hover:text-emerald-200">
+            {i > 0 ? <span className={`font-normal ${mutedClass}`}>→</span> : null}
+            <Link
+              to={step.path}
+              className="rounded-md px-2 py-0.5 transition hover:bg-[color:var(--brand)]/15 hover:text-[color:var(--brand-dark)] dark:hover:bg-emerald-500/15 dark:hover:text-emerald-200"
+            >
               {step.label}
             </Link>
           </span>
         ))}
       </div>
-      <p className="mt-1 text-xs text-slate-500">
-        POS sales, inventory purchases, and payroll automatically post journal entries.
+      <p className={`mt-1.5 text-xs ${mutedClass}`}>
+        POS sales, inventory purchases, and payroll automatically post journal entries into this dashboard.
       </p>
     </div>
   );
