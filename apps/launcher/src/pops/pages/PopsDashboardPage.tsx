@@ -227,6 +227,25 @@ export function PopsDashboardPage(): JSX.Element {
   const showInsights = !ordersQuery.isLoading && !ordersQuery.isError;
   const showPulse = Boolean(branch?.code);
 
+  const financeCards = useMemo(() => {
+    const a = accountingQuery.data;
+    const loading = accountingQuery.isLoading && !a;
+    const todaySales = a && a.todaySales > 0 ? a.todaySales : orderSales.todayAmountPkr;
+    return [
+      { label: "Today's sales", value: loading ? "…" : formatPkr(todaySales) },
+      { label: "Weekly sales", value: loading ? "…" : formatPkr(a?.weeklySales ?? 0) },
+      { label: "Monthly revenue", value: loading ? "…" : formatPkr(a?.monthlyRevenue ?? 0) },
+      { label: "Month expenses", value: loading ? "…" : formatPkr(a?.totalExpenses ?? 0) },
+      { label: "Profit / loss", value: loading ? "…" : formatPkr(a?.profitLoss ?? 0) },
+      { label: "Receivable", value: loading ? "…" : formatPkr(a?.outstandingReceivable ?? 0) },
+      { label: "Payable", value: loading ? "…" : formatPkr(a?.outstandingPayable ?? 0) },
+      {
+        label: "Cash + bank",
+        value: loading ? "…" : formatPkr((a?.cashInHand ?? 0) + (a?.bankBalance ?? 0)),
+      },
+    ];
+  }, [accountingQuery.data, accountingQuery.isLoading, orderSales.todayAmountPkr, formatPkr]);
+
   if (!canViewDashboard) {
     return <p className="text-sm text-slate-400">Redirecting…</p>;
   }
@@ -426,40 +445,29 @@ export function PopsDashboardPage(): JSX.Element {
               </div>
             </section>
 
-            {accountingQuery.data &&
-            (accountingQuery.data.monthlyRevenue > 0 ||
-              accountingQuery.data.totalExpenses > 0 ||
-              Math.abs(accountingQuery.data.profitLoss) > 0 ||
-              accountingQuery.data.cashInHand > 0 ||
-              accountingQuery.data.bankBalance > 0) ? (
-              <section className="mt-6">
-                <div className="flex items-center justify-between">
-                  <h2 className="dashboard-section-title">Finance (accounting)</h2>
-                  <Link to="/pops/accounting" className="dashboard-finance-link">
-                    Open accounting →
-                  </Link>
-                </div>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  {[
-                    { label: "Monthly revenue", value: formatPkr(accountingQuery.data.monthlyRevenue), show: accountingQuery.data.monthlyRevenue > 0 },
-                    { label: "Month expenses", value: formatPkr(accountingQuery.data.totalExpenses), show: accountingQuery.data.totalExpenses > 0 },
-                    { label: "Profit / loss", value: formatPkr(accountingQuery.data.profitLoss), show: Math.abs(accountingQuery.data.profitLoss) > 0 },
-                    {
-                      label: "Cash + bank",
-                      value: formatPkr(accountingQuery.data.cashInHand + accountingQuery.data.bankBalance),
-                      show: accountingQuery.data.cashInHand + accountingQuery.data.bankBalance > 0,
-                    },
-                  ]
-                    .filter((c) => c.show)
-                    .map((c) => (
-                    <div key={c.label} className="dashboard-finance-card">
-                      <div className="dashboard-finance-label">{c.label}</div>
-                      <div className="dashboard-stat-value text-xl">{c.value}</div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            ) : null}
+            <section className="mt-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="dashboard-section-title">Financial overview</h2>
+                <Link to="/pops/accounting" className="dashboard-finance-link">
+                  Open accounting →
+                </Link>
+              </div>
+              {accountingQuery.isError ? (
+                <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+                  Accounting metrics unavailable
+                  {accountingQuery.error instanceof Error ? `: ${accountingQuery.error.message}` : ""}.
+                  Sales above still update from live orders.
+                </p>
+              ) : null}
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {financeCards.map((c) => (
+                  <div key={c.label} className="dashboard-finance-card" data-ui="dashboard-stat-card">
+                    <div className="dashboard-finance-label">{c.label}</div>
+                    <div className="dashboard-stat-value text-xl">{c.value}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
 
             {topProducts.length > 0 ? (
               <section className="mt-6">
