@@ -31,15 +31,16 @@ import {
 } from "../../lib/orderHistory";
 import {
   formatSessionPrintName,
+  kitchenTicketToKotPrint,
+  printBillAsync,
   printKotDetailed,
   withPrinterProfile,
-  type PrintTicketInput,
 } from "../../lib/printTicket";
-import { resolveKotPrinter } from "../../lib/printerRouting";
+import { resolveKotPrinter, resolveReceiptPrinter } from "../../lib/printerRouting";
 import { useSessionStore } from "../../../stores/sessionStore";
 import { mutedClass } from "../../lib/themeClasses";
 
-type BoardColumnId = "new" | "cooking" | "ready";
+type BoardColumnId = "new" | "cooking" | "ready" | "done";
 
 const COLUMNS: Array<{
   id: BoardColumnId;
@@ -48,9 +49,9 @@ const COLUMNS: Array<{
   headerBg: string;
   headerText: string;
   accent: string;
-  emptyIcon: "bag" | "chef" | "box";
+  emptyIcon: "bag" | "chef" | "box" | "check";
   emptyText: string;
-  actionLabel: string;
+  actionLabel: string | null;
 }> = [
   {
     id: "new",
@@ -85,6 +86,17 @@ const COLUMNS: Array<{
     emptyText: "No ready orders. Orders ready for pickup show here.",
     actionLabel: "Completed →",
   },
+  {
+    id: "done",
+    title: "Done",
+    subtitle: "Completed · reprint",
+    headerBg: "bg-[#dcfce7]",
+    headerText: "text-emerald-900",
+    accent: "bg-emerald-500",
+    emptyIcon: "check",
+    emptyText: "No completed orders yet. Finished tickets land here for reprint.",
+    actionLabel: null,
+  },
 ];
 
 function parseItemsSummary(summary: string): { label: string; qty: number }[] {
@@ -102,37 +114,6 @@ function parseItemsSummary(summary: string): { label: string; qty: number }[] {
         ? { label: match[1].trim(), qty: Number(match[2]) }
         : { label: part, qty: 1 };
     });
-}
-
-function ticketToPrint(
-  ticket: KitchenTicket,
-  branchName: string,
-  branchCode: string,
-  printedByName?: string,
-): Omit<PrintTicketInput, "kind"> {
-  const lines = parseItemsSummary(ticket.itemsSummary).map((line) => ({
-    label: line.label,
-    qty: line.qty,
-    unitPrice: 0,
-  }));
-  const by = printedByName?.trim() || ticket.createdByName?.trim() || undefined;
-
-  return {
-    branchName,
-    branchCode,
-    orderRef: ticket.orderRef ?? ticket.ticketRef,
-    modeLabel: "Order",
-    tableLabel: ticket.stationLabel,
-    waiterName: by,
-    lines: lines.length > 0 ? lines : [{ label: ticket.itemsSummary || "Items", qty: 1, unitPrice: 0 }],
-    subtotal: 0,
-    discount: 0,
-    service: 0,
-    tax: 0,
-    total: 0,
-    servicePct: 0,
-    discountPct: 0,
-  };
 }
 
 function kitchenItemsSummary(order: UnifiedOrder): string {
@@ -195,7 +176,7 @@ function guestLabel(order: UnifiedOrder): string {
   return unifiedOrderTable(order) || "Walk-in";
 }
 
-function ColumnIcon({ kind }: { kind: "bag" | "chef" | "box" }): JSX.Element {
+function ColumnIcon({ kind }: { kind: "bag" | "chef" | "box" | "check" }): JSX.Element {
   if (kind === "bag") {
     return (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -210,6 +191,14 @@ function ColumnIcon({ kind }: { kind: "bag" | "chef" | "box" }): JSX.Element {
         <path d="M8 10a4 4 0 0 1 8 0" strokeLinecap="round" />
         <path d="M6 10h12v2a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-2Z" strokeLinejoin="round" />
         <path d="M8 14v5h8v-5" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (kind === "check") {
+    return (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <circle cx="12" cy="12" r="8" />
+        <path d="m8.5 12.5 2.5 2.5 4.5-5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   }
@@ -377,6 +366,7 @@ export function KitchenPage(): JSX.Element {
       new: [],
       cooking: [],
       ready: [],
+      done: [],
     };
     for (const order of filtered) {
       if (order.source !== "kitchen") continue;
@@ -385,8 +375,26 @@ export function KitchenPage(): JSX.Element {
         buckets[status].push(order);
       }
     }
+    // Done column on Active board: recent completed kitchen tickets (search-aware).
+    const q = search.trim().toLowerCase();
+    const doneRows = completedOrders.filter((o) => {
+      if (o.source !== "kitchen" || o.ticket.status !== "done") return false;
+      if (!q) return true;
+      const ref = unifiedOrderRef(o).toLowerCase();
+      const table = unifiedOrderTable(o).toLowerCase();
+      const items = kitchenItemsSummary(o).toLowerCase();
+      const guest = guestLabel(o).toLowerCase();
+      return (
+        ref.includes(q) ||
+        table.includes(q) ||
+        items.includes(q) ||
+        guest.includes(q) ||
+        o.ticket.ticketRef.toLowerCase().includes(q)
+      );
+    });
+    buckets.done = doneRows.slice(0, 30);
     return buckets;
-  }, [filtered]);
+  }, [filtered, completedOrders, search]);
 
   function invalidate(): void {
     void queryClient.invalidateQueries({ queryKey: ["kitchen"] });
@@ -466,7 +474,7 @@ export function KitchenPage(): JSX.Element {
       setCompletingId(null);
       if (status === "done") {
         setSelectedOrder(null);
-        setNotice("Order completed — moved to History.");
+        setNotice("Order completed — moved to Done (reprint available).");
       } else if (status === "cooking") {
         setNotice("Cooking started — ticket moved to Preparing.");
       } else if (status === "ready") {
@@ -526,17 +534,41 @@ export function KitchenPage(): JSX.Element {
     });
   }
 
-  async function printTicket(order: UnifiedOrder): Promise<void> {
-    if (order.source !== "kitchen") return;
+  async function reprintOrder(order: UnifiedOrder): Promise<void> {
     const actorId = useSessionStore.getState().claims?.sub;
     const printedBy = formatSessionPrintName(actorId);
-    const base = ticketToPrint(order.ticket, branch!.name, branch!.code, printedBy);
-    const profile = resolveKotPrinter(branch!.code, null, actorId, "kitchen");
-    const result = await printKotDetailed(withPrinterProfile(base, profile));
+
+    if (order.source === "kitchen") {
+      const branchCode =
+        (view === "completed"
+          ? doneTicketBranchById.get(order.ticket.id)
+          : ticketBranchById.get(order.ticket.id)) ??
+        (order.ticket.status === "done"
+          ? doneTicketBranchById.get(order.ticket.id)
+          : ticketBranchById.get(order.ticket.id)) ??
+        branch!.code;
+      const base = kitchenTicketToKotPrint(order.ticket, branch!.name, branchCode, {
+        printedByName: printedBy,
+      });
+      const profile = resolveKotPrinter(branchCode, null, actorId, "kitchen");
+      const result = await printKotDetailed(withPrinterProfile(base, profile));
+      setNotice(
+        result.ok
+          ? `Order reprinted (KOT)${profile?.systemPrinterName ? ` → ${profile.systemPrinterName}` : profile?.name ? ` → ${profile.name}` : ""}.`
+          : `Reprint failed: ${result.error ?? "assign a kitchen printer in Printer settings"}.`,
+      );
+      return;
+    }
+
+    const profile = resolveReceiptPrinter(branch!.code, actorId);
+    const ok = await printBillAsync(branch!.name, branch!.code, order.bill, {
+      systemPrinterName: profile?.systemPrinterName,
+      printerName: profile?.name,
+    });
     setNotice(
-      result.ok
-        ? `KOT printed${profile?.systemPrinterName ? ` → ${profile.systemPrinterName}` : profile?.name ? ` → ${profile.name}` : ""}.`
-        : `KOT print failed: ${result.error ?? "assign a kitchen printer to this user in Printer settings"}.`,
+      ok
+        ? `Bill reprinted${profile?.systemPrinterName ? ` → ${profile.systemPrinterName}` : profile?.name ? ` → ${profile.name}` : ""}.`
+        : "Bill reprint failed — check receipt printer settings.",
     );
   }
 
@@ -630,8 +662,8 @@ export function KitchenPage(): JSX.Element {
           ) : null}
         </button>
 
-        {view === "active" && order.source === "kitchen" && next && column ? (
-          <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-3 pl-5 dark:border-slate-800">
+        <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-3 pl-5 dark:border-slate-800">
+          {view === "active" && order.source === "kitchen" && next && column?.actionLabel ? (
             <button
               type="button"
               disabled={statusMutation.isPending}
@@ -640,15 +672,17 @@ export function KitchenPage(): JSX.Element {
             >
               {busy ? "Updating…" : column.actionLabel}
             </button>
-            <button
-              type="button"
-              className="rounded-xl px-2.5 py-2 text-[12px] font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-              onClick={() => void printTicket(order)}
-            >
-              Print
-            </button>
-          </div>
-        ) : null}
+          ) : null}
+          <button
+            type="button"
+            className={`rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-[12px] font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 ${
+              column?.actionLabel && next ? "" : "flex-1"
+            }`}
+            onClick={() => void reprintOrder(order)}
+          >
+            Reprint
+          </button>
+        </div>
       </article>
     );
   }
@@ -664,7 +698,7 @@ export function KitchenPage(): JSX.Element {
             Orders
           </h1>
           <p className={`mt-1 text-sm ${mutedClass}`}>
-            {activeOrders.length} active · move tickets left to right
+            {activeOrders.length} active · Done for reprint · move left → right
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -767,7 +801,7 @@ export function KitchenPage(): JSX.Element {
       </div>
 
       {view === "active" ? (
-        <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        <div className="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
           {COLUMNS.map((column) => {
             const rows = boardColumns[column.id];
             return (
@@ -812,7 +846,7 @@ export function KitchenPage(): JSX.Element {
             : "No completed orders match your search."}
         </p>
       ) : (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {filtered.map((order) => renderCard(order))}
         </div>
       )}
