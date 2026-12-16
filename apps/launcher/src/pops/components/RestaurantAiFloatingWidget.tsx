@@ -169,8 +169,8 @@ export function RestaurantAiFloatingWidget(): JSX.Element | null {
         const trimmed = t.trim();
         if (!trimmed) return;
         applyVoiceLocale(trimmed);
+        // Fill the input only — user reviews / edits, then sends manually.
         setDraft(trimmed);
-        send(trimmed);
       },
       onError: (msg) => {
         setVoiceError(msg);

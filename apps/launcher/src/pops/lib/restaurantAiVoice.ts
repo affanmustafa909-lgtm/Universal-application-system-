@@ -56,6 +56,8 @@ export function detectLocaleFromSpeech(
   return fallback;
 }
 
+type SpeechRecognitionResultLike = ArrayLike<{ transcript: string }> & { isFinal?: boolean };
+
 type SpeechRecognitionLike = {
   lang: string;
   continuous: boolean;
@@ -63,7 +65,7 @@ type SpeechRecognitionLike = {
   start: () => void;
   stop: () => void;
   abort: () => void;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onresult: ((event: { results: ArrayLike<SpeechRecognitionResultLike> }) => void) | null;
   onerror: ((event: { error?: string }) => void) | null;
   onend: (() => void) | null;
 };
@@ -112,14 +114,15 @@ export function startVoiceListening(input: {
     for (let i = 0; i < event.results.length; i++) {
       const result = event.results[i];
       const transcript = result?.[0]?.transcript ?? "";
-      if (i === event.results.length - 1) {
-        finalText = transcript;
+      if (result?.isFinal) {
+        finalText += transcript;
       } else {
         interim += transcript;
       }
     }
-    if (interim && input.onPartial) input.onPartial(interim);
-    if (finalText) input.onFinal(finalText.trim());
+    const live = `${finalText}${interim}`.trim();
+    if (live && input.onPartial) input.onPartial(live);
+    if (finalText.trim()) input.onFinal(finalText.trim());
   };
 
   recognition.onerror = (event) => {

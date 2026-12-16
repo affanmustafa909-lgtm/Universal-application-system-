@@ -358,8 +358,8 @@ export function RestaurantAiAssistantPage(): JSX.Element {
         const trimmed = text.trim();
         if (!trimmed) return;
         applyVoiceLocale(trimmed);
+        // Fill the input only — user reviews / edits, then sends manually.
         setDraft(trimmed);
-        ask(trimmed);
       },
       onError: (message) => {
         setVoiceError(message);
