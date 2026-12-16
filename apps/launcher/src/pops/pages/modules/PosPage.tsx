@@ -245,25 +245,30 @@ function persistPosCategoryLayout(isIceCream: boolean, layout: "list" | "icon"):
   }
 }
 
-/** Ticket cart: 3 cols × 2 rows (6 items) visible; scroll when more. */
-const POS_CART_COLS = 3;
-const POS_CART_VISIBLE_ROWS = 2;
-const POS_CART_CARD_ROW_PX = 112;
-const POS_CART_LIST_ROW_PX = 52;
+/** Ticket cart: room for several lines; scroll when more. */
+const POS_CART_COLS = 2;
+const POS_CART_VISIBLE_ROWS = 4;
+const POS_CART_CARD_ROW_PX = 100;
+const POS_CART_LIST_ROW_PX = 56;
 const POS_CART_GRID_GAP_PX = 8;
-const POS_CART_VISIBLE_COUNT = POS_CART_COLS * POS_CART_VISIBLE_ROWS;
-const POS_CART_LIST_VISIBLE_COUNT = 5;
-const POS_CART_LIST_MAX_PX =
-  POS_CART_CARD_ROW_PX * POS_CART_VISIBLE_ROWS + POS_CART_GRID_GAP_PX * (POS_CART_VISIBLE_ROWS - 1);
+const POS_CART_LIST_VISIBLE_COUNT = 8;
+/** Always reserve this much cart height so lines never collapse to blank. */
+const POS_CART_MIN_PX = 220;
 
 function posCartListHeightPx(itemCount: number, layout: "grid" | "list"): number {
-  if (itemCount <= 0) return 0;
+  if (itemCount <= 0) return POS_CART_MIN_PX;
   if (layout === "list") {
-    const rows = Math.min(POS_CART_LIST_VISIBLE_COUNT, itemCount);
-    return POS_CART_LIST_ROW_PX * rows + POS_CART_GRID_GAP_PX * Math.max(0, rows - 1);
+    const rows = Math.min(POS_CART_LIST_VISIBLE_COUNT, Math.max(itemCount, 3));
+    return Math.max(
+      POS_CART_MIN_PX,
+      POS_CART_LIST_ROW_PX * rows + POS_CART_GRID_GAP_PX * Math.max(0, rows - 1),
+    );
   }
-  const rows = Math.min(POS_CART_VISIBLE_ROWS, Math.ceil(itemCount / POS_CART_COLS));
-  return POS_CART_CARD_ROW_PX * rows + POS_CART_GRID_GAP_PX * Math.max(0, rows - 1);
+  const rows = Math.min(POS_CART_VISIBLE_ROWS, Math.max(Math.ceil(itemCount / POS_CART_COLS), 2));
+  return Math.max(
+    POS_CART_MIN_PX,
+    POS_CART_CARD_ROW_PX * rows + POS_CART_GRID_GAP_PX * Math.max(0, rows - 1),
+  );
 }
 
 type PosEditingOrder =
@@ -3304,7 +3309,7 @@ export function PosPage(): JSX.Element {
               />
             </div>
           ) : (
-          <>
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="shrink-0 border-b border-[var(--line)] px-3 py-2 dark:border-slate-800/80">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
@@ -3336,7 +3341,7 @@ export function PosPage(): JSX.Element {
             </div>
           </div>
 
-          <div className="no-scrollbar max-h-[28%] shrink-0 overflow-y-auto overscroll-contain border-b border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-800/80 dark:bg-slate-900/30">
+          <div className="no-scrollbar max-h-[20%] shrink-0 overflow-y-auto overscroll-contain border-b border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-800/80 dark:bg-slate-900/30">
             <div className={POS_MODE_BAR} title={`Order type (${POS_SHORTCUTS.orderType.key})`}>
               {visiblePosOrderModes.map(({ id, label }) => (
                 <button
@@ -3771,9 +3776,12 @@ export function PosPage(): JSX.Element {
             </p>
           ) : null}
 
-          <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5 pt-2">
+          <div
+            className="no-scrollbar min-h-[14rem] flex-1 overflow-y-auto overscroll-contain p-2.5 pt-2 sm:min-h-[18rem]"
+            style={{ flex: "1 1 auto" }}
+          >
             {displayCart.length === 0 ? (
-              <div className="flex min-h-[5rem] flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center dark:border-slate-700/60 dark:bg-slate-950/30">
+              <div className="flex min-h-[12rem] flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center dark:border-slate-700/60 dark:bg-slate-950/30">
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-400">No items yet</p>
                 <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-600">
                   Tap menu items to add
@@ -3784,10 +3792,7 @@ export function PosPage(): JSX.Element {
                 ref={cartListRef}
                 className="overscroll-contain pr-0.5"
                 style={{
-                  minHeight: `${posCartListHeightPx(
-                    Math.min(displayCart.length, cartLayout === "list" ? 4 : 6),
-                    cartLayout,
-                  )}px`,
+                  minHeight: `${posCartListHeightPx(displayCart.length, cartLayout)}px`,
                 }}
               >
               <ul
@@ -4031,7 +4036,7 @@ export function PosPage(): JSX.Element {
             )}
           </div>
 
-          <div className="shrink-0 border-t border-slate-200 bg-slate-50 p-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom,0px))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] dark:border-slate-800/80 dark:bg-slate-950/95 dark:shadow-[0_-4px_12px_rgba(0,0,0,0.35)]">
+          <div className="no-scrollbar max-h-[46%] shrink-0 overflow-y-auto border-t border-slate-200 bg-slate-50 p-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom,0px))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] dark:border-slate-800/80 dark:bg-slate-950/95 dark:shadow-[0_-4px_12px_rgba(0,0,0,0.35)]">
             <div className="rounded-lg bg-white p-2.5 ring-1 ring-slate-200 dark:bg-slate-950/70 dark:ring-slate-800/80">
               {autoDiscountEnabled && autoDiscountAmount > 0 ? (
                 <div className="mb-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2">
@@ -4223,7 +4228,7 @@ export function PosPage(): JSX.Element {
               </button>
             </div>
           </div>
-          </>
+          </div>
           )}
         </div>
       </div>
