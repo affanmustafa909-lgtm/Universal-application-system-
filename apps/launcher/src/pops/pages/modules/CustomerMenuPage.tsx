@@ -40,7 +40,7 @@ const bodyLinkClass = "mt-2 break-all text-[11px] text-[color:var(--muted)] dark
 const floorSectionClass =
   "rounded-xl border border-[var(--line)] bg-[var(--brand-cream)] p-3 dark:border-slate-800/80 dark:bg-gradient-to-b dark:from-slate-950/80 dark:to-slate-900/40";
 const tableCardBaseClass =
-  "flex min-h-[7.5rem] flex-col rounded-2xl border bg-white p-2.5 shadow-card transition dark:bg-slate-950/60";
+  "flex min-h-[11rem] flex-col rounded-2xl border bg-white p-2.5 shadow-card transition dark:bg-slate-950/60";
 const tableActionBtnClass =
   "rounded-lg border border-[var(--line)] bg-white px-1 py-1 text-[10px] font-medium text-[color:var(--ink)] hover:border-[var(--brand)]/50 hover:bg-[var(--brand-cream)] disabled:opacity-40 dark:border-slate-600/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-amber-500/40 dark:hover:text-amber-100";
 
@@ -55,6 +55,7 @@ export function CustomerMenuPage(): JSX.Element {
   const [reservationQr, setReservationQr] = useState<string | null>(null);
   const [previewPath, setPreviewPath] = useState<string | null>(null);
   const [previewQr, setPreviewQr] = useState<string | null>(null);
+  const [tableQrByPath, setTableQrByPath] = useState<Record<string, string>>({});
   const [qrFloorSection, setQrFloorSection] = useState<string>("__all__");
   const [pinDraft, setPinDraft] = useState("");
   const [geoRadius, setGeoRadius] = useState(100);
@@ -109,6 +110,37 @@ export function CustomerMenuPage(): JSX.Element {
       cancelled = true;
     };
   }, [previewPath]);
+
+  const tablePathsKey = useMemo(
+    () =>
+      (linksQuery.data?.tables ?? [])
+        .map((t) => t.path)
+        .filter((p): p is string => Boolean(p))
+        .sort()
+        .join("|"),
+    [linksQuery.data?.tables],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const paths = tablePathsKey ? tablePathsKey.split("|").filter(Boolean) : [];
+    if (paths.length === 0) {
+      setTableQrByPath({});
+      return;
+    }
+    void Promise.all(
+      paths.map(async (path) => {
+        const src = await restaurantCustomerLinkQrDataUrl(path, 140);
+        return [path, src] as const;
+      }),
+    ).then((entries) => {
+      if (cancelled) return;
+      setTableQrByPath(Object.fromEntries(entries));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [tablePathsKey]);
 
   function invalidate(): void {
     void queryClient.invalidateQueries({ queryKey: ["menu", "customer-links"] });
@@ -645,6 +677,7 @@ export function CustomerMenuPage(): JSX.Element {
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                     {sectionTables.map((t) => {
                       const url = t.path ? restaurantMenuPublicUrl(t.path) : null;
+                      const qrSrc = t.path ? tableQrByPath[t.path] : undefined;
                       const active = t.enabled;
                       return (
                         <div
@@ -673,16 +706,28 @@ export function CustomerMenuPage(): JSX.Element {
                             />
                           </div>
 
-                          <div className="mt-auto grid grid-cols-3 gap-1 pt-2">
-                            <button
-                              type="button"
-                              disabled={!url}
-                              title={url ? "Show QR" : "Token not ready"}
-                              onClick={() => url && setPreviewPath(t.path)}
-                              className={tableActionBtnClass}
-                            >
-                              QR
-                            </button>
+                          <div className="mt-2 flex flex-1 items-center justify-center">
+                            {qrSrc ? (
+                              <button
+                                type="button"
+                                className="rounded-md bg-white p-1 shadow-sm ring-1 ring-[var(--line)] dark:ring-slate-700"
+                                title="Enlarge / print QR"
+                                onClick={() => t.path && setPreviewPath(t.path)}
+                              >
+                                <img
+                                  src={qrSrc}
+                                  alt={`Table ${t.tableNumber} QR`}
+                                  className={`h-[72px] w-[72px] ${active ? "" : "opacity-40 grayscale"}`}
+                                />
+                              </button>
+                            ) : t.path ? (
+                              <p className={`text-[10px] ${mutedClass}`}>Loading QR…</p>
+                            ) : (
+                              <p className={`text-[10px] ${mutedClass}`}>No token</p>
+                            )}
+                          </div>
+
+                          <div className="mt-auto grid grid-cols-2 gap-1 pt-2">
                             <button
                               type="button"
                               disabled={!url}
