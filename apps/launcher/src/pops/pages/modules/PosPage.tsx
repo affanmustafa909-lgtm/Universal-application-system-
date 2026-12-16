@@ -4023,9 +4023,9 @@ export function PosPage(): JSX.Element {
           </div>
 
           <div className="shrink-0 border-t border-slate-200 bg-slate-50 p-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom,0px))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] dark:border-slate-800/80 dark:bg-slate-950/95 dark:shadow-[0_-4px_12px_rgba(0,0,0,0.35)]">
-            <div className="rounded-lg bg-white p-2.5 ring-1 ring-slate-200 dark:bg-slate-950/70 dark:ring-slate-800/80">
+            <div className="rounded-xl bg-white p-3.5 ring-1 ring-slate-200 dark:bg-slate-950/70 dark:ring-slate-800/80">
               {autoDiscountEnabled && autoDiscountAmount > 0 ? (
-                <div className="mb-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2">
+                <div className="mb-3 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
                       Auto discount {autoDiscountPct}%
@@ -4041,7 +4041,7 @@ export function PosPage(): JSX.Element {
                 </div>
               ) : showTicketDiscount ? (
                 <>
-                  <div className="mb-2 flex items-center justify-between">
+                  <div className="mb-2.5 flex items-center justify-between">
                     <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                       Discount
                     </span>
@@ -4090,68 +4090,68 @@ export function PosPage(): JSX.Element {
                 </p>
               ) : null}
               <div
-                className={`${autoDiscountEnabled || showTicketDiscount ? "mt-3" : ""} space-y-1.5 text-xs`}
+                className={`${autoDiscountEnabled || showTicketDiscount ? "mt-4" : ""} space-y-3 text-sm`}
               >
-                <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                <div className="flex min-h-[1.75rem] items-center justify-between text-slate-600 dark:text-slate-400">
                   <span>Subtotal (original)</span>
-                  <span className="tabular-nums text-slate-900 dark:text-slate-300">
+                  <span className="tabular-nums font-medium text-slate-900 dark:text-slate-200">
                     {subtotal.toLocaleString()}
                   </span>
                 </div>
                 {discount > 0 ? (
-                  <div className="flex justify-between text-emerald-700 dark:text-emerald-400/90">
+                  <div className="flex min-h-[1.75rem] items-center justify-between text-emerald-700 dark:text-emerald-400/90">
                     <span>
                       {autoDiscountEnabled ? `Discount ${autoDiscountPct}%` : "Discount"}
                     </span>
-                    <span className="tabular-nums">− {discount.toLocaleString()}</span>
+                    <span className="tabular-nums font-medium">− {discount.toLocaleString()}</span>
                   </div>
                 ) : null}
                 {discount > 0 ? (
-                  <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                  <div className="flex min-h-[1.75rem] items-center justify-between text-slate-600 dark:text-slate-400">
                     <span>After discount</span>
-                    <span className="tabular-nums text-slate-900 dark:text-slate-300">
+                    <span className="tabular-nums font-medium text-slate-900 dark:text-slate-200">
                       {(subtotal - discount).toLocaleString()}
                     </span>
                   </div>
                 ) : null}
                 {ticketServicePct > 0 && service > 0 ? (
-                  <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                  <div className="flex min-h-[1.75rem] items-center justify-between text-slate-600 dark:text-slate-400">
                     <span>Service {ticketServicePct}%</span>
-                    <span className="tabular-nums text-slate-900 dark:text-slate-300">
+                    <span className="tabular-nums font-medium text-slate-900 dark:text-slate-200">
                       {service.toLocaleString()}
                     </span>
                   </div>
                 ) : null}
                 {showTaxRow ? (
-                  <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                  <div className="flex min-h-[1.75rem] items-center justify-between text-slate-600 dark:text-slate-400">
                     <span>
                       Tax {taxPct}%
                       {posSettings.taxByPaymentMethod ? " · cash" : ""}
                     </span>
-                    <span className="tabular-nums text-slate-900 dark:text-slate-300">
+                    <span className="tabular-nums font-medium text-slate-900 dark:text-slate-200">
                       {tax.toLocaleString()}
                     </span>
                   </div>
                 ) : null}
                 {posSettings.taxEnabled && posSettings.taxByPaymentMethod ? (
-                  <div className="text-[10px] leading-snug text-slate-600 dark:text-slate-400">
+                  <div className="rounded-md bg-slate-50 px-2.5 py-2 text-[11px] leading-relaxed text-slate-600 dark:bg-slate-900/60 dark:text-slate-400">
                     Rates: cash {posSettings.cashTaxPct}% · card {posSettings.cardTaxPct}% · online{" "}
                     {posSettings.onlineTaxPct}% · default {posSettings.taxPct}% · service{" "}
                     {posSettings.servicePct}%
                   </div>
                 ) : null}
                 {mode === "delivery" && deliveryCharge > 0 ? (
-                  <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                  <div className="flex min-h-[1.75rem] items-center justify-between text-slate-600 dark:text-slate-400">
                     <span>Delivery</span>
-                    <span className="tabular-nums text-slate-900 dark:text-slate-300">
+                    <span className="tabular-nums font-medium text-slate-900 dark:text-slate-200">
                       {deliveryCharge.toLocaleString()}
                     </span>
                   </div>
                 ) : null}
               </div>
-              <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-3 dark:border-slate-800">
-                <span className="text-sm font-semibold text-slate-900 dark:text-white">Total</span>
-                <span className="text-xl font-bold tabular-nums text-[var(--brand-dark)] dark:text-amber-400">
+              <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3.5 dark:border-slate-800">
+                <span className="text-base font-semibold text-slate-900 dark:text-white">Total</span>
+                <span className="text-2xl font-bold tabular-nums text-[var(--brand-dark)] dark:text-amber-400">
                   {total.toLocaleString()}
                 </span>
               </div>

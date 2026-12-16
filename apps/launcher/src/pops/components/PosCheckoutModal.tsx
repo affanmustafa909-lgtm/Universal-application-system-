@@ -308,38 +308,66 @@ export function PosCheckoutModal({
             </p>
           ) : null}
 
-          <div className="space-y-1 rounded-lg border border-[var(--line)] bg-[var(--brand-cream)] p-3 dark:border-slate-800 dark:bg-slate-950/50">
-            <div className="flex justify-between text-slate-500">
-              <span>Subtotal</span>
-              <span>{formatMoneyAmount(subtotal)}</span>
+          <div className="space-y-3 rounded-xl border border-[var(--line)] bg-[var(--brand-cream)] p-4 dark:border-slate-800 dark:bg-slate-950/50">
+            <div className="flex min-h-[1.75rem] items-center justify-between text-sm text-slate-600 dark:text-slate-400">
+              <span>Subtotal (original)</span>
+              <span className="tabular-nums font-medium text-slate-900 dark:text-slate-200">
+                {formatMoneyAmount(subtotal)}
+              </span>
             </div>
             {discount > 0 ? (
-              <div className="flex justify-between text-slate-500">
+              <div className="flex min-h-[1.75rem] items-center justify-between text-sm text-emerald-700 dark:text-emerald-400">
                 <span>Discount</span>
-                <span>− {formatMoneyAmount(discount)}</span>
+                <span className="tabular-nums font-medium">− {formatMoneyAmount(discount)}</span>
+              </div>
+            ) : null}
+            {discount > 0 ? (
+              <div className="flex min-h-[1.75rem] items-center justify-between text-sm text-slate-600 dark:text-slate-400">
+                <span>After discount</span>
+                <span className="tabular-nums font-medium text-slate-900 dark:text-slate-200">
+                  {formatMoneyAmount(Math.max(0, subtotal - discount))}
+                </span>
               </div>
             ) : null}
             {totals.service > 0 ? (
-              <div className="flex justify-between text-slate-500">
-                <span>Service ({liveServicePct}%)</span>
-                <span>{formatMoneyAmount(totals.service)}</span>
+              <div className="flex min-h-[1.75rem] items-center justify-between text-sm text-slate-600 dark:text-slate-400">
+                <span>Service {liveServicePct}%</span>
+                <span className="tabular-nums font-medium text-slate-900 dark:text-slate-200">
+                  {formatMoneyAmount(totals.service)}
+                </span>
               </div>
             ) : null}
             {posSettings.taxEnabled && totals.tax > 0 ? (
-              <div className="flex justify-between text-slate-500">
-                <span>Tax ({effectiveTaxPct}%)</span>
-                <span>{formatMoneyAmount(totals.tax)}</span>
+              <div className="flex min-h-[1.75rem] items-center justify-between text-sm text-slate-600 dark:text-slate-400">
+                <span>
+                  Tax {effectiveTaxPct}%
+                  {posSettings.taxByPaymentMethod ? " · live" : ""}
+                </span>
+                <span className="tabular-nums font-medium text-slate-900 dark:text-slate-200">
+                  {formatMoneyAmount(totals.tax)}
+                </span>
+              </div>
+            ) : null}
+            {posSettings.taxEnabled && posSettings.taxByPaymentMethod ? (
+              <div className="rounded-md bg-white/70 px-2.5 py-2 text-[11px] leading-relaxed text-slate-600 dark:bg-slate-900/60 dark:text-slate-400">
+                Rates: cash {posSettings.cashTaxPct}% · card {posSettings.cardTaxPct}% · online{" "}
+                {posSettings.onlineTaxPct}% · default {posSettings.taxPct}% · service{" "}
+                {posSettings.servicePct}%
               </div>
             ) : null}
             {deliveryCharge > 0 ? (
-              <div className="flex justify-between text-slate-500">
+              <div className="flex min-h-[1.75rem] items-center justify-between text-sm text-slate-600 dark:text-slate-400">
                 <span>Delivery</span>
-                <span>{formatMoneyAmount(deliveryCharge)}</span>
+                <span className="tabular-nums font-medium text-slate-900 dark:text-slate-200">
+                  {formatMoneyAmount(deliveryCharge)}
+                </span>
               </div>
             ) : null}
-            <div className="flex justify-between border-t border-[var(--line)] pt-2 text-sm font-semibold text-[var(--ink)] dark:border-slate-800 dark:text-white">
+            <div className="flex items-center justify-between border-t border-[var(--line)] pt-3.5 text-base font-semibold text-[var(--ink)] dark:border-slate-800 dark:text-white">
               <span>Total</span>
-              <span className="tabular-nums text-[var(--brand-dark)]">{formatMoneyAmount(totals.total)}</span>
+              <span className="text-2xl tabular-nums text-[var(--brand-dark)] dark:text-amber-400">
+                {formatMoneyAmount(totals.total)}
+              </span>
             </div>
           </div>
 
