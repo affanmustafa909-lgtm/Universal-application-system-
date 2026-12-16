@@ -801,13 +801,16 @@ export function KitchenPage(): JSX.Element {
       </div>
 
       {view === "active" ? (
-        <div className="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-4 xl:h-[calc(100vh-15rem)] xl:min-h-[28rem]">
           {COLUMNS.map((column) => {
             const rows = boardColumns[column.id];
             return (
-              <section key={column.id} className="min-h-[28rem] rounded-[28px] bg-white/55 p-3 dark:bg-slate-900/40">
+              <section
+                key={column.id}
+                className="flex min-h-[28rem] flex-col rounded-[28px] bg-white/55 p-3 dark:bg-slate-900/40 xl:min-h-0 xl:h-full"
+              >
                 <header
-                  className={`flex items-center justify-between gap-3 rounded-[22px] px-3.5 py-3 ${column.headerBg} ${column.headerText}`}
+                  className={`flex shrink-0 items-center justify-between gap-3 rounded-[22px] px-3.5 py-3 ${column.headerBg} ${column.headerText}`}
                 >
                   <div className="flex items-center gap-2.5">
                     <span className="grid h-9 w-9 place-items-center rounded-2xl bg-white/70 shadow-sm">
@@ -823,7 +826,7 @@ export function KitchenPage(): JSX.Element {
                   </span>
                 </header>
 
-                <div className="mt-3 space-y-3">
+                <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1 [scrollbar-gutter:stable]">
                   {rows.length === 0 ? (
                     <div className="flex min-h-[16rem] flex-col items-center justify-center rounded-[24px] border border-dashed border-slate-300/80 bg-white/40 px-6 text-center dark:border-slate-700 dark:bg-slate-950/30">
                       <span className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">

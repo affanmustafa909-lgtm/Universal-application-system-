@@ -10,6 +10,7 @@ import { useSessionStore } from "../../stores/sessionStore";
 import { fetchGuestServiceRequests } from "../api/guest";
 import { fetchBranchInventory } from "../api/inventory";
 import { fetchKitchenTickets } from "../api/kitchen";
+import type { KitchenTicket, KitchenTicketStatus } from "@platform/contracts";
 import {
   guestCallAlerts,
   KITCHEN_SLOW_ALERT_MINS,
@@ -17,6 +18,9 @@ import {
   kitchenAlertsFromTickets,
   mergeAlerts,
   newOrderAlert,
+  orderPaidAlert,
+  orderReadyAlert,
+  waiterReadyAlerts,
   type PopsAlert,
 } from "../lib/popsAlerts";
 import {
@@ -148,6 +152,9 @@ export function usePopsAlerts(): {
   );
 
   const prevTicketIdsRef = useRef<Set<string>>(new Set());
+  const prevTicketStatusRef = useRef<
+    Map<string, { status: KitchenTicketStatus; ticket: KitchenTicket }>
+  >(new Map());
   const prevStockAlertIdsRef = useRef<Set<string>>(new Set());
   const prevPrintAlertIdsRef = useRef<Set<string>>(new Set());
   const prevGuestCallIdsRef = useRef<Set<string>>(new Set());
@@ -240,13 +247,29 @@ export function usePopsAlerts(): {
     [guestCallsQuery.data, claims?.sub, claims?.role, restaurantAlerts],
   );
 
+  const waiterAlerts = useMemo(
+    () =>
+      restaurantAlerts
+        ? waiterReadyAlerts(tickets, { userId: claims?.sub })
+        : [],
+    [tickets, claims?.sub, restaurantAlerts],
+  );
+
   const alerts = useMemo(() => {
     const kitchen = restaurantAlerts ? kitchenAlertsFromTickets(tickets) : [];
     const stock = restaurantAlerts
       ? stockAlertsFromIngredients(inventoryQuery.data?.ingredients ?? [], stockSettings)
       : [];
-    return mergeAlerts(guestAlerts, kitchen, stock, printAlerts);
-  }, [tickets, inventoryQuery.data, stockSettings, printAlerts, restaurantAlerts, guestAlerts]);
+    return mergeAlerts(guestAlerts, waiterAlerts, kitchen, stock, printAlerts);
+  }, [
+    tickets,
+    inventoryQuery.data,
+    stockSettings,
+    printAlerts,
+    restaurantAlerts,
+    guestAlerts,
+    waiterAlerts,
+  ]);
 
   const unreadCount = alerts.length;
 
@@ -269,6 +292,7 @@ export function usePopsAlerts(): {
     }
 
     prevTicketIdsRef.current = new Set();
+    prevTicketStatusRef.current = new Map();
     prevStockAlertIdsRef.current = new Set();
     prevPrintAlertIdsRef.current = new Set();
     prevGuestCallIdsRef.current = new Set();
@@ -307,18 +331,41 @@ export function usePopsAlerts(): {
   useEffect(() => {
     if (!restaurantAlerts || !kitchenQuery.data) return;
 
+    const userId = claims?.sub;
     const currentIds = new Set(kitchenQuery.data.map((t) => t.id));
+    const nextStatusMap = new Map(
+      kitchenQuery.data.map((t) => [t.id, { status: t.status, ticket: t }] as const),
+    );
 
     if (!kitchenInitializedRef.current) {
       prevTicketIdsRef.current = currentIds;
+      prevTicketStatusRef.current = nextStatusMap;
       kitchenInitializedRef.current = true;
       return;
     }
 
     for (const ticket of kitchenQuery.data) {
       if (!prevTicketIdsRef.current.has(ticket.id)) {
-        const alert = newOrderAlert(ticket);
-        pushToast(alert, `new-${ticket.id}`);
+        pushToast(newOrderAlert(ticket), `new-${ticket.id}`);
+      }
+
+      const prev = prevTicketStatusRef.current.get(ticket.id);
+      if (
+        prev &&
+        prev.status !== ticket.status &&
+        ticket.status === "ready" &&
+        ticket.createdById &&
+        ticket.createdById === userId
+      ) {
+        pushToast(orderReadyAlert(ticket), `ready-${ticket.id}`);
+      }
+    }
+
+    // Active list drops paid/completed tickets → notify the waiter who took the order.
+    for (const [id, prev] of prevTicketStatusRef.current) {
+      if (currentIds.has(id) || prev.status === "done") continue;
+      if (prev.ticket.createdById && prev.ticket.createdById === userId) {
+        pushToast(orderPaidAlert(prev.ticket), `paid-${id}`);
       }
     }
 
@@ -355,7 +402,8 @@ export function usePopsAlerts(): {
     }
 
     prevTicketIdsRef.current = currentIds;
-  }, [kitchenQuery.data, branch?.code, restaurantAlerts]);
+    prevTicketStatusRef.current = nextStatusMap;
+  }, [kitchenQuery.data, branch?.code, restaurantAlerts, claims?.sub]);
 
   useEffect(() => {
     if (!restaurantAlerts || !inventoryQuery.data) return;

@@ -301,26 +301,30 @@ export function PopsShell(): JSX.Element {
         {showHeader ? (
           <header className="shell-app-header">
             <div className="shell-app-header-left">
-              <button
-                type="button"
-                className="shell-icon-btn sm:hidden"
-                aria-label="Open menu"
-                title="Open menu"
-                onClick={() => setMobileOpen(true)}
-              >
-                <MenuIcon />
-              </button>
-              {!sidebarOpen ? (
+              {isPhone || !sidebarOpen ? (
                 <button
                   type="button"
-                  className="shell-icon-btn hidden sm:inline-flex"
-                  aria-label="Open sidebar"
-                  title="Open sidebar"
-                  onClick={() => setSidebarOpen(true)}
+                  className="shell-icon-btn"
+                  aria-label={isPhone ? "Open menu" : "Open sidebar"}
+                  title={isPhone ? "Open menu" : "Open sidebar"}
+                  onClick={() => {
+                    if (isPhone) setMobileOpen(true);
+                    else setSidebarOpen(true);
+                  }}
                 >
                   <MenuIcon />
                 </button>
-              ) : null}
+              ) : (
+                <button
+                  type="button"
+                  className="shell-icon-btn"
+                  aria-label="Close sidebar"
+                  title="Close sidebar"
+                  onClick={() => setSidebarOpen(false)}
+                >
+                  <CloseIcon />
+                </button>
+              )}
               <div className="flex shrink-0 items-center gap-0.5">
                 <button
                   type="button"

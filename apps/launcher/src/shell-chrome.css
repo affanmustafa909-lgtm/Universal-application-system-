@@ -182,6 +182,9 @@
 }
 
 .shell-icon-btn {
+  /* Prefer Tailwind `inline-flex` / `hidden` / `sm:hidden` on the element.
+     A bare `display: inline-flex` here used to override responsive hide classes
+     and showed two menu buttons in the ERP header. */
   display: inline-flex;
   height: 2rem;
   width: 2rem;
@@ -192,6 +195,24 @@
   background: var(--card, #fff);
   color: var(--muted, #64748b);
   transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+/* Let Tailwind responsive display utilities win over .shell-icon-btn */
+.shell-icon-btn.hidden {
+  display: none;
+}
+@media (min-width: 640px) {
+  .shell-icon-btn.sm\:hidden {
+    display: none;
+  }
+  .shell-icon-btn.sm\:inline-flex {
+    display: inline-flex;
+  }
+}
+@media (max-width: 639px) {
+  .shell-icon-btn.max-sm\:hidden {
+    display: none;
+  }
 }
 
 .shell-icon-btn:hover {

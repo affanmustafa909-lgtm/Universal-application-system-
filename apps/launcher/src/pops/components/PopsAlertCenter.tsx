@@ -23,6 +23,8 @@ function toneText(tone: PopsAlertTone): string {
 
 function kindLabel(kind: PopsAlert["kind"]): string {
   if (kind === "new_order") return "Order";
+  if (kind === "order_ready") return "Ready";
+  if (kind === "order_paid") return "Paid";
   if (kind === "kitchen_slow") return "Kitchen";
   if (kind === "guest_call") return "Guest";
   if (kind.startsWith("print_")) return "Print";

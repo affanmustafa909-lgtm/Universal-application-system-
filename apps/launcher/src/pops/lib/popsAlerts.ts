@@ -8,6 +8,8 @@ export type PopsAlertTone = "info" | "warning" | "danger";
 
 export type PopsAlertKind =
   | "new_order"
+  | "order_ready"
+  | "order_paid"
   | "kitchen_slow"
   | "low_stock"
   | "print_failed"
@@ -119,6 +121,43 @@ export function newOrderAlert(ticket: KitchenTicket): PopsAlert {
   };
 }
 
+/** Toast / bell alert when kitchen marks the waiter's ticket ready for pickup. */
+export function orderReadyAlert(ticket: KitchenTicket): PopsAlert {
+  return {
+    id: `order-ready-${ticket.id}`,
+    kind: "order_ready",
+    tone: "info",
+    title: "Order ready",
+    message: `${ticket.ticketRef} · ${ticket.stationLabel} is ready for pickup`,
+    href: "/pops/waiter",
+    at: new Date().toISOString(),
+  };
+}
+
+/** Toast when the waiter's order is paid / moved to Done. */
+export function orderPaidAlert(ticket: KitchenTicket): PopsAlert {
+  return {
+    id: `order-paid-${ticket.id}`,
+    kind: "order_paid",
+    tone: "info",
+    title: "Order paid · Done",
+    message: `${ticket.ticketRef} · ${ticket.stationLabel} is paid and completed`,
+    href: "/pops/waiter",
+    at: new Date().toISOString(),
+  };
+}
+
+/** Persistent ready alerts for the waiter who took the order. */
+export function waiterReadyAlerts(
+  tickets: KitchenTicket[],
+  opts: { userId?: string },
+): PopsAlert[] {
+  if (!opts.userId) return [];
+  return tickets
+    .filter((t) => t.status === "ready" && t.createdById === opts.userId)
+    .map((t) => orderReadyAlert(t));
+}
+
 export function inventoryAlertsFromDashboard(dashboard: InventoryDashboard): PopsAlert[] {
   return dashboard.alerts.map((alert, index) => {
     const isOut = alert.type.toLowerCase().includes("out");
@@ -152,13 +191,15 @@ export function mergeAlerts(...groups: PopsAlert[][]): PopsAlert[] {
   const toneRank: Record<PopsAlertTone, number> = { danger: 0, warning: 1, info: 2 };
   const kindRank: Record<PopsAlertKind, number> = {
     guest_call: 0,
-    print_failed: 1,
-    print_stuck: 2,
-    print_slow: 3,
-    print_timeout: 4,
-    kitchen_slow: 5,
-    low_stock: 6,
-    new_order: 7,
+    order_ready: 1,
+    order_paid: 2,
+    print_failed: 3,
+    print_stuck: 4,
+    print_slow: 5,
+    print_timeout: 6,
+    kitchen_slow: 7,
+    low_stock: 8,
+    new_order: 9,
   };
 
   return merged.sort((a, b) => {
