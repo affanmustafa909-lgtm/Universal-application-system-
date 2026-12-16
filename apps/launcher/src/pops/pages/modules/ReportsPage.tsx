@@ -5,15 +5,23 @@ import { Link, useParams } from "react-router-dom";
 import { instructionsRows, isoDateStamp, writeWorkbookDownload } from "../../../lib/excelTransfer";
 import { usePopsStore } from "../../../stores/popsStore";
 import { fetchRestaurantReport, RESTAURANT_REPORTS } from "../../api/reports";
+import { fetchRestaurantAiInsights, fetchRestaurantAiStatus } from "../../api/restaurantAi";
 import { TimeAmPmInput } from "../../components/TimeAmPmInput";
 import { formatPkr } from "../../hooks/useInventory";
-import { fieldInputClass } from "../../lib/themeClasses";
+import { useActiveSystemId } from "../../../hooks/useActiveSystemId";
+import {
+  fieldInputClass,
+  mutedClass,
+  panelClass,
+  panelTitleClass,
+} from "../../lib/themeClasses";
 import { PageHeader } from "../../ui/PageHeader";
 import { SimpleTable } from "../../ui/SimpleTable";
 import { ModuleFilterBar } from "../../ui/ModuleToolbar";
 import { CashReportPanel } from "./CashReportPanel";
 import { InOutReportPanel } from "./InOutReportPanel";
 import { UniversalLedgerPanel } from "./UniversalLedgerPanel";
+import { IconSparkles } from "../../components/restaurantAiIcons";
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -24,10 +32,306 @@ function monthStartIso(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
 }
 
-export function ReportsPage(): JSX.Element {
+const RELATED_HUBS = [
+  { to: "/pops/accounting/reports", label: "Accounting reports", hint: "P&L / trial balance" },
+  { to: "/pops/inventory/reports", label: "Inventory reports", hint: "Stock & usage" },
+  { to: "/pops/multi-branch/reports", label: "Multi-branch", hint: "Consolidated" },
+  { to: "/pops/closing", label: "End of day", hint: "Closing report" },
+  { to: "/pops/assistant", label: "Ask Azra AI", hint: "Natural language" },
+  { to: "/pops/dashboard", label: "Ops dashboard", hint: "Live KPIs" },
+];
+
+const QUICK_REPORTS = [
+  { id: "cash-report", label: "Cash Report", primary: true },
+  { id: "sales-by-item", label: "Sales by item" },
+  { id: "profit-loss", label: "Profit & loss" },
+  { id: "day-book", label: "Day Book" },
+  { id: "in-out", label: "In-Out" },
+];
+
+function ReportTile({
+  to,
+  label,
+  hint,
+}: {
+  to: string;
+  label: string;
+  hint?: string;
+}): JSX.Element {
+  return (
+    <Link
+      to={to}
+      className="group rounded-xl border border-[color:var(--line)] bg-[var(--brand-cream)] px-3 py-2.5 transition hover:border-[color:var(--brand)]/50 hover:bg-white dark:border-slate-700/80 dark:bg-slate-800/50 dark:hover:border-emerald-500/40 dark:hover:bg-slate-800"
+    >
+      <div className="text-sm font-semibold text-[color:var(--ink)] group-hover:text-[color:var(--brand-dark)] dark:text-slate-100 dark:group-hover:text-emerald-200">
+        {label}
+      </div>
+      {hint ? <div className={`mt-0.5 text-[11px] ${mutedClass}`}>{hint}</div> : null}
+    </Link>
+  );
+}
+
+function ReportsHub(): JSX.Element {
   const branch = usePopsStore((s) => s.branch);
-  const params = useParams<{ reportId?: string }>();
-  const activeId = params.reportId ?? RESTAURANT_REPORTS[0]?.id ?? "sales-by-item";
+  const systemId = useActiveSystemId();
+  const isRestaurantFamily = systemId === "restaurant" || systemId === "ice-cream-bar";
+  const from = monthStartIso();
+  const to = todayIso();
+
+  const byCategory = useMemo(() => {
+    const map = new Map<string, typeof RESTAURANT_REPORTS>();
+    for (const r of RESTAURANT_REPORTS) {
+      const list = map.get(r.category) ?? [];
+      list.push(r);
+      map.set(r.category, list);
+    }
+    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, []);
+
+  const aiStatusQuery = useQuery({
+    queryKey: ["restaurant-ai-status"],
+    enabled: isRestaurantFamily,
+    staleTime: 60_000,
+    queryFn: fetchRestaurantAiStatus,
+  });
+
+  const aiInsightsQuery = useQuery({
+    queryKey: ["restaurant-ai-insights", branch?.code, from, to],
+    enabled: Boolean(branch?.code && isRestaurantFamily && aiStatusQuery.data?.openaiConfigured),
+    staleTime: 60_000,
+    queryFn: () =>
+      fetchRestaurantAiInsights({
+        branchCode: branch!.code,
+        from,
+        to,
+      }),
+  });
+
+  const snapshotReports = ["sales-by-item", "profit-loss", "expense", "cash-report"] as const;
+  const snapshotQuery = useQuery({
+    queryKey: ["reports", "ai-hub-snapshot", branch?.code, from, to],
+    enabled: Boolean(branch?.code),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const results = await Promise.all(
+        snapshotReports.map(async (id) => {
+          try {
+            const report = await fetchRestaurantReport(branch!.code, id, { from, to });
+            return { id, report };
+          } catch {
+            return { id, report: null };
+          }
+        }),
+      );
+      return results;
+    },
+  });
+
+  const insightCards = (aiInsightsQuery.data?.cards ?? [])
+    .filter((c) => c.category === "sales" || c.category === "profit" || c.category === "forecast")
+    .slice(0, 3);
+
+  function snapshotTotal(
+    id: (typeof snapshotReports)[number],
+    preferredKeys: string[],
+  ): number | null {
+    const hit = snapshotQuery.data?.find((x) => x.id === id)?.report;
+    if (!hit?.totals) return null;
+    for (const key of preferredKeys) {
+      if (typeof hit.totals[key] === "number") return hit.totals[key]!;
+    }
+    const values = Object.values(hit.totals);
+    return values.length ? Number(values[0]) : null;
+  }
+
+  const salesAmt = snapshotTotal("sales-by-item", ["amount", "sales", "value"]);
+  const pnlAmt = snapshotTotal("profit-loss", ["net", "amount", "profit"]);
+  const expenseAmt = snapshotTotal("expense", ["amount", "value"]);
+  const cashAmt = snapshotTotal("cash-report", ["cashReceived", "remainingCash", "amount", "net"]);
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="AI reports & analytics"
+        subtitle="Complete reporting hub — sales, cash, kitchen, ledgers, inventory, and Azra insights."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {QUICK_REPORTS.map((r) => (
+              <Link
+                key={r.id}
+                to={`/pops/reports/${r.id}`}
+                className={
+                  r.primary
+                    ? "inline-flex items-center rounded-md bg-[var(--brand)] px-3 py-2 text-xs font-semibold text-[color:var(--brand-fg,var(--ink))] dark:bg-emerald-600 dark:text-white"
+                    : "inline-flex items-center rounded-md border border-[color:var(--line)] bg-white px-3 py-2 text-xs font-medium text-[color:var(--ink)] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                }
+              >
+                {r.label}
+              </Link>
+            ))}
+            <Link
+              to="/pops/assistant"
+              className="inline-flex items-center rounded-md border border-[color:var(--line)] bg-white px-3 py-2 text-xs font-medium text-[color:var(--ink)] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              Ask Azra AI
+            </Link>
+          </div>
+        }
+      />
+
+      <div className="rounded-xl border border-[color:var(--brand)]/25 bg-[color:var(--brand)]/8 px-4 py-3 dark:border-emerald-500/25 dark:bg-emerald-500/10">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--brand-dark)] dark:text-emerald-300/90">
+          AI · Integrated reporting flow
+        </div>
+        <p className="mt-1.5 text-sm font-medium text-[color:var(--ink)] dark:text-slate-200">
+          POS → Inventory → Accounting → Reports → Azra insights
+        </p>
+        <p className={`mt-1 text-xs ${mutedClass}`}>
+          {branch ? `${branch.name} (${branch.code})` : "Select a branch"} · period {from} → {to}
+        </p>
+      </div>
+
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { label: "Sales (period)", value: salesAmt, to: "/pops/reports/sales-by-item" },
+          { label: "Profit / loss", value: pnlAmt, to: "/pops/reports/profit-loss" },
+          { label: "Expenses", value: expenseAmt, to: "/pops/reports/expense" },
+          { label: "Cash pulse", value: cashAmt, to: "/pops/reports/cash-report" },
+        ].map((card) => (
+          <Link key={card.label} to={card.to} className={`${panelClass} p-4 transition hover:border-[color:var(--brand)]/40`}>
+            <div className={`text-xs font-medium uppercase tracking-wider ${mutedClass}`}>{card.label}</div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums text-[color:var(--ink)] dark:text-white">
+              {snapshotQuery.isLoading
+                ? "…"
+                : card.value != null
+                  ? formatPkr(card.value)
+                  : "—"}
+            </div>
+            <div className={`mt-1 text-xs ${mutedClass}`}>Open report →</div>
+          </Link>
+        ))}
+      </section>
+
+      <section className={`${panelClass} p-4`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <IconSparkles className="h-4 w-4 text-[color:var(--brand-dark)] dark:text-emerald-300" />
+              <h2 className={panelTitleClass}>Azra AI · report insights</h2>
+            </div>
+            <p className={`mt-1 text-xs ${mutedClass}`}>
+              Sales, profit, and forecast signals for this branch — ask Azra to explain any report.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to={`/pops/assistant?q=${encodeURIComponent("Summarize this month sales, profit, and cash for my branch")}`}
+              className="rounded-md bg-[var(--brand)] px-3 py-1.5 text-xs font-semibold text-[color:var(--brand-fg,var(--ink))] dark:bg-emerald-600 dark:text-white"
+            >
+              Ask about numbers
+            </Link>
+            <Link
+              to="/pops/dashboard"
+              className="rounded-md border border-[color:var(--line)] px-3 py-1.5 text-xs font-medium text-[color:var(--ink)] dark:border-slate-700 dark:text-slate-200"
+            >
+              Ops insights
+            </Link>
+          </div>
+        </div>
+
+        {!isRestaurantFamily ? (
+          <p className={`mt-3 text-sm ${mutedClass}`}>
+            Live AI report insights are available on restaurant / ice-cream editions.
+          </p>
+        ) : aiStatusQuery.isLoading || aiInsightsQuery.isLoading ? (
+          <p className={`mt-3 text-sm ${mutedClass}`}>Loading AI report signals…</p>
+        ) : !aiStatusQuery.data?.openaiConfigured ? (
+          <p className={`mt-3 text-sm ${mutedClass}`}>
+            Connect an LLM provider in Super Admin to unlock live report insights here.
+          </p>
+        ) : insightCards.length === 0 ? (
+          <p className={`mt-3 text-sm ${mutedClass}`}>
+            No insights yet for this period — keep posting sales and expenses.
+          </p>
+        ) : (
+          <div className="mt-3 grid gap-2 md:grid-cols-3">
+            {insightCards.map((card) => (
+              <div
+                key={`${card.category}-${card.title}`}
+                className="rounded-lg border border-[color:var(--line)] bg-[var(--brand-cream)] p-3 dark:border-slate-700 dark:bg-slate-950/50"
+              >
+                <div className={`text-[10px] font-semibold uppercase tracking-wide ${mutedClass}`}>
+                  {card.category}
+                </div>
+                <div className="mt-1 text-sm font-semibold text-[color:var(--ink)] dark:text-white">
+                  {card.title}
+                </div>
+                <p className={`mt-1 text-xs leading-relaxed ${mutedClass}`}>{card.summary}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className={`${panelClass} p-4`}>
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className={panelTitleClass}>All report modules</h2>
+            <p className={`mt-1 text-xs ${mutedClass}`}>
+              {RESTAURANT_REPORTS.length} restaurant reports grouped by category.
+            </p>
+          </div>
+          <Link
+            to="/pops/reports/cash-report"
+            className="text-xs font-semibold text-[color:var(--brand-dark)] hover:underline dark:text-emerald-300"
+          >
+            Open Cash Report →
+          </Link>
+        </div>
+        <div className="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+          {byCategory.map(([category, reports]) => (
+            <div key={category}>
+              <div className={`mb-2 text-[11px] font-semibold uppercase tracking-wide ${mutedClass}`}>
+                {category}
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {reports.map((r) => (
+                  <ReportTile
+                    key={r.id}
+                    to={`/pops/reports/${r.id}`}
+                    label={r.name}
+                    hint={r.category}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 border-t border-[color:var(--line)] pt-3 dark:border-slate-800">
+          <Link
+            to="/pops/reports/kitchen-cancellations"
+            className="text-xs font-semibold text-[color:var(--brand-dark)] hover:underline dark:text-emerald-300"
+          >
+            Kitchen cancellations (detail) →
+          </Link>
+        </div>
+      </section>
+
+      <section className={`${panelClass} p-4`}>
+        <h2 className={panelTitleClass}>Related analytics</h2>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {RELATED_HUBS.map((h) => (
+            <ReportTile key={h.to} to={h.to} label={h.label} hint={h.hint} />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function ReportDetail({ reportId }: { reportId: string }): JSX.Element {
+  const branch = usePopsStore((s) => s.branch);
+  const activeId = reportId;
   const [from, setFrom] = useState(monthStartIso);
   const [to, setTo] = useState(todayIso);
   const [fromTime, setFromTime] = useState("00:00");
@@ -181,13 +485,29 @@ export function ReportsPage(): JSX.Element {
     w.document.close();
   }
 
+  const askAzraQ = encodeURIComponent(
+    `Explain the ${activeMeta?.name ?? activeId} report for ${branch?.name ?? "my branch"} from ${from} to ${to}`,
+  );
+
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Reports & analytics"
-        subtitle="Sales, cash, kitchen, vendors, and inventory — filter by date/time and export."
+        title={activeMeta?.name ?? "Report"}
+        subtitle="AI reporting — filter by date/time, export, or ask Azra to explain the numbers."
         actions={
           <>
+            <Link
+              to="/pops/reports"
+              className="inline-flex items-center rounded-md border border-[color:var(--line)] bg-white px-3 py-2 text-xs font-medium text-[color:var(--ink)] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              AI reports hub
+            </Link>
+            <Link
+              to={`/pops/assistant?q=${askAzraQ}`}
+              className="inline-flex items-center rounded-md border border-[color:var(--line)] bg-white px-3 py-2 text-xs font-medium text-[color:var(--ink)] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              Ask Azra
+            </Link>
             <Button variant="ghost" className="text-xs" onClick={exportIndex}>
               Export index
             </Button>
@@ -212,31 +532,23 @@ export function ReportsPage(): JSX.Element {
 
       <ModuleFilterBar>
         <label className="flex min-w-[10rem] flex-col gap-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">From</span>
+          <span className={`text-[10px] font-semibold uppercase tracking-wider ${mutedClass}`}>From</span>
           <input className={fieldInputClass} type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
         </label>
         <div className="flex min-w-[8rem] flex-col gap-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">From time</span>
-          <TimeAmPmInput
-            value={fromTime}
-            onChange={setFromTime}
-            aria-label="From time"
-          />
+          <span className={`text-[10px] font-semibold uppercase tracking-wider ${mutedClass}`}>From time</span>
+          <TimeAmPmInput value={fromTime} onChange={setFromTime} aria-label="From time" />
         </div>
         <label className="flex min-w-[10rem] flex-col gap-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">To</span>
+          <span className={`text-[10px] font-semibold uppercase tracking-wider ${mutedClass}`}>To</span>
           <input className={fieldInputClass} type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         </label>
         <div className="flex min-w-[8rem] flex-col gap-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">To time</span>
-          <TimeAmPmInput
-            value={toTime}
-            onChange={setToTime}
-            aria-label="To time"
-          />
+          <span className={`text-[10px] font-semibold uppercase tracking-wider ${mutedClass}`}>To time</span>
+          <TimeAmPmInput value={toTime} onChange={setToTime} aria-label="To time" />
         </div>
         <label className="flex min-w-[10rem] flex-col gap-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Category</span>
+          <span className={`text-[10px] font-semibold uppercase tracking-wider ${mutedClass}`}>Category</span>
           <select
             className={fieldInputClass}
             value={categoryFilter}
@@ -252,17 +564,17 @@ export function ReportsPage(): JSX.Element {
       </ModuleFilterBar>
 
       <div className="grid gap-4 lg:grid-cols-4">
-        <div className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900/40 lg:col-span-1">
-          <div className="text-xs font-semibold uppercase text-slate-500">Report</div>
+        <div className={`${panelClass} p-3 lg:col-span-1`}>
+          <div className={`text-xs font-semibold uppercase ${mutedClass}`}>Report</div>
           <ul className="mt-2 max-h-[28rem] space-y-0.5 overflow-y-auto">
             {visibleReports.map((r) => (
               <li key={r.id}>
                 <Link
                   to={`/pops/reports/${r.id}`}
-                  className={`block w-full rounded px-2 py-1.5 text-left text-sm transition ${
+                  className={`block w-full rounded-md px-2 py-1.5 text-left text-sm transition ${
                     r.id === activeId
-                      ? "bg-emerald-600/20 font-medium text-emerald-700 dark:text-emerald-300"
-                      : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                      ? "bg-[color:var(--brand)]/15 font-semibold text-[color:var(--brand-dark)] dark:bg-emerald-600/20 dark:text-emerald-300"
+                      : `text-[color:var(--ink)] hover:bg-[var(--brand-cream)] dark:text-slate-300 dark:hover:bg-slate-800`
                   }`}
                 >
                   {r.name}
@@ -270,23 +582,21 @@ export function ReportsPage(): JSX.Element {
               </li>
             ))}
           </ul>
-          <div className="mt-3 border-t border-slate-200 pt-2 dark:border-slate-800">
+          <div className="mt-3 border-t border-[color:var(--line)] pt-2 dark:border-slate-800">
             <Link
-              to="/pops/reports/kitchen-cancellations"
-              className="text-xs text-emerald-600 hover:underline dark:text-emerald-400"
+              to="/pops/reports"
+              className="text-xs font-semibold text-[color:var(--brand-dark)] hover:underline dark:text-emerald-400"
             >
-              Kitchen cancellations (detail) →
+              ← AI reports hub
             </Link>
           </div>
         </div>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/30 lg:col-span-3">
+        <div className={`${panelClass} p-4 lg:col-span-3`}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-                {reportQuery.data?.title ?? activeMeta?.name}
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <h2 className={panelTitleClass}>{reportQuery.data?.title ?? activeMeta?.name}</h2>
+              <p className={`mt-0.5 text-xs ${mutedClass}`}>
                 {branch ? `${branch.name} (${branch.code})` : "No branch"}
                 {activeMeta?.category ? ` · ${activeMeta.category}` : null}
                 {isUniversalLedger
@@ -301,10 +611,10 @@ export function ReportsPage(): JSX.Element {
                 {Object.entries(reportQuery.data.totals).map(([k, v]) => (
                   <div
                     key={k}
-                    className="rounded-md border border-slate-200 px-2 py-1 text-[10px] dark:border-slate-700"
+                    className="rounded-md border border-[color:var(--line)] px-2 py-1 text-[10px] dark:border-slate-700"
                   >
-                    <span className="uppercase text-slate-500">{k}</span>{" "}
-                    <span className="font-semibold text-slate-800 dark:text-slate-100">
+                    <span className={`uppercase ${mutedClass}`}>{k}</span>{" "}
+                    <span className="font-semibold text-[color:var(--ink)] dark:text-slate-100">
                       {moneyTotalKeys.has(k) || k.includes("amount") || k.includes("value")
                         ? formatPkr(v)
                         : v.toLocaleString()}
@@ -320,7 +630,7 @@ export function ReportsPage(): JSX.Element {
               <UniversalLedgerPanel branchCode={branch.code} from={from} to={to} />
             </div>
           ) : reportQuery.isLoading ? (
-            <p className="mt-6 text-sm text-slate-500">Generating report…</p>
+            <p className={`mt-6 text-sm ${mutedClass}`}>Generating report…</p>
           ) : reportQuery.isError ? (
             <p className="mt-6 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">
               {(reportQuery.error as Error).message}
@@ -341,25 +651,24 @@ export function ReportsPage(): JSX.Element {
               <InOutReportPanel report={reportQuery.data} />
             </div>
           ) : rows.length === 0 || reportQuery.data?.empty ? (
-            <div className="mt-6 space-y-2 rounded-lg border border-dashed border-slate-300 p-6 text-sm text-slate-500 dark:border-slate-700">
+            <div className={`mt-6 space-y-2 rounded-lg border border-dashed border-[color:var(--line)] p-6 text-sm ${mutedClass} dark:border-slate-700`}>
               <p>
-                No rows for <span className="font-medium text-slate-700 dark:text-slate-300">this branch</span>
+                No rows for <span className="font-medium text-[color:var(--ink)] dark:text-slate-300">this branch</span>
                 {branch ? ` (${branch.name} · ${branch.code})` : ""} in the selected date/time range.
-                Live API data was loaded — empty means nothing was recorded here yet.
               </p>
               {activeId === "customer-ledger" ? (
-                <p className="text-xs text-slate-400">
+                <p className="text-xs">
                   Customer ledger uses credit invoices from{" "}
-                  <Link to="/pops/accounting/receivable" className="text-emerald-600 hover:underline dark:text-emerald-400">
+                  <Link to="/pops/accounting/receivable" className="text-[color:var(--brand-dark)] hover:underline dark:text-emerald-400">
                     Accounting → Receivable
                   </Link>
-                  . Add a customer invoice there, then reopen this report.
+                  .
                 </p>
               ) : null}
               {activeId === "employee-ledger" ? (
-                <p className="text-xs text-slate-400">
+                <p className="text-xs">
                   Employees ledger needs staff on this branch — add them under{" "}
-                  <Link to="/pops/hr/employees" className="text-emerald-600 hover:underline dark:text-emerald-400">
+                  <Link to="/pops/hr/employees" className="text-[color:var(--brand-dark)] hover:underline dark:text-emerald-400">
                     HR → Employees
                   </Link>
                   .
@@ -411,4 +720,15 @@ export function ReportsPage(): JSX.Element {
       </div>
     </div>
   );
+}
+
+export function ReportsPage(): JSX.Element {
+  const params = useParams<{ reportId?: string }>();
+  const reportId = params.reportId?.trim();
+
+  if (!reportId || reportId === "overview") {
+    return <ReportsHub />;
+  }
+
+  return <ReportDetail reportId={reportId} />;
 }
