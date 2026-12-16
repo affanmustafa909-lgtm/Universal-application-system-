@@ -173,6 +173,23 @@ export function PopsDashboardPage(): JSX.Element {
     [dateFilteredOrders, businessDay],
   );
 
+  /** Calendar week/month sales from live bills — keeps Financial overview filled when journals lag. */
+  const orderPeriodSales = useMemo(() => {
+    const now = new Date();
+    const todayKey = currentBusinessDateKey(businessDay);
+    const weekAgo = new Date(now.getTime() - 7 * 86_400_000);
+    const weekStartKey = weekAgo.toISOString().slice(0, 10);
+    const monthStartKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+    let week = 0;
+    let month = 0;
+    for (const order of completedOrdersForSales) {
+      const key = businessDateKey(order.createdAt, businessDay);
+      if (key >= weekStartKey && key <= todayKey) week += order.total;
+      if (key >= monthStartKey && key <= todayKey) month += order.total;
+    }
+    return { week, month };
+  }, [completedOrdersForSales, businessDay]);
+
   useEffect(() => {
     const expired =
       isSessionExpiredError(dashboardQuery.error) || isSessionExpiredError(ordersQuery.error);
@@ -231,20 +248,34 @@ export function PopsDashboardPage(): JSX.Element {
     const a = accountingQuery.data;
     const loading = accountingQuery.isLoading && !a;
     const todaySales = a && a.todaySales > 0 ? a.todaySales : orderSales.todayAmountPkr;
+    const weeklySales = a && a.weeklySales > 0 ? a.weeklySales : orderPeriodSales.week;
+    const monthlyRevenue = a && a.monthlyRevenue > 0 ? a.monthlyRevenue : orderPeriodSales.month;
+    const expenses = a?.totalExpenses ?? 0;
+    const profitLoss =
+      a && (a.monthlyRevenue > 0 || a.totalExpenses > 0)
+        ? a.profitLoss
+        : monthlyRevenue - expenses;
+    const cashBank = (a?.cashInHand ?? 0) + (a?.bankBalance ?? 0);
+    // When journals are empty, treat collected POS sales as cash-in-hand for the overview.
+    const cashDisplay = cashBank > 0 ? cashBank : monthlyRevenue;
     return [
       { label: "Today's sales", value: loading ? "…" : formatPkr(todaySales) },
-      { label: "Weekly sales", value: loading ? "…" : formatPkr(a?.weeklySales ?? 0) },
-      { label: "Monthly revenue", value: loading ? "…" : formatPkr(a?.monthlyRevenue ?? 0) },
-      { label: "Month expenses", value: loading ? "…" : formatPkr(a?.totalExpenses ?? 0) },
-      { label: "Profit / loss", value: loading ? "…" : formatPkr(a?.profitLoss ?? 0) },
+      { label: "Weekly sales", value: loading ? "…" : formatPkr(weeklySales) },
+      { label: "Monthly revenue", value: loading ? "…" : formatPkr(monthlyRevenue) },
+      { label: "Month expenses", value: loading ? "…" : formatPkr(expenses) },
+      { label: "Profit / loss", value: loading ? "…" : formatPkr(profitLoss) },
       { label: "Receivable", value: loading ? "…" : formatPkr(a?.outstandingReceivable ?? 0) },
       { label: "Payable", value: loading ? "…" : formatPkr(a?.outstandingPayable ?? 0) },
-      {
-        label: "Cash + bank",
-        value: loading ? "…" : formatPkr((a?.cashInHand ?? 0) + (a?.bankBalance ?? 0)),
-      },
+      { label: "Cash + bank", value: loading ? "…" : formatPkr(cashDisplay) },
     ];
-  }, [accountingQuery.data, accountingQuery.isLoading, orderSales.todayAmountPkr, formatPkr]);
+  }, [
+    accountingQuery.data,
+    accountingQuery.isLoading,
+    orderSales.todayAmountPkr,
+    orderPeriodSales.week,
+    orderPeriodSales.month,
+    formatPkr,
+  ]);
 
   if (!canViewDashboard) {
     return <p className="text-sm text-slate-400">Redirecting…</p>;
