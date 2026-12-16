@@ -25,6 +25,24 @@ import {
 } from "../../lib/menuQr";
 import { ModuleToolbar } from "../../ui/ModuleToolbar";
 import { Badge } from "../../ui/Badge";
+import {
+  fieldInputClass,
+  mutedClass,
+  noticeErrorClass,
+  noticeSuccessClass,
+  panelClass,
+  panelTitleClass,
+} from "../../lib/themeClasses";
+
+const sectionCardClass = `${panelClass} p-4`;
+const sectionLabelClass = `text-xs ${mutedClass}`;
+const bodyLinkClass = "mt-2 break-all text-[11px] text-[color:var(--muted)] dark:text-slate-400";
+const floorSectionClass =
+  "rounded-xl border border-[var(--line)] bg-[var(--brand-cream)] p-3 dark:border-slate-800/80 dark:bg-gradient-to-b dark:from-slate-950/80 dark:to-slate-900/40";
+const tableCardBaseClass =
+  "flex min-h-[7.5rem] flex-col rounded-2xl border bg-white p-2.5 shadow-card transition dark:bg-slate-950/60";
+const tableActionBtnClass =
+  "rounded-lg border border-[var(--line)] bg-white px-1 py-1 text-[10px] font-medium text-[color:var(--ink)] hover:border-[var(--brand)]/50 hover:bg-[var(--brand-cream)] disabled:opacity-40 dark:border-slate-600/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-amber-500/40 dark:hover:text-amber-100";
 
 export function CustomerMenuPage(): JSX.Element {
   const queryClient = useQueryClient();
@@ -279,46 +297,37 @@ export function CustomerMenuPage(): JSX.Element {
         }
       />
 
-      <p className="text-xs text-slate-500">
+      <p className={`text-xs ${mutedClass}`}>
         Manage house and per-table customer QR links here. Turn a link off to block customer access
         without removing the table from POS. Security settings apply to table QR ordering and pay.
       </p>
 
-      {error ? (
-        <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-          {error}
-        </p>
-      ) : null}
-      {notice ? (
-        <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
-          {notice}
-        </p>
-      ) : null}
-      {linksQuery.isLoading ? <p className="text-xs text-slate-500">Loading links…</p> : null}
+      {error ? <p className={noticeErrorClass}>{error}</p> : null}
+      {notice ? <p className={noticeSuccessClass}>{notice}</p> : null}
+      {linksQuery.isLoading ? <p className={`text-xs ${mutedClass}`}>Loading links…</p> : null}
       {linksQuery.isError ? (
-        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-          {(linksQuery.error as Error).message}
-        </p>
+        <p className={noticeErrorClass}>{(linksQuery.error as Error).message}</p>
       ) : null}
 
       {house ? (
-        <section className="rounded-lg border border-slate-800 bg-slate-900/30 p-4">
+        <section className={sectionCardClass}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-semibold text-white">House menu QR</h2>
+                <h2 className={panelTitleClass}>House menu QR</h2>
                 <Badge tone={house.enabled !== false ? "success" : "neutral"}>
                   {house.enabled !== false ? "Active" : "Inactive"}
                 </Badge>
               </div>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className={`mt-1 text-xs ${mutedClass}`}>
                 View-only menu for the whole restaurant. Same code for every walk-in.
                 Restaurant name on customer links is{" "}
-                <span className="text-slate-300">{showBranding ? "shown" : "hidden"}</span>.
+                <span className="font-medium text-[color:var(--ink)] dark:text-slate-300">
+                  {showBranding ? "shown" : "hidden"}
+                </span>
+                .
               </p>
-              <p className="mt-2 break-all text-[11px] text-slate-400">
-                {restaurantMenuPublicUrl(house.path)}
-              </p>
+              <p className={bodyLinkClass}>{restaurantMenuPublicUrl(house.path)}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button
                   type="button"
@@ -368,11 +377,11 @@ export function CustomerMenuPage(): JSX.Element {
         </section>
       ) : null}
 
-      <section className="rounded-xl border border-amber-500/20 bg-gradient-to-br from-slate-900/80 to-slate-950 p-4 shadow-lg shadow-black/20">
+      <section className={`${sectionCardClass} border-amber-500/25 dark:border-amber-500/20`}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-semibold text-white">Reservation QR</h2>
+              <h2 className={panelTitleClass}>Reservation QR</h2>
               {reservation ? (
                 <Badge tone={reservation.enabled !== false ? "success" : "neutral"}>
                   {reservation.enabled !== false ? "Active" : "Inactive"}
@@ -381,21 +390,19 @@ export function CustomerMenuPage(): JSX.Element {
                 <Badge tone="warning">Loading…</Badge>
               )}
             </div>
-            <p className="mt-1 text-xs text-slate-400">
-              Guest link <span className="font-mono text-amber-200/80">/r/…</span> — requests always
-              start as <strong className="text-slate-200">Pending</strong>. Staff call, assign a
+            <p className={`mt-1 text-xs ${mutedClass}`}>
+              Guest link <span className="font-mono text-[color:var(--brand-dark)] dark:text-amber-200/80">/r/…</span> — requests always
+              start as <strong className="text-[color:var(--ink)] dark:text-slate-200">Pending</strong>. Staff call, assign a
               table, then confirm on Reservations.
             </p>
             {reservation ? (
-              <p className="mt-2 break-all text-[11px] text-slate-500">
-                {restaurantReservationPublicUrl(reservation.path)}
-              </p>
+              <p className={bodyLinkClass}>{restaurantReservationPublicUrl(reservation.path)}</p>
             ) : reservationQuery.isError ? (
-              <p className="mt-2 text-xs text-rose-300">
+              <p className="mt-2 text-xs text-rose-700 dark:text-rose-300">
                 {(reservationQuery.error as Error).message}
               </p>
             ) : (
-              <p className="mt-2 text-xs text-slate-500">Fetching reservation QR…</p>
+              <p className={`mt-2 text-xs ${mutedClass}`}>Fetching reservation QR…</p>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
               <Button
@@ -446,9 +453,9 @@ export function CustomerMenuPage(): JSX.Element {
         </div>
       </section>
 
-      <section className="rounded-xl border border-sky-500/25 bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-slate-950 p-4 shadow-lg shadow-black/20">
+      <section className={`${sectionCardClass} border-sky-500/30 dark:border-sky-500/25`}>
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-semibold text-white">QR ordering security</h2>
+          <h2 className={panelTitleClass}>QR ordering security</h2>
           <Badge tone={guestSecurity?.pinSet ? "success" : "neutral"}>
             {guestSecurity?.pinSet ? `PIN on · ${guestSecurity.pinDate}` : "PIN off"}
           </Badge>
@@ -456,23 +463,23 @@ export function CustomerMenuPage(): JSX.Element {
             {geoReady ? `Geofence ${geoRadius}m` : "Geofence off / no GPS"}
           </Badge>
         </div>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className={`mt-1 text-xs ${mutedClass}`}>
           Controls table QR order + pay. Daily PIN is stored as a salted hash only and expires on
           the branch local date ({guestSecurity?.timezone ?? "Asia/Karachi"}). Set GPS to enforce
           the 100m (or custom) radius.
         </p>
 
         {securityQuery.isError ? (
-          <p className="mt-2 text-xs text-rose-300">
+          <p className="mt-2 text-xs text-rose-700 dark:text-rose-300">
             {(securityQuery.error as Error).message} — is the new API deployed?
           </p>
         ) : null}
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <label className="text-xs text-slate-400">
+          <label className={sectionLabelClass}>
             Set / rotate daily PIN (4–8 digits)
             <input
-              className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none ring-sky-500/40 focus:ring-2"
+              className={`mt-1 w-full ${fieldInputClass}`}
               value={pinDraft}
               onChange={(e) => setPinDraft(e.target.value.replace(/\D/g, "").slice(0, 8))}
               placeholder={guestSecurity?.pinSet ? "Enter new PIN to rotate" : "e.g. 482917"}
@@ -480,52 +487,52 @@ export function CustomerMenuPage(): JSX.Element {
               autoComplete="off"
             />
           </label>
-          <label className="text-xs text-slate-400">
+          <label className={sectionLabelClass}>
             Geo radius (meters, 0 = off)
             <input
               type="number"
               min={0}
               max={5000}
-              className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none ring-sky-500/40 focus:ring-2"
+              className={`mt-1 w-full ${fieldInputClass}`}
               value={geoRadius}
               onChange={(e) => setGeoRadius(Number(e.target.value) || 0)}
             />
           </label>
-          <label className="text-xs text-slate-400">
+          <label className={sectionLabelClass}>
             Order cooldown (seconds)
             <input
               type="number"
               min={0}
               max={3600}
-              className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none ring-sky-500/40 focus:ring-2"
+              className={`mt-1 w-full ${fieldInputClass}`}
               value={cooldown}
               onChange={(e) => setCooldown(Number(e.target.value) || 0)}
             />
           </label>
-          <label className="text-xs text-slate-400">
+          <label className={sectionLabelClass}>
             Max new orders / hour / table
             <input
               type="number"
               min={1}
               max={100}
-              className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none ring-sky-500/40 focus:ring-2"
+              className={`mt-1 w-full ${fieldInputClass}`}
               value={maxHour}
               onChange={(e) => setMaxHour(Number(e.target.value) || 1)}
             />
           </label>
-          <label className="text-xs text-slate-400">
+          <label className={sectionLabelClass}>
             Branch latitude
             <input
-              className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none ring-sky-500/40 focus:ring-2"
+              className={`mt-1 w-full ${fieldInputClass}`}
               value={latDraft}
               onChange={(e) => setLatDraft(e.target.value)}
               placeholder="31.5204"
             />
           </label>
-          <label className="text-xs text-slate-400">
+          <label className={sectionLabelClass}>
             Branch longitude
             <input
-              className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none ring-sky-500/40 focus:ring-2"
+              className={`mt-1 w-full ${fieldInputClass}`}
               value={lngDraft}
               onChange={(e) => setLngDraft(e.target.value)}
               placeholder="74.3587"
@@ -571,34 +578,34 @@ export function CustomerMenuPage(): JSX.Element {
         </div>
       </section>
 
-      <section className="rounded-lg border border-slate-800 bg-slate-900/30 p-4">
+      <section className={sectionCardClass}>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-white">Table QR links</h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <h2 className={panelTitleClass}>Table QR links</h2>
+            <p className={`mt-1 text-xs ${mutedClass}`}>
               Floor layout by seating section — same arrangement as restaurant tables. Tap a table for
               QR / copy / on-off.
             </p>
           </div>
           {tables.length > 0 ? (
-            <p className="text-[11px] tabular-nums text-slate-500">
+            <p className={`text-[11px] tabular-nums ${mutedClass}`}>
               {tables.filter((t) => t.enabled).length}/{tables.length} QR active
             </p>
           ) : null}
         </div>
 
         {tables.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-500">No tables in this branch yet. Add tables first.</p>
+          <p className={`mt-4 text-sm ${mutedClass}`}>No tables in this branch yet. Add tables first.</p>
         ) : (
           <div className="mt-4 space-y-4">
-            <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-lg border border-slate-800 bg-slate-950/50 p-1">
+            <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-lg border border-[var(--line)] bg-[var(--brand-cream)] p-1 dark:border-slate-800 dark:bg-slate-950/50">
               <button
                 type="button"
                 onClick={() => setQrFloorSection("__all__")}
                 className={`shrink-0 rounded-md px-2.5 py-1.5 text-[11px] font-medium transition ${
                   qrFloorSection === "__all__"
-                    ? "bg-amber-500/20 text-amber-100 ring-1 ring-amber-500/40"
-                    : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                    ? "bg-[var(--brand)] text-[color:var(--brand-fg,var(--ink))] shadow-sm dark:bg-amber-500/20 dark:text-amber-100 dark:ring-1 dark:ring-amber-500/40"
+                    : "text-[color:var(--muted)] hover:bg-white hover:text-[color:var(--ink)] dark:hover:bg-slate-800 dark:hover:text-slate-200"
                 }`}
               >
                 All sections
@@ -610,8 +617,8 @@ export function CustomerMenuPage(): JSX.Element {
                   onClick={() => setQrFloorSection(name)}
                   className={`shrink-0 rounded-md px-2.5 py-1.5 text-[11px] font-medium transition ${
                     qrFloorSection === name
-                      ? "bg-amber-500/20 text-amber-100 ring-1 ring-amber-500/40"
-                      : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                      ? "bg-[var(--brand)] text-[color:var(--brand-fg,var(--ink))] shadow-sm dark:bg-amber-500/20 dark:text-amber-100 dark:ring-1 dark:ring-amber-500/40"
+                      : "text-[color:var(--muted)] hover:bg-white hover:text-[color:var(--ink)] dark:hover:bg-slate-800 dark:hover:text-slate-200"
                   }`}
                 >
                   {name}
@@ -625,15 +632,12 @@ export function CustomerMenuPage(): JSX.Element {
             {visibleQrSections.map((sectionName) => {
               const sectionTables = tablesBySection.get(sectionName) ?? [];
               return (
-                <div
-                  key={sectionName}
-                  className="rounded-xl border border-slate-800/80 bg-gradient-to-b from-slate-950/80 to-slate-900/40 p-3"
-                >
-                  <div className="mb-3 flex items-center justify-between gap-2 border-b border-dashed border-slate-700/70 pb-2">
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-300">
+                <div key={sectionName} className={floorSectionClass}>
+                  <div className="mb-3 flex items-center justify-between gap-2 border-b border-dashed border-[var(--line)] pb-2 dark:border-slate-700/70">
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-[color:var(--ink)] dark:text-slate-300">
                       {sectionName}
                     </h3>
-                    <span className="text-[10px] text-slate-500">
+                    <span className={`text-[10px] ${mutedClass}`}>
                       {sectionTables.length} table{sectionTables.length === 1 ? "" : "s"}
                     </span>
                   </div>
@@ -645,25 +649,25 @@ export function CustomerMenuPage(): JSX.Element {
                       return (
                         <div
                           key={t.tableId}
-                          className={`flex min-h-[7.5rem] flex-col rounded-2xl border p-2.5 shadow-sm transition ${
+                          className={`${tableCardBaseClass} ${
                             active
-                              ? "border-emerald-500/35 bg-emerald-500/10 ring-1 ring-emerald-500/20"
-                              : "border-slate-700/80 bg-slate-950/60"
+                              ? "border-emerald-500/40 bg-emerald-50 ring-1 ring-emerald-500/20 dark:border-emerald-500/35 dark:bg-emerald-500/10"
+                              : "border-[var(--line)] dark:border-slate-700/80"
                           } ${!t.isActive ? "opacity-60" : ""}`}
                         >
                           <div className="flex items-start justify-between gap-1">
                             <div className="min-w-0">
-                              <div className="font-mono text-base font-bold tracking-wide text-amber-200">
+                              <div className="font-mono text-base font-bold tracking-wide text-[color:var(--brand-dark)] dark:text-amber-200">
                                 {t.tableNumber}
                               </div>
-                              <div className="mt-0.5 text-[10px] text-slate-500">
+                              <div className={`mt-0.5 text-[10px] ${mutedClass}`}>
                                 {active ? "QR on" : "QR off"}
                                 {!t.isActive ? " · hidden" : ""}
                               </div>
                             </div>
                             <span
                               className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${
-                                active ? "bg-emerald-400" : "bg-slate-600"
+                                active ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"
                               }`}
                               aria-hidden
                             />
@@ -675,7 +679,7 @@ export function CustomerMenuPage(): JSX.Element {
                               disabled={!url}
                               title={url ? "Show QR" : "Token not ready"}
                               onClick={() => url && setPreviewPath(t.path)}
-                              className="rounded-lg border border-slate-600/80 bg-slate-900/80 px-1 py-1 text-[10px] font-medium text-slate-200 hover:border-amber-500/40 hover:text-amber-100 disabled:opacity-40"
+                              className={tableActionBtnClass}
                             >
                               QR
                             </button>
@@ -684,7 +688,7 @@ export function CustomerMenuPage(): JSX.Element {
                               disabled={!url}
                               title="Copy link"
                               onClick={() => url && void navigator.clipboard.writeText(url)}
-                              className="rounded-lg border border-slate-600/80 bg-slate-900/80 px-1 py-1 text-[10px] font-medium text-slate-200 hover:border-sky-500/40 hover:text-sky-100 disabled:opacity-40"
+                              className={tableActionBtnClass}
                             >
                               Copy
                             </button>
@@ -697,8 +701,8 @@ export function CustomerMenuPage(): JSX.Element {
                               }
                               className={`rounded-lg border px-1 py-1 text-[10px] font-semibold disabled:opacity-40 ${
                                 active
-                                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-100 hover:bg-emerald-500/25"
-                                  : "border-slate-600/80 bg-slate-900/80 text-slate-300 hover:border-amber-500/40"
+                                  ? "border-emerald-500/40 bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-100 dark:hover:bg-emerald-500/25"
+                                  : tableActionBtnClass
                               }`}
                             >
                               {active ? "On" : "Off"}
@@ -717,20 +721,20 @@ export function CustomerMenuPage(): JSX.Element {
 
       {previewPath ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 dark:bg-black/60"
           role="dialog"
           aria-modal="true"
           onClick={() => setPreviewPath(null)}
         >
           <div
-            className="w-full max-w-sm rounded-xl border border-slate-700 bg-slate-950 p-4 shadow-xl"
+            className="w-full max-w-sm rounded-xl border border-[var(--line)] bg-white p-4 shadow-xl dark:border-slate-700 dark:bg-slate-950"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">
-              <h3 className="text-sm font-semibold text-white">Customer QR</h3>
+              <h3 className={panelTitleClass}>Customer QR</h3>
               <button
                 type="button"
-                className="text-xs text-slate-400 hover:text-white"
+                className={`text-xs ${mutedClass} hover:text-[color:var(--ink)] dark:hover:text-white`}
                 onClick={() => setPreviewPath(null)}
               >
                 Close
