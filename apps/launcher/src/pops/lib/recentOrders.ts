@@ -231,13 +231,19 @@ function mapBill(b: Bill): PosRecentOrder {
   };
 }
 
+function isDemoSeedBill(b: Bill): boolean {
+  const hay = `${b.billRef} ${b.orderRef ?? ""}`.toUpperCase();
+  return hay.includes("M30SEED") || b.billRef.endsWith("-SEED") || (b.notes ?? "").includes("M30SEED");
+}
+
 export function buildPosRecentOrders(
   tickets: KitchenTicket[],
   bills: Bill[],
   options?: { limit?: number; settings?: PosSettings },
 ): PosRecentOrder[] {
   const settings = options?.settings ?? DEFAULT_POS_SETTINGS;
-  const paidBills = bills.filter((b) => !b.billRef.endsWith("-SEED"));
+  // Demo month-seed bills drown Latest orders — keep real unpaid KOTs / held bills visible.
+  const paidBills = bills.filter((b) => !isDemoSeedBill(b));
   const paid = paidBills.map(mapBill);
 
   // Hide an open KOT only when a held/completed bill for the same ORD-# was created
@@ -265,14 +271,30 @@ export function buildPosRecentOrders(
     })
     .map((t) => mapTicket(t, settings));
 
-  const sorted = [...pending, ...paid].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  );
+  // Unpaid / open first, then by newest — so cashiers see waiting tickets above paid history.
+  const sorted = [...pending, ...paid].sort((a, b) => {
+    const aOpen = isUnpaidPosRecentOrder(a) ? 1 : 0;
+    const bOpen = isUnpaidPosRecentOrder(b) ? 1 : 0;
+    if (aOpen !== bOpen) return bOpen - aOpen;
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  });
   const limit = options?.limit;
   return limit != null ? sorted.slice(0, limit) : sorted;
 }
 
-export type PosRecentOrderModeFilter = "all" | "Paid" | "Customer QR" | PosOrderModeLabel;
+export type PosRecentOrderModeFilter =
+  | "all"
+  | "Unpaid"
+  | "Paid"
+  | "Customer QR"
+  | PosOrderModeLabel;
+
+/** Open KOTs + held bills — waiting for payment. */
+export function isUnpaidPosRecentOrder(order: PosRecentOrder): boolean {
+  if (order.kind === "pending") return true;
+  if (order.bill?.status === "held") return true;
+  return false;
+}
 
 /** Completed (cashed) bills only — shown under the Paid tab (incl. Closed). */
 export function isPaidPosRecentOrder(order: PosRecentOrder): boolean {
@@ -304,6 +326,9 @@ export function filterPosRecentOrdersByMode(
   orders: PosRecentOrder[],
   mode: PosRecentOrderModeFilter,
 ): PosRecentOrder[] {
+  if (mode === "Unpaid") {
+    return orders.filter(isUnpaidPosRecentOrder);
+  }
   if (mode === "Paid") {
     return orders.filter(isPaidPosRecentOrder);
   }

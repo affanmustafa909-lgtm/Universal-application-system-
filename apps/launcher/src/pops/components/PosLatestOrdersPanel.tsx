@@ -169,6 +169,7 @@ export function PosLatestOrdersPanel({
   useEffect(() => {
     if (
       modeFilter !== "all" &&
+      modeFilter !== "Unpaid" &&
       modeFilter !== "Paid" &&
       modeFilter !== "Customer QR" &&
       !visibleFilterModes.some((m) => m.label === modeFilter)
@@ -849,15 +850,15 @@ export function PosLatestOrdersPanel({
             <button
               type="button"
               onClick={(e) => {
-                setModeFilter("Customer QR");
+                setModeFilter("Unpaid");
                 e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
               }}
               className={`shrink-0 whitespace-nowrap rounded px-2 py-1 text-[10px] font-medium transition ${
-                modeFilter === "Customer QR" ? "bg-[var(--pos-accent,var(--brand))] text-[color:var(--pos-accent-fg,var(--brand-fg,var(--ink)))]" : "text-[var(--muted)] hover:bg-white hover:text-[var(--ink)]"
+                modeFilter === "Unpaid" ? "bg-[var(--pos-accent,var(--brand))] text-[color:var(--pos-accent-fg,var(--brand-fg,var(--ink)))]" : "text-[var(--muted)] hover:bg-white hover:text-[var(--ink)]"
               }`}
-              title="Orders from table customer QR links"
+              title="Open kitchen tickets and held bills waiting for payment"
             >
-              Customer QR
+              Unpaid
             </button>
             <button
               type="button"
@@ -870,6 +871,19 @@ export function PosLatestOrdersPanel({
               }`}
             >
               Paid
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                setModeFilter("Customer QR");
+                e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+              }}
+              className={`shrink-0 whitespace-nowrap rounded px-2 py-1 text-[10px] font-medium transition ${
+                modeFilter === "Customer QR" ? "bg-[var(--pos-accent,var(--brand))] text-[color:var(--pos-accent-fg,var(--brand-fg,var(--ink)))]" : "text-[var(--muted)] hover:bg-white hover:text-[var(--ink)]"
+              }`}
+              title="Orders from table customer QR links"
+            >
+              Customer QR
             </button>
           </div>
         </div>
