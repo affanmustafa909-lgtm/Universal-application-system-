@@ -130,6 +130,9 @@ const HrDashboardPage = lazy(() =>
 const EmployeesPage = lazy(() =>
   import("../pops/pages/modules/hr/EmployeesPage").then((m) => ({ default: m.EmployeesPage })),
 );
+const DutiesPage = lazy(() =>
+  import("../pops/pages/modules/hr/DutiesPage").then((m) => ({ default: m.DutiesPage })),
+);
 const AttendancePage = lazy(() =>
   import("../pops/pages/modules/hr/AttendancePage").then((m) => ({ default: m.AttendancePage })),
 );
@@ -210,6 +213,7 @@ export function restaurantRoutes(): JSX.Element {
       <Route path="accounting/audit-logs" element={<AccountingAuditLogsPage />} />
       <Route path="hr" element={<HrDashboardPage />} />
       <Route path="hr/employees" element={<EmployeesPage />} />
+      <Route path="hr/duties" element={<DutiesPage />} />
       <Route path="hr/staff-food" element={<StaffFoodPage />} />
       <Route path="hr/attendance" element={<AttendancePage />} />
       <Route path="hr/leave" element={<LeavePage />} />

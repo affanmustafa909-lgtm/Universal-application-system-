@@ -1,11 +1,18 @@
 import {
+  applyDutyTemplatesSchema,
   attendanceRecordSchema,
+  bulkDutyAssignmentsSchema,
   createAttendanceSchema,
+  createDutyStationSchema,
+  createDutyTemplateSchema,
   createEmployeeAdvanceSchema,
   createEmployeeSchema,
   createHrPayrollRunSchema,
   createLeaveRequestSchema,
   createStaffFoodSchema,
+  dutyBoardSchema,
+  dutyStationSchema,
+  dutyTemplateSchema,
   employeeSchema,
   employeeAdvanceSchema,
   hrDashboardSchema,
@@ -13,27 +20,40 @@ import {
   leaveRequestSchema,
   payPayrollSchema,
   salarySlipSchema,
+  saveDutiesAsTemplatesSchema,
   staffFoodListSchema,
   staffFoodRecordSchema,
   employeeAdvanceSummarySchema,
   updateAttendanceSchema,
+  updateDutyStationSchema,
   updateEmployeeSchema,
   updateLeaveRequestSchema,
+  upsertDutyAssignmentSchema,
+  type ApplyDutyTemplates,
+  type BulkDutyAssignments,
   type CreateAttendance,
+  type CreateDutyStation,
+  type CreateDutyTemplate,
   type CreateEmployee,
   type CreateEmployeeAdvance,
   type CreateHrPayrollRun,
   type CreateLeaveRequest,
   type CreateStaffFood,
+  type DutyBoard,
+  type DutyStation,
+  type DutyTemplate,
   type Employee,
   type EmployeeAdvance,
   type EmployeeAdvanceSummary,
   type LeaveRequest,
   type PayPayroll,
   type SalarySlip,
+  type SaveDutiesAsTemplates,
   type StaffFoodList,
   type UpdateAttendance,
+  type UpdateDutyStation,
   type UpdateEmployee,
+  type UpsertDutyAssignment,
 } from "@platform/contracts";
 import { authFetch } from "../../lib/authFetch";
 
@@ -280,6 +300,131 @@ export async function deleteStaffFoodRecord(recordId: string) {
   const res = await authFetch(`/v1/hr/staff-food/${recordId}`, { method: "DELETE" });
   if (!res.ok) throw new Error(await readError(res));
   return { ok: true as const };
+}
+
+export async function fetchDutyStations(branchCode: string): Promise<DutyStation[]> {
+  const params = new URLSearchParams({ branchCode });
+  const res = await authFetch(`/v1/hr/stations?${params}`);
+  if (!res.ok) throw new Error(await readError(res));
+  const json = (await res.json()) as { stations: unknown[] };
+  return dutyStationSchema.array().parse(json.stations);
+}
+
+export async function createDutyStation(input: CreateDutyStation): Promise<DutyStation> {
+  const body = createDutyStationSchema.parse(input);
+  const res = await authFetch("/v1/hr/stations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  return dutyStationSchema.parse(await res.json());
+}
+
+export async function updateDutyStation(
+  stationId: string,
+  input: UpdateDutyStation,
+): Promise<DutyStation> {
+  const body = updateDutyStationSchema.parse(input);
+  const res = await authFetch(`/v1/hr/stations/${stationId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  return dutyStationSchema.parse(await res.json());
+}
+
+export async function fetchDutyBoard(branchCode: string, date?: string): Promise<DutyBoard> {
+  const params = new URLSearchParams({ branchCode });
+  if (date) params.set("date", date);
+  const res = await authFetch(`/v1/hr/duties?${params}`);
+  if (!res.ok) throw new Error(await readError(res));
+  return dutyBoardSchema.parse(await res.json());
+}
+
+export async function upsertDutyAssignment(input: UpsertDutyAssignment): Promise<DutyBoard> {
+  const body = upsertDutyAssignmentSchema.parse(input);
+  const res = await authFetch("/v1/hr/duties", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  return dutyBoardSchema.parse(await res.json());
+}
+
+export async function bulkUpsertDutyAssignments(input: BulkDutyAssignments): Promise<DutyBoard> {
+  const body = bulkDutyAssignmentsSchema.parse(input);
+  const res = await authFetch("/v1/hr/duties/bulk", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  return dutyBoardSchema.parse(await res.json());
+}
+
+export async function deleteDutyAssignment(assignmentId: string): Promise<DutyBoard> {
+  const res = await authFetch(`/v1/hr/duties/${assignmentId}`, { method: "DELETE" });
+  if (!res.ok) throw new Error(await readError(res));
+  return dutyBoardSchema.parse(await res.json());
+}
+
+export async function fetchDutyTemplates(branchCode: string): Promise<DutyTemplate[]> {
+  const params = new URLSearchParams({ branchCode });
+  const res = await authFetch(`/v1/hr/duty-templates?${params}`);
+  if (!res.ok) throw new Error(await readError(res));
+  const json = (await res.json()) as { templates: unknown[] };
+  return dutyTemplateSchema.array().parse(json.templates);
+}
+
+export async function createDutyTemplate(
+  input: CreateDutyTemplate,
+): Promise<{ templates: DutyTemplate[] }> {
+  const body = createDutyTemplateSchema.parse(input);
+  const res = await authFetch("/v1/hr/duty-templates", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  const json = (await res.json()) as { templates: unknown[] };
+  return { templates: dutyTemplateSchema.array().parse(json.templates) };
+}
+
+export async function deleteDutyTemplate(
+  templateId: string,
+): Promise<{ templates: DutyTemplate[] }> {
+  const res = await authFetch(`/v1/hr/duty-templates/${templateId}`, { method: "DELETE" });
+  if (!res.ok) throw new Error(await readError(res));
+  const json = (await res.json()) as { templates: unknown[] };
+  return { templates: dutyTemplateSchema.array().parse(json.templates) };
+}
+
+export async function saveDutiesAsTemplates(
+  input: SaveDutiesAsTemplates,
+): Promise<{ templates: DutyTemplate[] }> {
+  const body = saveDutiesAsTemplatesSchema.parse(input);
+  const res = await authFetch("/v1/hr/duties/save-as-templates", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  const json = (await res.json()) as { templates: unknown[] };
+  return { templates: dutyTemplateSchema.array().parse(json.templates) };
+}
+
+export async function applyDutyTemplates(input: ApplyDutyTemplates): Promise<DutyBoard> {
+  const body = applyDutyTemplatesSchema.parse(input);
+  const res = await authFetch("/v1/hr/duties/apply-templates", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  return dutyBoardSchema.parse(await res.json());
 }
 
 async function readError(res: Response): Promise<string> {

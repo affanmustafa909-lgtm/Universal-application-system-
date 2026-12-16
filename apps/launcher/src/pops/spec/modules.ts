@@ -80,6 +80,7 @@ export const popsNavItems: PopsNavItem[] = [
     children: [
       { path: "hr", label: "Dashboard" },
       { path: "hr/employees", label: "Employees" },
+      { path: "hr/duties", label: "Counter duties" },
       { path: "hr/staff-food", label: "Staff food" },
       { path: "hr/attendance", label: "Attendance" },
       { path: "hr/leave", label: "Leave" },
