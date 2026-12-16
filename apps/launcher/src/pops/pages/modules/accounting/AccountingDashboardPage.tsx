@@ -5,7 +5,7 @@ import { fetchAccountingDashboard } from "../../../api/accounting";
 import { fetchRestaurantAiInsights, fetchRestaurantAiStatus } from "../../../api/restaurantAi";
 import { useAccountingAccess } from "../../../hooks/useAccounting";
 import { useCurrency } from "../../../hooks/useCurrency";
-import { useActiveSystemId } from "../../../hooks/useActiveSystemId";
+import { useActiveSystemId } from "../../../../hooks/useActiveSystemId";
 import { PageHeader } from "../../../ui/PageHeader";
 import { SimpleTable } from "../../../ui/SimpleTable";
 import { AccountingError, AccountingLoading, StatCard } from "./AccountingUi";

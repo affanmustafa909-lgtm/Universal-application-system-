@@ -5,7 +5,7 @@ import { fetchInventoryDashboard } from "../../../api/inventory";
 import { fetchRestaurantAiInsights, fetchRestaurantAiStatus } from "../../../api/restaurantAi";
 import { useInventoryAccess } from "../../../hooks/useInventory";
 import { useCurrency } from "../../../hooks/useCurrency";
-import { useActiveSystemId } from "../../../hooks/useActiveSystemId";
+import { useActiveSystemId } from "../../../../hooks/useActiveSystemId";
 import {
   loadStockAlertSettings,
   saveStockAlertSettings,
