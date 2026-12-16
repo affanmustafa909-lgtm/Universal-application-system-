@@ -593,33 +593,33 @@ export function KitchenPage(): JSX.Element {
     return (
       <article
         key={order.id}
-        className="group relative overflow-hidden rounded-[22px] border border-slate-200/80 bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(15,23,42,0.1)] dark:border-slate-700 dark:bg-slate-900"
+        className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_6px_18px_rgba(15,23,42,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(15,23,42,0.08)] dark:border-slate-700 dark:bg-slate-900"
       >
         {column ? (
-          <span className={`absolute inset-y-0 left-0 w-1.5 ${column.accent}`} aria-hidden />
+          <span className={`absolute inset-y-0 left-0 w-1 ${column.accent}`} aria-hidden />
         ) : null}
         <button
           type="button"
-          className="w-full px-4 pb-3 pt-4 text-left"
+          className="w-full px-3 pb-2 pt-2.5 text-left"
           onClick={() => setSelectedOrder(order)}
         >
-          <div className="flex items-start justify-between gap-3 pl-1.5">
+          <div className="flex items-start justify-between gap-2 pl-1">
             <div className="min-w-0">
-              <p className="truncate font-mono text-[12px] font-semibold tracking-tight text-slate-800 dark:text-slate-100">
+              <p className="truncate font-mono text-[11px] font-semibold tracking-tight text-slate-800 dark:text-slate-100">
                 #{ref}
               </p>
-              <p className={`mt-1 text-[12px] ${mutedClass}`}>
+              <p className={`mt-0.5 text-[11px] ${mutedClass}`}>
                 {waitLabel}
-                <span className="mx-1.5 text-slate-300 dark:text-slate-600">·</span>
+                <span className="mx-1 text-slate-300 dark:text-slate-600">·</span>
                 {count} {count === 1 ? "item" : "items"}
               </p>
             </div>
             <div className="shrink-0 text-right">
-              <p className="text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+              <p className="text-[13px] font-bold tabular-nums text-slate-900 dark:text-white">
                 {total != null ? `Rs ${total.toLocaleString()}` : "—"}
               </p>
               <span
-                className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                className={`mt-0.5 inline-flex rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${
                   unpaid
                     ? "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300"
                     : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
@@ -630,22 +630,22 @@ export function KitchenPage(): JSX.Element {
             </div>
           </div>
 
-          <div className="mt-3 flex items-center gap-2.5 pl-1.5">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          <div className="mt-1.5 flex items-center gap-2 pl-1">
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-slate-100 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               {initialsFrom(guest)}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{guest}</p>
-              <p className={`mt-0.5 flex items-center gap-1 text-[11px] ${mutedClass}`}>
+              <p className="truncate text-[12px] font-semibold text-slate-800 dark:text-slate-100">{guest}</p>
+              <p className={`mt-0.5 flex items-center gap-1 text-[10px] ${mutedClass}`}>
                 <ClockIcon />
                 {unifiedOrderTable(order)}
                 {order.source === "kitchen" && order.ticket.priority === "priority" ? (
-                  <span className="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                  <span className="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
                     Priority
                   </span>
                 ) : null}
                 {order.source === "kitchen" && isGuestQrTicket(order.ticket) ? (
-                  <span className="ml-1 rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800 dark:bg-sky-500/20 dark:text-sky-300">
+                  <span className="ml-1 rounded-full bg-sky-100 px-1.5 py-0.5 text-[9px] font-semibold text-sky-800 dark:bg-sky-500/20 dark:text-sky-300">
                     Guest QR
                   </span>
                 ) : null}
@@ -653,29 +653,29 @@ export function KitchenPage(): JSX.Element {
             </div>
           </div>
 
-          <p className={`mt-3 line-clamp-2 pl-1.5 text-[12px] leading-relaxed ${mutedClass}`}>
+          <p className={`mt-1.5 line-clamp-1 pl-1 text-[11px] leading-snug ${mutedClass}`}>
             {kitchenItemsSummary(order)}
           </p>
 
           {monitoringView && branchCode ? (
-            <p className="mt-2 pl-1.5 font-mono text-[10px] text-slate-400">{branchCode}</p>
+            <p className="mt-1 pl-1 font-mono text-[9px] text-slate-400">{branchCode}</p>
           ) : null}
         </button>
 
-        <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-3 pl-5 dark:border-slate-800">
+        <div className="flex items-center gap-1.5 border-t border-slate-100 px-3 py-2 pl-4 dark:border-slate-800">
           {view === "active" && order.source === "kitchen" && next && column?.actionLabel ? (
             <button
               type="button"
               disabled={statusMutation.isPending}
               onClick={() => advanceTicket(order)}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-[12px] font-semibold text-slate-800 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+              className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
             >
               {busy ? "Updating…" : column.actionLabel}
             </button>
           ) : null}
           <button
             type="button"
-            className={`rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-[12px] font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 ${
+            className={`rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 ${
               column?.actionLabel && next ? "" : "flex-1"
             }`}
             onClick={() => void reprintOrder(order)}
@@ -801,38 +801,38 @@ export function KitchenPage(): JSX.Element {
       </div>
 
       {view === "active" ? (
-        <div className="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-4 xl:h-[calc(100vh-15rem)] xl:min-h-[28rem]">
+        <div className="mt-4 grid gap-3 lg:grid-cols-2 xl:grid-cols-4 xl:h-[calc(100vh-11rem)] xl:min-h-[36rem]">
           {COLUMNS.map((column) => {
             const rows = boardColumns[column.id];
             return (
               <section
                 key={column.id}
-                className="flex min-h-[28rem] flex-col rounded-[28px] bg-white/55 p-3 dark:bg-slate-900/40 xl:min-h-0 xl:h-full"
+                className="flex min-h-[36rem] flex-col rounded-[24px] bg-white/55 p-2.5 dark:bg-slate-900/40 xl:min-h-0 xl:h-full"
               >
                 <header
-                  className={`flex shrink-0 items-center justify-between gap-3 rounded-[22px] px-3.5 py-3 ${column.headerBg} ${column.headerText}`}
+                  className={`flex shrink-0 items-center justify-between gap-2 rounded-2xl px-3 py-2.5 ${column.headerBg} ${column.headerText}`}
                 >
-                  <div className="flex items-center gap-2.5">
-                    <span className="grid h-9 w-9 place-items-center rounded-2xl bg-white/70 shadow-sm">
+                  <div className="flex items-center gap-2">
+                    <span className="grid h-8 w-8 place-items-center rounded-xl bg-white/70 shadow-sm">
                       <ColumnIcon kind={column.emptyIcon} />
                     </span>
                     <div>
                       <p className="text-sm font-bold">{column.title}</p>
-                      <p className="text-[11px] opacity-70">{column.subtitle}</p>
+                      <p className="text-[10px] opacity-70">{column.subtitle}</p>
                     </div>
                   </div>
-                  <span className="grid h-7 min-w-7 place-items-center rounded-full bg-white/80 px-2 text-xs font-bold text-slate-700 shadow-sm">
+                  <span className="grid h-6 min-w-6 place-items-center rounded-full bg-white/80 px-1.5 text-[11px] font-bold text-slate-700 shadow-sm">
                     {rows.length}
                   </span>
                 </header>
 
-                <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1 [scrollbar-gutter:stable]">
+                <div className="no-scrollbar mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain">
                   {rows.length === 0 ? (
-                    <div className="flex min-h-[16rem] flex-col items-center justify-center rounded-[24px] border border-dashed border-slate-300/80 bg-white/40 px-6 text-center dark:border-slate-700 dark:bg-slate-950/30">
-                      <span className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+                    <div className="flex min-h-[12rem] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300/80 bg-white/40 px-5 text-center dark:border-slate-700 dark:bg-slate-950/30">
+                      <span className="mb-2 grid h-10 w-10 place-items-center rounded-xl bg-slate-100 text-slate-400 dark:bg-slate-800">
                         <ColumnIcon kind={column.emptyIcon} />
                       </span>
-                      <p className={`max-w-[16rem] text-sm ${mutedClass}`}>{column.emptyText}</p>
+                      <p className={`max-w-[15rem] text-[13px] ${mutedClass}`}>{column.emptyText}</p>
                     </div>
                   ) : (
                     rows.map((order) => renderCard(order, column))

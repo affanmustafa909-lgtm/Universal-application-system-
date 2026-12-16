@@ -276,7 +276,7 @@ export function PopsShell(): JSX.Element {
       <BranchPrintBootstrap />
       {sidebarOpen ? (
         <aside className="hidden h-full min-h-0 w-60 shrink-0 flex-col overflow-hidden border-r border-[color:var(--sidebar-line,var(--line))] bg-[var(--sidebar,#ffffff)] text-[color:var(--sidebar-fg,var(--ink))] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:flex">
-          {sidebarInner({ closeable: true })}
+          {sidebarInner({ closeable: false })}
         </aside>
       ) : null}
 
