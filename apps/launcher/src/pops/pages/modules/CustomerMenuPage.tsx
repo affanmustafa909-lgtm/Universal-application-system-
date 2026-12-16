@@ -1,7 +1,7 @@
 import { Button } from "@platform/ui";
 import { canManageMenuCatalog } from "@platform/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSessionStore } from "../../../stores/sessionStore";
 import { usePopsStore } from "../../../stores/popsStore";
 import {
@@ -37,6 +37,7 @@ export function CustomerMenuPage(): JSX.Element {
   const [reservationQr, setReservationQr] = useState<string | null>(null);
   const [previewPath, setPreviewPath] = useState<string | null>(null);
   const [previewQr, setPreviewQr] = useState<string | null>(null);
+  const [qrFloorSection, setQrFloorSection] = useState<string>("__all__");
   const [pinDraft, setPinDraft] = useState("");
   const [geoRadius, setGeoRadius] = useState(100);
   const [cooldown, setCooldown] = useState(45);
@@ -221,6 +222,41 @@ export function CustomerMenuPage(): JSX.Element {
   const reservation = reservationQuery.data ?? linksQuery.data?.reservation;
   const guestSecurity = securityQuery.data ?? linksQuery.data?.guestSecurity;
   const geoReady = Boolean(latDraft.trim() && lngDraft.trim() && geoRadius > 0);
+
+  const qrFloorSections = useMemo(() => {
+    const names = new Set<string>();
+    for (const t of tables) {
+      const name = (t.sectionName ?? "").trim() || "Unassigned";
+      names.add(name);
+    }
+    return Array.from(names).sort((a, b) => a.localeCompare(b));
+  }, [tables]);
+
+  const tablesBySection = useMemo(() => {
+    const map = new Map<string, typeof tables>();
+    for (const t of tables) {
+      const name = (t.sectionName ?? "").trim() || "Unassigned";
+      const list = map.get(name) ?? [];
+      list.push(t);
+      map.set(name, list);
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) =>
+        a.tableNumber.localeCompare(b.tableNumber, undefined, { numeric: true, sensitivity: "base" }),
+      );
+    }
+    return map;
+  }, [tables]);
+
+  const visibleQrSections = useMemo(() => {
+    if (qrFloorSection === "__all__") return qrFloorSections;
+    return qrFloorSections.filter((s) => s === qrFloorSection);
+  }, [qrFloorSection, qrFloorSections]);
+
+  useEffect(() => {
+    if (qrFloorSection === "__all__") return;
+    if (!qrFloorSections.includes(qrFloorSection)) setQrFloorSection("__all__");
+  }, [qrFloorSection, qrFloorSections]);
 
   return (
     <div className="space-y-4">
@@ -536,79 +572,146 @@ export function CustomerMenuPage(): JSX.Element {
       </section>
 
       <section className="rounded-lg border border-slate-800 bg-slate-900/30 p-4">
-        <h2 className="text-sm font-semibold text-white">Table QR links</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Each table has its own customer ordering link. Toggle Active / Inactive per table.
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-white">Table QR links</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Floor layout by seating section — same arrangement as restaurant tables. Tap a table for
+              QR / copy / on-off.
+            </p>
+          </div>
+          {tables.length > 0 ? (
+            <p className="text-[11px] tabular-nums text-slate-500">
+              {tables.filter((t) => t.enabled).length}/{tables.length} QR active
+            </p>
+          ) : null}
+        </div>
 
         {tables.length === 0 ? (
           <p className="mt-4 text-sm text-slate-500">No tables in this branch yet. Add tables first.</p>
         ) : (
-          <ul className="mt-4 divide-y divide-slate-800 overflow-hidden rounded-lg border border-slate-800">
-            {tables.map((t) => {
-              const url = t.path ? restaurantMenuPublicUrl(t.path) : null;
-              return (
-                <li
-                  key={t.tableId}
-                  className="flex flex-wrap items-center justify-between gap-3 bg-slate-950/40 px-3 py-3"
+          <div className="mt-4 space-y-4">
+            <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-lg border border-slate-800 bg-slate-950/50 p-1">
+              <button
+                type="button"
+                onClick={() => setQrFloorSection("__all__")}
+                className={`shrink-0 rounded-md px-2.5 py-1.5 text-[11px] font-medium transition ${
+                  qrFloorSection === "__all__"
+                    ? "bg-amber-500/20 text-amber-100 ring-1 ring-amber-500/40"
+                    : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                }`}
+              >
+                All sections
+              </button>
+              {qrFloorSections.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => setQrFloorSection(name)}
+                  className={`shrink-0 rounded-md px-2.5 py-1.5 text-[11px] font-medium transition ${
+                    qrFloorSection === name
+                      ? "bg-amber-500/20 text-amber-100 ring-1 ring-amber-500/40"
+                      : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                  }`}
                 >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm font-semibold text-amber-200/90">
-                        Table {t.tableNumber}
-                      </span>
-                      {t.sectionName ? (
-                        <span className="text-[11px] text-slate-500">{t.sectionName}</span>
-                      ) : null}
-                      <Badge tone={t.enabled ? "success" : "neutral"}>
-                        {t.enabled ? "Active" : "Inactive"}
-                      </Badge>
-                      {!t.isActive ? (
-                        <Badge tone="neutral">Hidden on floor</Badge>
-                      ) : null}
-                    </div>
-                    {url ? (
-                      <p className="mt-1 max-w-xl truncate text-[11px] text-slate-500" title={url}>
-                        {url}
-                      </p>
-                    ) : (
-                      <p className="mt-1 text-[11px] text-slate-600">Token not ready</p>
-                    )}
+                  {name}
+                  <span className="ml-1 tabular-nums opacity-70">
+                    ({tablesBySection.get(name)?.length ?? 0})
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {visibleQrSections.map((sectionName) => {
+              const sectionTables = tablesBySection.get(sectionName) ?? [];
+              return (
+                <div
+                  key={sectionName}
+                  className="rounded-xl border border-slate-800/80 bg-gradient-to-b from-slate-950/80 to-slate-900/40 p-3"
+                >
+                  <div className="mb-3 flex items-center justify-between gap-2 border-b border-dashed border-slate-700/70 pb-2">
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-300">
+                      {sectionName}
+                    </h3>
+                    <span className="text-[10px] text-slate-500">
+                      {sectionTables.length} table{sectionTables.length === 1 ? "" : "s"}
+                    </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="h-8 text-xs"
-                      disabled={!url}
-                      onClick={() => url && setPreviewPath(t.path)}
-                    >
-                      QR
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="h-8 text-xs"
-                      disabled={!url}
-                      onClick={() => url && void navigator.clipboard.writeText(url)}
-                    >
-                      Copy
-                    </Button>
-                    <Button
-                      type="button"
-                      className="h-8 text-xs"
-                      disabled={tableToggle.isPending}
-                      onClick={() =>
-                        tableToggle.mutate({ tableId: t.tableId, enabled: !t.enabled })
-                      }
-                    >
-                      {t.enabled ? "Turn off" : "Turn on"}
-                    </Button>
+
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                    {sectionTables.map((t) => {
+                      const url = t.path ? restaurantMenuPublicUrl(t.path) : null;
+                      const active = t.enabled;
+                      return (
+                        <div
+                          key={t.tableId}
+                          className={`flex min-h-[7.5rem] flex-col rounded-2xl border p-2.5 shadow-sm transition ${
+                            active
+                              ? "border-emerald-500/35 bg-emerald-500/10 ring-1 ring-emerald-500/20"
+                              : "border-slate-700/80 bg-slate-950/60"
+                          } ${!t.isActive ? "opacity-60" : ""}`}
+                        >
+                          <div className="flex items-start justify-between gap-1">
+                            <div className="min-w-0">
+                              <div className="font-mono text-base font-bold tracking-wide text-amber-200">
+                                {t.tableNumber}
+                              </div>
+                              <div className="mt-0.5 text-[10px] text-slate-500">
+                                {active ? "QR on" : "QR off"}
+                                {!t.isActive ? " · hidden" : ""}
+                              </div>
+                            </div>
+                            <span
+                              className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${
+                                active ? "bg-emerald-400" : "bg-slate-600"
+                              }`}
+                              aria-hidden
+                            />
+                          </div>
+
+                          <div className="mt-auto grid grid-cols-3 gap-1 pt-2">
+                            <button
+                              type="button"
+                              disabled={!url}
+                              title={url ? "Show QR" : "Token not ready"}
+                              onClick={() => url && setPreviewPath(t.path)}
+                              className="rounded-lg border border-slate-600/80 bg-slate-900/80 px-1 py-1 text-[10px] font-medium text-slate-200 hover:border-amber-500/40 hover:text-amber-100 disabled:opacity-40"
+                            >
+                              QR
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!url}
+                              title="Copy link"
+                              onClick={() => url && void navigator.clipboard.writeText(url)}
+                              className="rounded-lg border border-slate-600/80 bg-slate-900/80 px-1 py-1 text-[10px] font-medium text-slate-200 hover:border-sky-500/40 hover:text-sky-100 disabled:opacity-40"
+                            >
+                              Copy
+                            </button>
+                            <button
+                              type="button"
+                              disabled={tableToggle.isPending}
+                              title={active ? "Turn QR off" : "Turn QR on"}
+                              onClick={() =>
+                                tableToggle.mutate({ tableId: t.tableId, enabled: !t.enabled })
+                              }
+                              className={`rounded-lg border px-1 py-1 text-[10px] font-semibold disabled:opacity-40 ${
+                                active
+                                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-100 hover:bg-emerald-500/25"
+                                  : "border-slate-600/80 bg-slate-900/80 text-slate-300 hover:border-amber-500/40"
+                              }`}
+                            >
+                              {active ? "On" : "Off"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                </li>
+                </div>
               );
             })}
-          </ul>
+          </div>
         )}
       </section>
 
