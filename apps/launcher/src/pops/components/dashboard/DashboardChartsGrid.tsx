@@ -12,16 +12,8 @@ import { AnimatedBarChart } from "./AnimatedBarChart";
 import { AnimatedDonutChart } from "./AnimatedDonutChart";
 import { ChartCard } from "./chartShared";
 
-import { currencySymbol, formatMoney } from "../../lib/currencySettings";
-import { usePopsStore } from "../../../stores/popsStore";
-
-function formatPkrShort(amount: number): string {
-  const branchCode = usePopsStore.getState().branch?.code;
-  const sym = currencySymbol(branchCode);
-  if (amount >= 100_000) return `${sym} ${(amount / 100_000).toFixed(1)}L`;
-  if (amount >= 1_000) return `${sym} ${(amount / 1_000).toFixed(1)}k`;
-  return formatMoney(amount, { branchCode });
-}
+import { formatMoneyShort } from "../../lib/currencySettings";
+import { useCurrency } from "../../hooks/useCurrency";
 
 type Props = {
   /** Same completed bills as POS → Orders (not dashboard API or seed sales). */
@@ -37,6 +29,8 @@ export function DashboardChartsGrid({
   pendingTickets,
   businessDay = DEFAULT_BUSINESS_DAY,
 }: Props): JSX.Element {
+  const { code } = useCurrency();
+  const formatShort = (amount: number) => formatMoneyShort(amount, { code });
   const pendingSummary = useMemo(() => summarizePendingOrders(pendingTickets), [pendingTickets]);
   const channelSegments = useMemo(() => channelSalesFromOrders(completedOrders), [completedOrders]);
   const volumePoints = useMemo(() => {
@@ -77,7 +71,7 @@ export function DashboardChartsGrid({
         >
           <AnimatedDonutChart
             segments={channelSegments}
-            formatValue={formatPkrShort}
+            formatValue={formatShort}
             emptyMessage="Pay orders to see channel split"
           />
         </ChartCard>
@@ -131,12 +125,12 @@ export function DashboardChartsGrid({
           title="Sales snapshot"
           subtitle="Week revenue from completed Orders only"
           summaryLabel="Week sales"
-          summaryValue={formatPkrShort(weekSales)}
+          summaryValue={formatShort(weekSales)}
           glowClass="bg-amber-500/10"
         >
           <div className="grid grid-cols-2 gap-3">
             {[
-              { label: "Week revenue", value: formatPkrShort(weekSales), accent: "dashboard-accent-amber" },
+              { label: "Week revenue", value: formatShort(weekSales), accent: "dashboard-accent-amber" },
               { label: "Week orders", value: String(weekOrders), accent: "dashboard-accent-sky" },
               { label: "Active now", value: String(pendingSummary.total), accent: "dashboard-accent-violet" },
               { label: "Pending KOT", value: String(pendingSummary.total), accent: "dashboard-accent-rose" },

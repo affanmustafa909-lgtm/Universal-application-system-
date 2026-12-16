@@ -3,12 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { BusinessDaySettings } from "../lib/businessDay";
 import { DEFAULT_BUSINESS_DAY } from "../lib/businessDay";
 import { salesTrendFromOrders } from "../lib/orderSales";
-
-function formatPkrShort(amount: number): string {
-  if (amount >= 100_000) return `Rs ${(amount / 100_000).toFixed(1)}L`;
-  if (amount >= 1_000) return `Rs ${(amount / 1_000).toFixed(1)}k`;
-  return `Rs ${amount.toLocaleString("en-PK")}`;
-}
+import { useCurrency } from "../hooks/useCurrency";
+import { formatMoneyShort } from "../lib/currencySettings";
 
 type Props = {
   orders: Bill[];
@@ -22,6 +18,8 @@ const INNER_W = W - PAD.left - PAD.right;
 const INNER_H = H - PAD.top - PAD.bottom;
 
 export function SalesTrendChart({ orders, businessDay = DEFAULT_BUSINESS_DAY }: Props): JSX.Element {
+  const { code } = useCurrency();
+  const formatShort = (amount: number) => formatMoneyShort(amount, { code });
   const points = useMemo(() => salesTrendFromOrders(orders, 7, businessDay), [orders, businessDay]);
   const [animate, setAnimate] = useState(false);
   const [hovered, setHovered] = useState<number | null>(null);
@@ -74,7 +72,7 @@ export function SalesTrendChart({ orders, businessDay = DEFAULT_BUSINESS_DAY }: 
             className="dashboard-accent-amber text-lg font-semibold transition-all duration-700"
             style={{ opacity: animate ? 1 : 0, transform: animate ? "translateY(0)" : "translateY(6px)" }}
           >
-            {formatPkrShort(totalWeek)}
+            {formatShort(totalWeek)}
           </div>
         </div>
       </div>
@@ -194,7 +192,7 @@ export function SalesTrendChart({ orders, businessDay = DEFAULT_BUSINESS_DAY }: 
               transform: "translate(-50%, -120%)",
             }}
           >
-            <div className="dashboard-accent-amber font-medium">{formatPkrShort(coords[hovered].amount)}</div>
+            <div className="dashboard-accent-amber font-medium">{formatShort(coords[hovered].amount)}</div>
             <div className="dashboard-card-label">{coords[hovered].label}</div>
           </div>
         ) : null}

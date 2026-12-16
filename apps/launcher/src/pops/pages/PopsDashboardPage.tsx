@@ -29,11 +29,7 @@ import { PageHeader } from "../ui/PageHeader";
 import { erpEntryPathForRole, sessionCanManageUsers } from "../lib/roleAccess";
 import { format12Hour, TimeAmPmInput } from "../components/TimeAmPmInput";
 import { prettyNameFromEmail, resolveSessionPrintName } from "../lib/printTicket";
-import { formatMoney } from "../lib/currencySettings";
-
-function formatPkr(amount: number): string {
-  return formatMoney(amount, { branchCode: usePopsStore.getState().branch?.code });
-}
+import { useCurrency } from "../hooks/useCurrency";
 
 function slaLabel(status: "green" | "yellow" | "red"): string {
   if (status === "green") return "SLA green";
@@ -64,6 +60,7 @@ export function PopsDashboardPage(): JSX.Element {
   const sessionEmail = useSessionStore((s) => s.email);
   const accessToken = useSessionStore((s) => s.accessToken);
   const branch = usePopsStore((s) => s.branch);
+  const { format: formatPkr } = useCurrency();
   const displayRole = usePopsStore((s) => s.displayRole);
   const signedInAs =
     resolveSessionPrintName(claims?.sub) ||

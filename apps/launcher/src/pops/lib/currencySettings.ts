@@ -96,3 +96,16 @@ export function formatMoney(amount: number, opts: FormatMoneyOptions = {}): stri
 export function currencySymbol(branchCode?: string | null, code?: CurrencyCode | string | null): string {
   return getCurrencyOption(code ?? loadCurrencyCode(branchCode ?? undefined)).symbol;
 }
+
+/** Compact chart/dashboard amounts (k / M; lakh "L" for PKR & INR). */
+export function formatMoneyShort(amount: number, opts: FormatMoneyOptions = {}): string {
+  const currency = getCurrencyOption(opts.code ?? loadCurrencyCode(opts.branchCode ?? undefined));
+  const n = Number.isFinite(amount) ? amount : 0;
+  const sym = currency.symbol;
+  const useLakh = currency.code === "PKR" || currency.code === "INR";
+  const prefix = sym.length === 1 && !/^[A-Z]/i.test(sym) ? sym : `${sym} `;
+  if (useLakh && n >= 100_000) return `${prefix}${(n / 100_000).toFixed(1)}L`;
+  if (n >= 1_000_000) return `${prefix}${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${prefix}${(n / 1_000).toFixed(1)}k`;
+  return formatMoney(n, { ...opts, code: currency.code });
+}

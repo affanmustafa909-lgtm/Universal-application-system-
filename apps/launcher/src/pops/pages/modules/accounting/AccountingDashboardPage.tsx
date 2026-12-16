@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchAccountingDashboard } from "../../../api/accounting";
-import { formatPkr, useAccountingAccess } from "../../../hooks/useAccounting";
+import { useAccountingAccess } from "../../../hooks/useAccounting";
+import { useCurrency } from "../../../hooks/useCurrency";
 import { PageHeader } from "../../../ui/PageHeader";
 import { SimpleTable } from "../../../ui/SimpleTable";
 import { AccountingError, AccountingLoading, StatCard } from "./AccountingUi";
@@ -9,6 +10,7 @@ import { AccountingFlowBanner } from "./AccountingFlowBanner";
 
 export function AccountingDashboardPage(): JSX.Element {
   const { branch } = useAccountingAccess();
+  const { format: formatPkr } = useCurrency();
 
   const dashboardQuery = useQuery({
     queryKey: ["accounting", "dashboard", branch?.code],
