@@ -469,6 +469,19 @@ export function PopsDashboardPage(): JSX.Element {
               </div>
             </section>
 
+            {branch?.code ? (
+              <AiInsightsPanel branchCode={branch.code} from={fromDate} to={toDate} />
+            ) : null}
+
+            {showInsights && metrics ? (
+              <DashboardChartsGrid
+                completedOrders={dateFilteredOrders}
+                metrics={metrics}
+                pendingTickets={pendingQuery.data ?? []}
+                businessDay={businessDay}
+              />
+            ) : null}
+
             {topProducts.length > 0 ? (
               <section className="mt-6">
                 <h2 className="dashboard-section-title">Items sold (A–Z)</h2>
@@ -483,10 +496,17 @@ export function PopsDashboardPage(): JSX.Element {
                     </thead>
                     <tbody>
                       {topProducts.map((p) => (
-                        <tr key={p.label} className="border-t border-slate-800/60">
-                          <td className="px-3 py-2 text-slate-200">{p.label}</td>
-                          <td className="px-3 py-2 text-right tabular-nums text-slate-400">{p.qty}</td>
-                          <td className="px-3 py-2 text-right tabular-nums text-slate-300">
+                        <tr
+                          key={p.label}
+                          className="border-t border-[var(--line)] dark:border-slate-800/60"
+                        >
+                          <td className="px-3 py-2 text-[color:var(--ink)] dark:text-slate-200">
+                            {p.label}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums text-[color:var(--muted)]">
+                            {p.qty}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums text-[color:var(--ink)] dark:text-slate-300">
                             {formatPkr(p.revenue)}
                           </td>
                         </tr>
@@ -495,19 +515,6 @@ export function PopsDashboardPage(): JSX.Element {
                   </table>
                 </div>
               </section>
-            ) : null}
-
-            {branch?.code ? (
-              <AiInsightsPanel branchCode={branch.code} from={fromDate} to={toDate} />
-            ) : null}
-
-            {showInsights && metrics ? (
-              <DashboardChartsGrid
-                completedOrders={dateFilteredOrders}
-                metrics={metrics}
-                pendingTickets={pendingQuery.data ?? []}
-                businessDay={businessDay}
-              />
             ) : null}
           </>
         ) : null}
