@@ -320,6 +320,8 @@ export function PosPage(): JSX.Element {
   const [discountPctInput, setDiscountPctInput] = useState(0);
   const [discountAmountInput, setDiscountAmountInput] = useState(0);
   const [discountEditedAs, setDiscountEditedAs] = useState<"pct" | "amount">("pct");
+  /** Manual Disc % / Disc Rs panel — only when cashier checks this. */
+  const [manualDiscountOpen, setManualDiscountOpen] = useState(false);
   const [posSettings, setPosSettings] = useState<PosSettings>(() => loadPosSettings(undefined));
   const [orderModeVisibility, setOrderModeVisibility] = useState<PosOrderModeVisibility>(
     () => DEFAULT_POS_ORDER_MODE_VISIBILITY,
@@ -842,6 +844,7 @@ export function PosPage(): JSX.Element {
       setDiscountPctInput(0);
       setDiscountAmountInput(0);
       setDiscountEditedAs("pct");
+      setManualDiscountOpen(false);
     }
     setMode(nextMode);
     if (!editingOrder) {
@@ -871,6 +874,7 @@ export function PosPage(): JSX.Element {
               setDiscountEditedAs(draft.discountEditedAs);
               setDiscountPctInput(draft.discountPctInput);
               setDiscountAmountInput(draft.discountAmountInput);
+              setManualDiscountOpen(true);
             }
           }
         }
@@ -1227,7 +1231,7 @@ export function PosPage(): JSX.Element {
     let discountSeed = 0;
     if (autoDiscountEnabled) {
       discountSeed = autoDiscountAmount;
-    } else if (showTicketDiscount) {
+    } else if (showTicketDiscount && manualDiscountOpen) {
       discountSeed =
         discountEditedAs === "pct"
           ? discountAmountFromPct(discountPctInput, itemEligibility.discountableSubtotal)
@@ -1246,6 +1250,7 @@ export function PosPage(): JSX.Element {
     deliveryChargePkr,
     itemEligibility,
     showTicketDiscount,
+    manualDiscountOpen,
     autoDiscountEnabled,
     autoDiscountAmount,
   ]);
@@ -1474,6 +1479,7 @@ export function PosPage(): JSX.Element {
     setDiscountPctInput(0);
     setDiscountAmountInput(0);
     setDiscountEditedAs("pct");
+    setManualDiscountOpen(false);
     resetAfterKitchenOrder();
   }
 
@@ -1527,10 +1533,12 @@ export function PosPage(): JSX.Element {
       setDiscountEditedAs(savedDiscount.editedAs);
       setDiscountPctInput(savedDiscount.pct);
       setDiscountAmountInput(savedDiscount.amount);
+      setManualDiscountOpen(true);
     } else {
       setDiscountPctInput(0);
       setDiscountAmountInput(0);
       setDiscountEditedAs("pct");
+      setManualDiscountOpen(false);
     }
     setDeliveryRiderId(ticket.riderId ?? "");
     setDeliveryChargePkr(ticket.deliveryChargePkr ?? 0);
@@ -1566,11 +1574,13 @@ export function PosPage(): JSX.Element {
     setDiscountAmountInput(bill.discount);
     setDiscountPctInput(bill.subtotal > 0 ? Math.round((bill.discount / bill.subtotal) * 100) : 0);
     setDiscountEditedAs("amount");
+    setManualDiscountOpen(bill.discount > 0);
     const noteDisc = parseTicketDiscountFromNotes(bill.notes);
     if ((!bill.discount || bill.discount <= 0) && noteDisc) {
       setDiscountEditedAs(noteDisc.editedAs);
       setDiscountPctInput(noteDisc.pct);
       setDiscountAmountInput(noteDisc.amount);
+      setManualDiscountOpen(true);
     }
     setDeliveryRiderId(bill.riderId ?? "");
     setDeliveryChargePkr(bill.deliveryChargePkr ?? 0);
@@ -4005,10 +4015,10 @@ export function PosPage(): JSX.Element {
             )}
           </div>
 
-          <div className="border-t border-slate-200 bg-slate-50 p-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom,0px))] dark:border-slate-800/80 dark:bg-slate-950/95">
-            <div className="rounded-xl bg-white p-3.5 ring-1 ring-slate-200 dark:bg-slate-950/70 dark:ring-slate-800/80">
+          <div className="border-t border-slate-200 bg-slate-50 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] dark:border-slate-800/80 dark:bg-slate-950/95">
+            <div className="rounded-lg bg-white p-2.5 ring-1 ring-slate-200 dark:bg-slate-950/70 dark:ring-slate-800/80">
               {autoDiscountEnabled && autoDiscountAmount > 0 ? (
-                <div className="mb-3 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2.5">
+                <div className="mb-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
                       Auto discount {autoDiscountPct}%
@@ -4017,124 +4027,135 @@ export function PosPage(): JSX.Element {
                       − {autoDiscountAmount.toLocaleString()}
                     </span>
                   </div>
-                  <p className="mt-1 text-[10px] text-emerald-800/80 dark:text-emerald-200/70">
-                    Applied automatically on every sale. Item prices stay at original; discount is
-                    shown in the total below.
-                  </p>
                 </div>
-              ) : showTicketDiscount ? (
-                <>
-                  <div className="mb-2.5 flex items-center justify-between">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                      Discount
-                    </span>
-                    <div className="flex gap-1">
-                      {[5, 10, 15, 20].map((pct) => (
-                        <button
-                          key={pct}
-                          type="button"
-                          className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium text-slate-600 hover:bg-amber-100 hover:text-amber-800 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-amber-500/20 dark:hover:text-amber-200"
-                          onClick={() => onDiscountPctChange(pct)}
-                        >
-                          {pct}%
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="flex flex-col gap-1 text-[10px] font-medium uppercase tracking-wide text-slate-500">
-                      Disc %
-                      <input
-                        type="number"
-                        min={0}
-                        max={50}
-                        value={discountEditedAs === "pct" ? discountPctInput : discountPct}
-                        onChange={(e) => onDiscountPctChange(Number(e.target.value) || 0)}
-                        className={TICKET_NUMBER_INPUT_CLASS}
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1 text-[10px] font-medium uppercase tracking-wide text-slate-500">
-                      Disc {moneySymbol}
-                      <input
-                        type="number"
-                        min={0}
-                        max={subtotal}
-                        value={discountEditedAs === "amount" ? discountAmountInput : discount}
-                        onChange={(e) => onDiscountAmountChange(Number(e.target.value) || 0)}
-                        className={TICKET_NUMBER_INPUT_CLASS}
-                      />
-                    </label>
-                  </div>
-                </>
-              ) : selectedCartLine && lineBlocksBillDiscount(selectedCartLine) ? (
-                <p className="mb-2 text-[10px] text-rose-600 dark:text-rose-400">
-                  {selectedCartLine.item.nonTaxable ? "Non-taxable" : "Non-discountable"} item
-                  selected — Disc % / Disc {moneySymbol} hidden. Tap a normal item to show discount.
-                </p>
+              ) : itemEligibility.discountableSubtotal > 0 ? (
+                <div className="mb-2">
+                  <label className="flex cursor-pointer items-center gap-2 text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                    <input
+                      type="checkbox"
+                      className="h-3.5 w-3.5 rounded border-slate-400"
+                      checked={manualDiscountOpen}
+                      onChange={(e) => {
+                        const on = e.target.checked;
+                        setManualDiscountOpen(on);
+                        if (!on) {
+                          setDiscountPctInput(0);
+                          setDiscountAmountInput(0);
+                          setDiscountEditedAs("pct");
+                        }
+                      }}
+                    />
+                    Discount
+                  </label>
+                  {manualDiscountOpen ? (
+                    showTicketDiscount ? (
+                      <div className="mt-1.5 space-y-1.5">
+                        <div className="flex items-center justify-end gap-1">
+                          {[5, 10, 15, 20].map((pct) => (
+                            <button
+                              key={pct}
+                              type="button"
+                              className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium text-slate-600 hover:bg-amber-100 hover:text-amber-800 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-amber-500/20 dark:hover:text-amber-200"
+                              onClick={() => onDiscountPctChange(pct)}
+                            >
+                              {pct}%
+                            </button>
+                          ))}
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <label className="flex flex-col gap-0.5 text-[9px] font-medium uppercase tracking-wide text-slate-500">
+                            Disc %
+                            <input
+                              type="number"
+                              min={0}
+                              max={50}
+                              value={discountEditedAs === "pct" ? discountPctInput : discountPct}
+                              onChange={(e) => onDiscountPctChange(Number(e.target.value) || 0)}
+                              className={TICKET_NUMBER_INPUT_CLASS}
+                            />
+                          </label>
+                          <label className="flex flex-col gap-0.5 text-[9px] font-medium uppercase tracking-wide text-slate-500">
+                            Disc {moneySymbol}
+                            <input
+                              type="number"
+                              min={0}
+                              max={subtotal}
+                              value={discountEditedAs === "amount" ? discountAmountInput : discount}
+                              onChange={(e) => onDiscountAmountChange(Number(e.target.value) || 0)}
+                              className={TICKET_NUMBER_INPUT_CLASS}
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="mt-1 text-[10px] text-rose-600 dark:text-rose-400">
+                        Select a discountable item to edit Disc % / Disc {moneySymbol}.
+                      </p>
+                    )
+                  ) : null}
+                </div>
               ) : null}
-              <div
-                className={`${autoDiscountEnabled || showTicketDiscount ? "mt-4" : ""} space-y-3 text-sm`}
-              >
-                <div className="flex min-h-[1.75rem] items-center justify-between text-slate-600 dark:text-slate-400">
+              <div className="space-y-1 text-[11px]">
+                <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                   <span>Subtotal (original)</span>
-                  <span className="tabular-nums font-medium text-slate-900 dark:text-slate-200">
+                  <span className="tabular-nums text-slate-900 dark:text-slate-200">
                     {subtotal.toLocaleString()}
                   </span>
                 </div>
                 {discount > 0 ? (
-                  <div className="flex min-h-[1.75rem] items-center justify-between text-emerald-700 dark:text-emerald-400/90">
+                  <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400/90">
                     <span>
                       {autoDiscountEnabled ? `Discount ${autoDiscountPct}%` : "Discount"}
                     </span>
-                    <span className="tabular-nums font-medium">− {discount.toLocaleString()}</span>
+                    <span className="tabular-nums">− {discount.toLocaleString()}</span>
                   </div>
                 ) : null}
                 {discount > 0 ? (
-                  <div className="flex min-h-[1.75rem] items-center justify-between text-slate-600 dark:text-slate-400">
+                  <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                     <span>After discount</span>
-                    <span className="tabular-nums font-medium text-slate-900 dark:text-slate-200">
+                    <span className="tabular-nums text-slate-900 dark:text-slate-200">
                       {(subtotal - discount).toLocaleString()}
                     </span>
                   </div>
                 ) : null}
                 {ticketServicePct > 0 && service > 0 ? (
-                  <div className="flex min-h-[1.75rem] items-center justify-between text-slate-600 dark:text-slate-400">
+                  <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                     <span>Service {ticketServicePct}%</span>
-                    <span className="tabular-nums font-medium text-slate-900 dark:text-slate-200">
+                    <span className="tabular-nums text-slate-900 dark:text-slate-200">
                       {service.toLocaleString()}
                     </span>
                   </div>
                 ) : null}
                 {showTaxRow ? (
-                  <div className="flex min-h-[1.75rem] items-center justify-between text-slate-600 dark:text-slate-400">
+                  <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                     <span>
                       Tax {taxPct}%
                       {posSettings.taxByPaymentMethod ? " · cash" : ""}
                     </span>
-                    <span className="tabular-nums font-medium text-slate-900 dark:text-slate-200">
+                    <span className="tabular-nums text-slate-900 dark:text-slate-200">
                       {tax.toLocaleString()}
                     </span>
                   </div>
                 ) : null}
                 {posSettings.taxEnabled && posSettings.taxByPaymentMethod ? (
-                  <div className="rounded-md bg-slate-50 px-2.5 py-2 text-[11px] leading-relaxed text-slate-600 dark:bg-slate-900/60 dark:text-slate-400">
+                  <div className="rounded bg-slate-50 px-1.5 py-1 text-[10px] leading-snug text-slate-500 dark:bg-slate-900/60 dark:text-slate-400">
                     Rates: cash {posSettings.cashTaxPct}% · card {posSettings.cardTaxPct}% · online{" "}
                     {posSettings.onlineTaxPct}% · default {posSettings.taxPct}% · service{" "}
                     {posSettings.servicePct}%
                   </div>
                 ) : null}
                 {mode === "delivery" && deliveryCharge > 0 ? (
-                  <div className="flex min-h-[1.75rem] items-center justify-between text-slate-600 dark:text-slate-400">
+                  <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                     <span>Delivery</span>
-                    <span className="tabular-nums font-medium text-slate-900 dark:text-slate-200">
+                    <span className="tabular-nums text-slate-900 dark:text-slate-200">
                       {deliveryCharge.toLocaleString()}
                     </span>
                   </div>
                 ) : null}
               </div>
-              <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3.5 dark:border-slate-800">
-                <span className="text-base font-semibold text-slate-900 dark:text-white">Total</span>
-                <span className="text-2xl font-bold tabular-nums text-[var(--brand-dark)] dark:text-amber-400">
+              <div className="mt-2 flex items-center justify-between border-t border-slate-200 pt-2 dark:border-slate-800">
+                <span className="text-sm font-semibold text-slate-900 dark:text-white">Total</span>
+                <span className="text-xl font-bold tabular-nums text-[var(--brand-dark)] dark:text-amber-400">
                   {total.toLocaleString()}
                 </span>
               </div>
