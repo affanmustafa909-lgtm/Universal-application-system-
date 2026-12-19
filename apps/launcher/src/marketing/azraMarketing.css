@@ -513,6 +513,99 @@ html.dark .azra-modal h2,
 
 .azra-menu-btn { display: none; color: var(--azra-ivory); border-color: rgba(230, 210, 163, 0.45); background: transparent; }
 
+.azra-mkt [data-reveal] {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.azra-mkt [data-reveal="hero-copy"] { transform: translateX(-28px); }
+.azra-mkt [data-reveal="hero-hub"] { transform: translateX(28px) scale(0.96); }
+.azra-mkt [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+.azra-btn { transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease; }
+.azra-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(21, 48, 36, 0.14); }
+.azra-card, .azra-feature, .azra-logo-chip {
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.azra-card:hover, .azra-feature:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 32px rgba(21, 48, 36, 0.12);
+}
+.azra-logo-chip:hover { transform: translateY(-6px) scale(1.04); }
+.azra-feature img { transition: transform 0.45s ease; }
+.azra-feature:hover img { transform: scale(1.03); }
+.azra-hub-core {
+  animation: azra-core-pulse 3.4s ease-in-out infinite;
+}
+.azra-hub-wave {
+  animation: azra-wave-drift 7s ease-in-out infinite;
+}
+.azra-hub-lines line {
+  animation: azra-dash 1.6s linear infinite;
+}
+.azra-hub-node {
+  animation: azra-float 3.8s ease-in-out infinite;
+}
+.azra-hub-icon { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.azra-hub-node:hover .azra-hub-icon {
+  transform: scale(1.08);
+  box-shadow: 0 10px 22px rgba(200, 164, 93, 0.28);
+}
+.azra-hub-chip-top { animation: azra-chip 2.8s ease-in-out infinite; }
+.azra-hub-chip-side { animation: azra-chip 3.2s ease-in-out infinite 0.4s; }
+.azra-cta-band { animation: azra-band 8s ease-in-out infinite; }
+.azra-num-grid strong { animation: azra-gold-glow 3.6s ease-in-out infinite; }
+
+@keyframes azra-core-pulse {
+  0%, 100% { box-shadow: 0 18px 40px rgba(21, 48, 36, 0.12); }
+  50% { box-shadow: 0 18px 46px rgba(200, 164, 93, 0.32); }
+}
+@keyframes azra-wave-drift {
+  0%, 100% { transform: translateX(0); opacity: 0.7; }
+  50% { transform: translateX(6px); opacity: 1; }
+}
+@keyframes azra-dash {
+  to { stroke-dashoffset: -24; }
+}
+@keyframes azra-float {
+  0%, 100% { transform: translate(-50%, -50%); }
+  50% { transform: translate(-50%, calc(-50% - 6px)); }
+}
+@keyframes azra-chip {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes azra-band {
+  0%, 100% { filter: saturate(1); }
+  50% { filter: saturate(1.12); }
+}
+@keyframes azra-gold-glow {
+  0%, 100% { text-shadow: none; }
+  50% { text-shadow: 0 0 16px rgba(200, 164, 93, 0.45); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .azra-mkt [data-reveal],
+  .azra-mkt [data-reveal="hero-copy"],
+  .azra-mkt [data-reveal="hero-hub"] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .azra-hub-core,
+  .azra-hub-wave,
+  .azra-hub-lines line,
+  .azra-hub-node,
+  .azra-hub-chip-top,
+  .azra-hub-chip-side,
+  .azra-cta-band,
+  .azra-num-grid strong {
+    animation: none;
+  }
+}
+
 @media (max-width: 960px) {
   .azra-hero, .azra-feature, .azra-num-grid, .azra-quote-grid, .azra-prod-grid, .azra-eco-grid, .azra-footer, .azra-form-row, .azra-form-row-3, .azra-interest-grid {
     grid-template-columns: 1fr;

@@ -4,7 +4,7 @@ import {
   type PublicDemoSignupResult,
 } from "@platform/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { getApiBaseUrl } from "../lib/apiBase";
 import { decodeAccessToken } from "../lib/jwt";
@@ -61,10 +61,13 @@ const PRODUCTS = [
   { title: "Kitchen + printers", copy: "KOT Kanban with routed thermal printing by section." },
   { title: "Delivery + riders", copy: "Assign riders, track status, and keep delivery charges in POS." },
   { title: "Reservations", copy: "Pending to seated pipeline, plus a public reservation QR." },
-  { title: "Accounting + HR", copy: "Sales journals, expenses, payroll, attendance, and ledgers." },
+  { title: "Accounting", copy: "Sales journals, expenses, ledgers, cash, and day close." },
+  { title: "HR", copy: "Employees, attendance, payroll, duties, and salary slips." },
   { title: "Multi-branch", copy: "Transfers, branch pricing, and consolidated sales." },
   { title: "AI Camera", copy: "Live occupancy, queue, and floor events on the same platform." },
   { title: "Reports", copy: "30+ operational and finance reports with Excel export." },
+  { title: "AZRA AI", copy: "Ask sales, stock, kitchen, and profit questions from live restaurant data." },
+  { title: "AI assistance", copy: "Chat or voice help on any page, with permission-gated answers for each role." },
 ];
 
 export function AzraMarketingPage(): JSX.Element {
@@ -95,6 +98,28 @@ export function AzraMarketingPage(): JSX.Element {
     next.delete("demo");
     setParams(next, { replace: true });
   }
+
+  useEffect(() => {
+    const root = document.querySelector(".azra-mkt");
+    if (!root) return;
+    const nodes = [...root.querySelectorAll<HTMLElement>("[data-reveal]")];
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      nodes.forEach((node) => node.classList.add("is-in"));
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add("is-in");
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.14, rootMargin: "0px 0px -8% 0px" },
+    );
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, [publicInfo.isSuccess, publicInfo.data?.marketingEnabled]);
 
   if (publicInfo.isSuccess && !publicInfo.data.marketingEnabled) {
     return <Navigate to="/?staff=1" replace />;
@@ -148,7 +173,7 @@ export function AzraMarketingPage(): JSX.Element {
       </header>
 
       <section className="azra-hero" id="top">
-        <div>
+        <div data-reveal="hero-copy">
           <span className="azra-kicker">Serve better. Work smarter. Grow with confidence.</span>
           <h1>The AI-Powered Platform for Restaurant Growth</h1>
           <p>
@@ -164,35 +189,37 @@ export function AzraMarketingPage(): JSX.Element {
             </Link>
           </div>
         </div>
-        <AzraHeroHub />
+        <div data-reveal="hero-hub">
+          <AzraHeroHub />
+        </div>
       </section>
 
-      <p className="azra-trust">BUILT FOR RESTAURANTS, CAFES, BBQ, AND MULTI-BRANCH GROUPS</p>
+      <p className="azra-trust" data-reveal>BUILT FOR RESTAURANTS, CAFES, BBQ, AND MULTI-BRANCH GROUPS</p>
       <div className="azra-logo-row">
-        {["POS", "KOT", "QR", "Stock", "HR", "AI"].map((label) => (
-          <div className="azra-logo-chip" key={label}>
+        {["POS", "KOT", "QR", "Stock", "Accounts", "HR", "AI"].map((label, index) => (
+          <div className="azra-logo-chip" data-reveal key={label} style={{ transitionDelay: `${index * 60}ms` }}>
             {label}
           </div>
         ))}
       </div>
 
       <section className="azra-numbers" id="numbers">
-        <h2>Azra OS in Numbers</h2>
-        <p className="sub">One restaurant operating system for the floor, kitchen, and back office</p>
+        <h2 data-reveal>Azra OS in Numbers</h2>
+        <p className="sub" data-reveal>One restaurant operating system for the floor, kitchen, and back office</p>
         <div className="azra-num-grid">
-          <div>
+          <div data-reveal>
             <strong>30+</strong>
             <span>Reports with Excel export</span>
           </div>
-          <div>
+          <div data-reveal>
             <strong>8</strong>
             <span>Staff roles with permissions</span>
           </div>
-          <div>
+          <div data-reveal>
             <strong>14 days</strong>
             <span>Demo access after Book Demo</span>
           </div>
-          <div>
+          <div data-reveal>
             <strong>1 click</strong>
             <span>Account created from your details</span>
           </div>
@@ -200,13 +227,13 @@ export function AzraMarketingPage(): JSX.Element {
       </section>
 
       <section className="azra-section" id="features">
-        <h2>Our Platform</h2>
-        <p className="lead">
+        <h2 data-reveal>Our Platform</h2>
+        <p className="lead" data-reveal>
           The same live Azra OS screens your team will use after Book Demo — POS, floor, kitchen, QR,
-          inventory, and AI.
+          inventory, accounts, HR, and AI.
         </p>
         {FEATURES.map((feature, index) => (
-          <article className={`azra-feature${index % 2 ? " reverse" : ""}`} key={feature.title}>
+          <article className={`azra-feature${index % 2 ? " reverse" : ""}`} data-reveal key={feature.title}>
             <div>
               <h3>{feature.title}</h3>
               <p>{feature.copy}</p>
@@ -222,20 +249,20 @@ export function AzraMarketingPage(): JSX.Element {
       </section>
 
       <section className="azra-section" id="stories">
-        <h2>Made for real restaurant floors</h2>
-        <p className="lead">Counter, waiter, kitchen, and owner each get the screen they need.</p>
+        <h2 data-reveal>Made for real restaurant floors</h2>
+        <p className="lead" data-reveal>Counter, waiter, kitchen, and owner each get the screen they need.</p>
         <div className="azra-quote-grid">
-          <blockquote className="azra-card azra-quote">
+          <blockquote className="azra-card azra-quote" data-reveal>
             “POS, kitchen tickets, and table QR finally sit in one place. The counter is faster and
             the kitchen sees every order.”
             <footer>Restaurant owner · dine-in + takeaway</footer>
           </blockquote>
-          <blockquote className="azra-card azra-quote">
+          <blockquote className="azra-card azra-quote" data-reveal>
             “Waiter floor and guest QR calls cut the running around. Reservations and delivery stay
             on the same system.”
             <footer>Floor manager · multi-hall restaurant</footer>
           </blockquote>
-          <blockquote className="azra-card azra-quote">
+          <blockquote className="azra-card azra-quote" data-reveal>
             “Stock deducts from recipes, accounts pick up the bills, and AZRA AI answers the daily
             sales questions.”
             <footer>Operations lead · growing group</footer>
@@ -244,11 +271,11 @@ export function AzraMarketingPage(): JSX.Element {
       </section>
 
       <section className="azra-section" id="products">
-        <h2>Our Products</h2>
-        <p className="lead">Everything a restaurant needs, already connected inside Azra OS.</p>
+        <h2 data-reveal>Our Products</h2>
+        <p className="lead" data-reveal>Everything a restaurant needs, already connected inside Azra OS.</p>
         <div className="azra-prod-grid">
-          {PRODUCTS.map((product) => (
-            <article className="azra-card" key={product.title}>
+          {PRODUCTS.map((product, index) => (
+            <article className="azra-card" data-reveal key={product.title} style={{ transitionDelay: `${(index % 3) * 70}ms` }}>
               <h3>{product.title}</h3>
               <p>{product.copy}</p>
             </article>
@@ -257,16 +284,16 @@ export function AzraMarketingPage(): JSX.Element {
       </section>
 
       <section className="azra-section">
-        <h2>Perfect ecosystem for restaurants</h2>
-        <p className="lead">Cafes, BBQ, fine dine, food courts, and chains can start from the same demo.</p>
+        <h2 data-reveal>Perfect ecosystem for restaurants</h2>
+        <p className="lead" data-reveal>Cafes, BBQ, fine dine, food courts, and chains can start from the same demo.</p>
         <div className="azra-eco-grid">
           {[
             ["Restaurants", "Full POS, tables, kitchen, QR, and accounts."],
             ["Cafes", "Fast counter sales, takeaway, and simple stock."],
             ["BBQ & fast food", "Kitchen routing, delivery, and rider status."],
             ["Chains", "Multi-branch transfers, pricing, and consolidated sales."],
-          ].map(([title, copy]) => (
-            <article className="azra-card" key={title}>
+          ].map(([title, copy], index) => (
+            <article className="azra-card" data-reveal key={title} style={{ transitionDelay: `${index * 70}ms` }}>
               <h3>{title}</h3>
               <p>{copy}</p>
             </article>
@@ -274,7 +301,7 @@ export function AzraMarketingPage(): JSX.Element {
         </div>
       </section>
 
-      <section className="azra-cta-band">
+      <section className="azra-cta-band" data-reveal>
         <h2>Book a demo. Get Azra OS access now.</h2>
         <p>Share your restaurant details. We create the account, show the temporary password, and open the system.</p>
         <button type="button" className="azra-btn azra-btn-orange azra-btn-lg" onClick={openDemo}>
@@ -282,7 +309,7 @@ export function AzraMarketingPage(): JSX.Element {
         </button>
       </section>
 
-      <footer className="azra-footer">
+      <footer className="azra-footer" data-reveal>
         <div>
           <div className="azra-logo">
             <img src="/azra-brand/azra-lockup-cream.png" alt="Azra OS Restaurant Management System" />
@@ -310,7 +337,7 @@ export function AzraMarketingPage(): JSX.Element {
           {phone ? <a href={`tel:${phone}`}>{phone}</a> : null}
         </div>
       </footer>
-      <p className="azra-copy">Azra OS © {new Date().getFullYear()} · A Product by Mantay AI Consulting</p>
+      <p className="azra-copy" data-reveal>Azra OS © {new Date().getFullYear()} · A Product by Mantay AI Consulting</p>
 
       {demoOpen ? <BookDemoModal onClose={closeDemo} /> : null}
     </div>

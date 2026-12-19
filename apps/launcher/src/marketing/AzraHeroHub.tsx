@@ -11,6 +11,7 @@ const NODES = [
   { label: "Reports", icon: "reports" },
   { label: "AI Camera", icon: "camera" },
   { label: "Multi-branch", icon: "branch" },
+  { label: "AI assist", icon: "assist" },
 ] as const;
 
 function NodeIcon({ name }: { name: (typeof NODES)[number]["icon"] }): JSX.Element {
@@ -106,6 +107,13 @@ function NodeIcon({ name }: { name: (typeof NODES)[number]["icon"] }): JSX.Eleme
           <circle cx="12" cy="13" r="3.2" />
         </svg>
       );
+    case "assist":
+      return (
+        <svg {...common}>
+          <path d="M5 6h14v9H9l-4 3V6z" />
+          <path d="M9 10h6M9 13h4" />
+        </svg>
+      );
     default:
       return (
         <svg {...common}>
@@ -118,7 +126,7 @@ function NodeIcon({ name }: { name: (typeof NODES)[number]["icon"] }): JSX.Eleme
 
 export function AzraHeroHub(): JSX.Element {
   return (
-    <figure className="azra-hub" aria-label="Azra OS connects POS, kitchen, QR ordering, inventory, accounts, HR, and AI">
+    <figure className="azra-hub" aria-label="Azra OS connects POS, kitchen, QR ordering, inventory, accounts, HR, AI, and AI assistance">
       <div className="azra-hub-stage">
         <svg className="azra-hub-lines" viewBox="0 0 640 640" aria-hidden="true">
           {NODES.map((node, index) => {
@@ -171,7 +179,7 @@ export function AzraHeroHub(): JSX.Element {
             <div
               key={node.label}
               className={`azra-hub-node azra-hub-node-${side}`}
-              style={{ left: `${x}%`, top: `${y}%` }}
+              style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${index * 0.18}s` }}
             >
               <span className="azra-hub-icon">
                 <NodeIcon name={node.icon} />
