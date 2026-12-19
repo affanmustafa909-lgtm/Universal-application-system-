@@ -1,0 +1,296 @@
+.azra-mkt {
+  --azra-orange: #f15a24;
+  --azra-orange-dark: #d94816;
+  --azra-ink: #141414;
+  --azra-muted: #5c5c5c;
+  --azra-line: #ececec;
+  --azra-lav: #f4f2fb;
+  --azra-card: #171717;
+  min-height: 100%;
+  background: #fff;
+  color: var(--azra-ink);
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+}
+
+.azra-mkt * { box-sizing: border-box; }
+.azra-mkt a { color: inherit; text-decoration: none; }
+.azra-mkt button { font-family: inherit; }
+
+.azra-topbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 28px;
+  font-size: 13px;
+  color: #666;
+  border-bottom: 1px solid #f3f3f3;
+}
+.azra-topbar a { display: inline-flex; align-items: center; gap: 6px; }
+.azra-topbar-right { display: flex; gap: 16px; align-items: center; }
+
+.azra-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 28px;
+  background: rgba(255,255,255,0.94);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid #f1f1f1;
+}
+.azra-mkt a.azra-logo,
+.azra-logo {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--azra-orange);
+}
+.azra-nav { display: flex; gap: 22px; align-items: center; font-size: 15px; font-weight: 600; }
+.azra-nav a:hover { color: var(--azra-orange); }
+.azra-header-actions { display: flex; gap: 10px; align-items: center; }
+
+.azra-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 18px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.azra-btn:hover { transform: translateY(-1px); }
+.azra-btn-orange { background: var(--azra-orange); color: #fff; }
+.azra-btn-orange:hover { background: var(--azra-orange-dark); }
+.azra-btn-ghost {
+  background: #fff;
+  color: #222;
+  border: 1px solid #e4e4e4;
+}
+.azra-btn-lg { padding: 14px 22px; font-size: 16px; border-radius: 12px; }
+
+.azra-hero {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 40px;
+  align-items: center;
+  padding: 56px 28px 40px;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.azra-kicker {
+  display: inline-flex;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #fff1ea;
+  color: var(--azra-orange);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.azra-hero h1 {
+  margin: 16px 0 14px;
+  font-size: clamp(36px, 5vw, 58px);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+.azra-hero p { margin: 0; color: var(--azra-muted); font-size: 18px; line-height: 1.55; max-width: 540px; }
+.azra-hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
+.azra-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.azra-pills span {
+  border: 1px solid #eee;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #444;
+  background: #fafafa;
+}
+.azra-hero-shot {
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(20,20,20,0.16);
+  border: 1px solid #eee;
+  background: #111;
+}
+.azra-hero-shot img { display: block; width: 100%; height: auto; }
+
+.azra-trust {
+  padding: 18px 28px 8px;
+  text-align: center;
+  color: #888;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.azra-logo-row {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 18px 28px 36px;
+}
+.azra-logo-chip {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 12px;
+  text-align: center;
+  padding: 10px;
+  border: 1px solid #f0f0f0;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.04);
+}
+
+.azra-numbers {
+  background: var(--azra-lav);
+  padding: 64px 28px;
+  text-align: center;
+}
+.azra-numbers h2 { margin: 0 0 8px; font-size: 40px; letter-spacing: -0.03em; }
+.azra-numbers .sub { color: #666; margin-bottom: 32px; }
+.azra-num-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.azra-num-grid strong { display: block; font-size: 34px; letter-spacing: -0.03em; }
+.azra-num-grid span { color: #666; font-size: 14px; }
+
+.azra-section { padding: 72px 28px; max-width: 1180px; margin: 0 auto; }
+.azra-section h2 { margin: 0 0 10px; font-size: 40px; letter-spacing: -0.03em; text-align: center; }
+.azra-section .lead { text-align: center; color: #666; margin: 0 auto 36px; max-width: 680px; }
+
+.azra-feature {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: center;
+  background: var(--azra-card);
+  color: #fff;
+  border-radius: 28px;
+  padding: 28px;
+  margin-bottom: 18px;
+}
+.azra-feature.reverse { direction: rtl; }
+.azra-feature.reverse > * { direction: ltr; }
+.azra-feature h3 { margin: 0 0 10px; font-size: 28px; }
+.azra-feature p { margin: 0; color: #cfcfcf; line-height: 1.55; }
+.azra-feature ul { margin: 14px 0 0; padding: 0 0 0 18px; color: #ddd; }
+.azra-feature img {
+  width: 100%;
+  border-radius: 18px;
+  display: block;
+  background: #000;
+}
+
+.azra-quote-grid, .azra-prod-grid, .azra-eco-grid {
+  display: grid;
+  gap: 16px;
+}
+.azra-quote-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.azra-prod-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.azra-eco-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.azra-card {
+  border: 1px solid var(--azra-line);
+  border-radius: 18px;
+  padding: 20px;
+  background: #fff;
+}
+.azra-card h3 { margin: 0 0 8px; font-size: 18px; }
+.azra-card p { margin: 0; color: #666; font-size: 14px; line-height: 1.5; }
+.azra-quote { font-size: 15px; line-height: 1.55; color: #333; }
+.azra-quote footer { margin-top: 14px; color: #777; font-size: 13px; }
+
+.azra-cta-band {
+  margin: 20px 28px 0;
+  border-radius: 28px;
+  background: linear-gradient(135deg, #1b1b1b, #2b160f);
+  color: #fff;
+  padding: 48px 28px;
+  text-align: center;
+}
+.azra-cta-band h2 { margin: 0 0 10px; font-size: 36px; }
+.azra-cta-band p { margin: 0 0 22px; color: #ddd; }
+
+.azra-footer {
+  padding: 40px 28px 28px;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 20px;
+  color: #555;
+  font-size: 14px;
+}
+.azra-footer h4 { margin: 0 0 10px; color: #111; }
+.azra-footer a, .azra-footer p { display: block; margin: 0 0 6px; }
+.azra-copy { padding: 0 28px 28px; color: #999; font-size: 12px; }
+
+.azra-modal-back {
+  position: fixed;
+  inset: 0;
+  background: rgba(10,10,10,0.55);
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+.azra-modal {
+  width: min(560px, 100%);
+  background: #fff;
+  border-radius: 20px;
+  padding: 24px;
+  max-height: 92vh;
+  overflow: auto;
+}
+.azra-modal h2 { margin: 0 0 6px; font-size: 26px; }
+.azra-modal .hint { margin: 0 0 16px; color: #666; }
+.azra-form { display: grid; gap: 10px; }
+.azra-form label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; }
+.azra-form input, .azra-form textarea {
+  border: 1px solid #e4e4e4;
+  border-radius: 10px;
+  padding: 11px 12px;
+  font: inherit;
+}
+.azra-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.azra-error { color: #b42318; font-size: 13px; margin: 0; }
+.azra-success {
+  display: grid;
+  gap: 10px;
+  background: #f7faf7;
+  border: 1px solid #d9ead9;
+  border-radius: 14px;
+  padding: 14px;
+}
+.azra-success code {
+  display: block;
+  background: #fff;
+  border: 1px dashed #ccc;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+.azra-hp { position: absolute; left: -9999px; opacity: 0; height: 0; width: 0; }
+
+.azra-menu-btn { display: none; }
+
+@media (max-width: 960px) {
+  .azra-hero, .azra-feature, .azra-num-grid, .azra-quote-grid, .azra-prod-grid, .azra-eco-grid, .azra-footer, .azra-form-row {
+    grid-template-columns: 1fr;
+  }
+  .azra-nav { display: none; }
+  .azra-menu-btn { display: inline-flex; }
+  .azra-header { padding: 12px 16px; }
+  .azra-hero, .azra-section, .azra-numbers { padding-left: 16px; padding-right: 16px; }
+}

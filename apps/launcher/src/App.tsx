@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { SystemSelectPage } from "./pages/SystemSelectPage";
+import { RootHomePage } from "./marketing/RootHomePage";
 import { RoleSelectPage } from "./pages/RoleSelectPage";
 import { LoginPage } from "./pages/LoginPage";
 import { SystemGate } from "./components/SystemGate";
@@ -89,6 +90,14 @@ const SuperAdminBroadcastPage = lazy(() =>
 );
 const SuperAdminFilesPage = lazy(() =>
   import("./super-admin/SuperAdminFilesPage").then((m) => ({ default: m.SuperAdminFilesPage })),
+);
+const SuperAdminDemoRequestsPage = lazy(() =>
+  import("./super-admin/SuperAdminDemoRequestsPage").then((m) => ({
+    default: m.SuperAdminDemoRequestsPage,
+  })),
+);
+const AzraMarketingPage = lazy(() =>
+  import("./marketing/AzraMarketingPage").then((m) => ({ default: m.AzraMarketingPage })),
 );
 
 function Protected({ children }: { children: JSX.Element }): JSX.Element {
@@ -190,7 +199,16 @@ export function App(): JSX.Element {
               </Suspense>
             }
           />
-          <Route path="/" element={<SystemSelectPage />} />
+          <Route path="/" element={<RootHomePage />} />
+          <Route path="/systems" element={<SystemSelectPage />} />
+          <Route
+            path="/book-demo"
+            element={
+              <Suspense fallback={<div className={screenCenterClass}>Loading…</div>}>
+                <AzraMarketingPage />
+              </Suspense>
+            }
+          />
           <Route
             path="/super-admin"
             element={
@@ -206,6 +224,14 @@ export function App(): JSX.Element {
               element={
                 <Suspense fallback={<RouteFallback />}>
                   <SuperAdminOverviewPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="demos"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <SuperAdminDemoRequestsPage />
                 </Suspense>
               }
             />

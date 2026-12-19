@@ -4,6 +4,8 @@ import {
   licenceReminderResultSchema,
   monthlyLicenceStatusSchema,
   platformAnalyticsSchema,
+  demoSignupListSchema,
+  demoSignupSchema,
   platformPublicInfoSchema,
   platformSettingsSchema,
   platformUserSchema,
@@ -17,9 +19,12 @@ import {
   type LicenceReminderResult,
   type MonthlyLicenceStatus,
   type PlatformAnalytics,
+  type DemoSignup,
+  type DemoSignupList,
   type PlatformPublicInfo,
   type PlatformSettings,
   type PlatformUser,
+  type UpdateDemoSignup,
   type SendLicenceReminders,
   type SystemType,
   type UpdateBusiness,
@@ -51,6 +56,25 @@ async function readJson<T>(res: Response, parse: (json: unknown) => T): Promise<
 export async function fetchPlatformPublicInfo(): Promise<PlatformPublicInfo> {
   const res = await fetch(`${getApiBaseUrl()}/v1/platform/public-info`);
   return readJson(res, (json) => platformPublicInfoSchema.parse(json));
+}
+
+export async function fetchDemoSignups(): Promise<DemoSignupList> {
+  const res = await authFetch("/v1/platform/demo-signups");
+  return readJson(res, (json) => demoSignupListSchema.parse(json));
+}
+
+export async function markDemoSignupsSeen(): Promise<{ unreadCount: number }> {
+  const res = await authFetch("/v1/platform/demo-signups/mark-seen", { method: "POST" });
+  return readJson(res, (json) => json as { unreadCount: number });
+}
+
+export async function updateDemoSignup(id: string, input: UpdateDemoSignup): Promise<DemoSignup> {
+  const res = await authFetch(`/v1/platform/demo-signups/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  return readJson(res, (json) => demoSignupSchema.parse(json));
 }
 
 export async function fetchPlatformAnalytics(): Promise<PlatformAnalytics> {

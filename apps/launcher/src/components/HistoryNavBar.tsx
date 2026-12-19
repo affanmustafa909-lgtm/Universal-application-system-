@@ -7,6 +7,7 @@ import { isSingleSystemEdition } from "../lib/edition";
 import { isSuperAdminClaims } from "../lib/jwt";
 import { SOFTWARE_VENDOR_NAME } from "../lib/productBrand";
 import { fetchBusinessProfile } from "../pops/api/operations";
+import { fetchPlatformPublicInfo } from "../lib/platformApi";
 import {
   isPosFullscreenOpen,
   POS_FULLSCREEN_OPEN_EVENT,
@@ -44,6 +45,12 @@ export function HistoryNavBar(): JSX.Element | null {
     staleTime: 60_000,
     retry: 1,
   });
+  const publicInfo = useQuery({
+    queryKey: ["platform", "public-info"],
+    queryFn: fetchPlatformPublicInfo,
+    staleTime: 30_000,
+    retry: 1,
+  });
 
   const businessName = businessProfile.data?.name?.trim() || "";
   const centerTitle = superAdmin || isSuperAdminArea ? "Super Admin" : businessName || null;
@@ -69,6 +76,11 @@ export function HistoryNavBar(): JSX.Element | null {
   if (posImmersive) return null;
   // Customer QR menu page — no staff chrome.
   if (location.pathname.startsWith("/m/") || location.pathname.startsWith("/r/")) return null;
+  const marketingHome =
+    (location.pathname === "/" || location.pathname === "/book-demo") &&
+    Boolean(publicInfo.data?.marketingEnabled) &&
+    !accessToken;
+  if (marketingHome) return null;
   // ERP shell owns its own top chrome so the left sidebar can start at the top.
   if (inErpShell) return null;
 

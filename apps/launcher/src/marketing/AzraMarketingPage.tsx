@@ -1,0 +1,480 @@
+import { AuthClient } from "@platform/auth-client";
+import {
+  publicDemoSignupResultSchema,
+  type PublicDemoSignupResult,
+} from "@platform/contracts";
+import { useQuery } from "@tanstack/react-query";
+import { FormEvent, useMemo, useState } from "react";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { getApiBaseUrl } from "../lib/apiBase";
+import { decodeAccessToken } from "../lib/jwt";
+import { loggedInHomePath } from "../lib/loggedInHomePath";
+import { fetchPlatformPublicInfo } from "../lib/platformApi";
+import { isPopsRole } from "../pops/lib/roleAccess";
+import { usePopsStore } from "../stores/popsStore";
+import { useSessionStore } from "../stores/sessionStore";
+import { useSystemStore } from "../stores/systemStore";
+import "./azraMarketing.css";
+
+const FEATURES = [
+  {
+    title: "Restaurant POS",
+    copy: "Dine-in, takeaway, delivery, split bills, discounts, and cash drawer — built for a busy counter.",
+    points: ["Fast item search and barcode", "Hold, split, and multi-pay", "Receipt and KOT printing"],
+    image: "/azra-landing/02-pos.png",
+  },
+  {
+    title: "Floor, waiter and tables",
+    copy: "See every table live, send orders from the floor, and keep guest QR calls in one waiter view.",
+    points: ["Halls and table map", "Waiter drafts and transfers", "Guest QR table calls"],
+    image: "/azra-landing/03-tables.png",
+  },
+  {
+    title: "Kitchen Kanban",
+    copy: "Tickets move Received → Preparing → Ready → Done, with SLA colours the kitchen can actually use.",
+    points: ["Station routing", "Priority bump", "Reprint KOT or bill"],
+    image: "/azra-landing/04-kitchen.png",
+  },
+  {
+    title: "QR menu and guest ordering",
+    copy: "Guests scan, browse, and order from the table. The kitchen gets the ticket without a waiter running paper.",
+    points: ["House menu QR", "Per-table ordering", "PIN, geofence, and cooldown"],
+    image: "/azra-landing/06-menu.png",
+  },
+  {
+    title: "Inventory that follows the recipe",
+    copy: "Ingredients, purchase, stock, recipes, waste, and production — POS sales deduct stock automatically.",
+    points: ["Supplier to GRN", "Recipe deduction", "Low-stock alerts"],
+    image: "/azra-landing/07-inventory.png",
+  },
+  {
+    title: "AZRA AI manager",
+    copy: "Ask sales, stock, kitchen, and profit questions in chat or voice. Insights sit on the dashboard, not in a separate tool.",
+    points: ["English, Urdu, Arabic and more", "Permission-gated tools", "Works from any page"],
+    image: "/azra-landing/05-azra-ai.png",
+  },
+];
+
+const PRODUCTS = [
+  { title: "POS + cash drawer", copy: "Counter sales, payments, tax by method, and shift cash in/out." },
+  { title: "Kitchen + printers", copy: "KOT Kanban with routed thermal printing by section." },
+  { title: "Delivery + riders", copy: "Assign riders, track status, and keep delivery charges in POS." },
+  { title: "Reservations", copy: "Pending to seated pipeline, plus a public reservation QR." },
+  { title: "Accounting + HR", copy: "Sales journals, expenses, payroll, attendance, and ledgers." },
+  { title: "FBR / PRA", copy: "Fiscal invoicing modes for Pakistan tax compliance." },
+  { title: "Multi-branch", copy: "Transfers, branch pricing, and consolidated sales." },
+  { title: "AI Camera", copy: "Live occupancy, queue, and floor events on the same platform." },
+  { title: "Reports", copy: "30+ operational and finance reports with Excel export." },
+];
+
+export function AzraMarketingPage(): JSX.Element {
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const demoOpen = params.get("demo") === "1" || location.pathname === "/book-demo";
+  const publicInfo = useQuery({
+    queryKey: ["platform", "public-info"],
+    queryFn: fetchPlatformPublicInfo,
+    staleTime: 30_000,
+  });
+  const phone = publicInfo.data?.marketingPhone;
+  const email = publicInfo.data?.marketingEmail ?? publicInfo.data?.supportEmail;
+
+  function openDemo(): void {
+    const next = new URLSearchParams(params);
+    next.set("demo", "1");
+    setParams(next, { replace: false });
+  }
+  function closeDemo(): void {
+    if (location.pathname === "/book-demo") {
+      navigate("/", { replace: true });
+      return;
+    }
+    const next = new URLSearchParams(params);
+    next.delete("demo");
+    setParams(next, { replace: true });
+  }
+
+  if (publicInfo.isSuccess && !publicInfo.data.marketingEnabled) {
+    return <Navigate to="/?staff=1" replace />;
+  }
+
+  return (
+    <div className="azra-mkt">
+      <div className="azra-topbar">
+        <div>
+          {phone ? <a href={`tel:${phone}`}>{phone}</a> : <span>Azra OS Restaurant System</span>}
+          {email ? (
+            <>
+              {" · "}
+              <a href={`mailto:${email}`}>{email}</a>
+            </>
+          ) : null}
+        </div>
+        <div className="azra-topbar-right">
+          <Link to="/?staff=1">Staff systems</Link>
+          <Link to="/login?role=super_admin">Super Admin</Link>
+        </div>
+      </div>
+
+      <header className="azra-header">
+        <a className="azra-logo" href="#top">
+          Azra
+        </a>
+        <nav className="azra-nav">
+          <a href="#products">Products</a>
+          <a href="#features">Features</a>
+          <a href="#numbers">Why Azra</a>
+          <a href="#stories">Stories</a>
+        </nav>
+        <div className="azra-header-actions">
+          <button type="button" className="azra-btn azra-btn-orange" onClick={openDemo}>
+            Book a Demo
+          </button>
+          <Link className="azra-btn azra-btn-ghost" to="/login?system=restaurant&role=admin">
+            Login
+          </Link>
+        </div>
+      </header>
+
+      <section className="azra-hero" id="top">
+        <div>
+          <span className="azra-kicker">AI-powered restaurant OS</span>
+          <h1>The AI-Powered Platform for Restaurant Growth</h1>
+          <p>
+            Run POS, kitchen, QR ordering, inventory, accounts, HR, and AZRA AI from one system.
+            Book a demo and your restaurant account is created instantly — with login access.
+          </p>
+          <div className="azra-hero-ctas">
+            <button type="button" className="azra-btn azra-btn-orange azra-btn-lg" onClick={openDemo}>
+              Book a Demo
+            </button>
+            <Link className="azra-btn azra-btn-ghost azra-btn-lg" to="/login?system=restaurant&role=admin">
+              Open Azra OS
+            </Link>
+          </div>
+          <div className="azra-pills">
+            {["POS", "Kitchen", "QR menu", "Inventory", "Accounts", "HR", "FBR/PRA", "AZRA AI", "AI Camera"].map(
+              (item) => (
+                <span key={item}>{item}</span>
+              ),
+            )}
+          </div>
+        </div>
+        <div className="azra-hero-shot">
+          <img src="/azra-landing/01-dashboard.png" alt="Azra OS restaurant dashboard" />
+        </div>
+      </section>
+
+      <p className="azra-trust">BUILT FOR RESTAURANTS, CAFES, BBQ, AND MULTI-BRANCH GROUPS</p>
+      <div className="azra-logo-row">
+        {["POS", "KOT", "QR", "Stock", "HR", "Tax"].map((label) => (
+          <div className="azra-logo-chip" key={label}>
+            {label}
+          </div>
+        ))}
+      </div>
+
+      <section className="azra-numbers" id="numbers">
+        <h2>Azra OS in Numbers</h2>
+        <p className="sub">One restaurant operating system for the floor, kitchen, and back office</p>
+        <div className="azra-num-grid">
+          <div>
+            <strong>30+</strong>
+            <span>Reports with Excel export</span>
+          </div>
+          <div>
+            <strong>8</strong>
+            <span>Staff roles with permissions</span>
+          </div>
+          <div>
+            <strong>14 days</strong>
+            <span>Demo access after Book Demo</span>
+          </div>
+          <div>
+            <strong>1 click</strong>
+            <span>Account created from your details</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="azra-section" id="features">
+        <h2>Our Platform</h2>
+        <p className="lead">
+          The same live Azra OS screens your team will use after Book Demo — POS, floor, kitchen, QR,
+          inventory, and AI.
+        </p>
+        {FEATURES.map((feature, index) => (
+          <article className={`azra-feature${index % 2 ? " reverse" : ""}`} key={feature.title}>
+            <div>
+              <h3>{feature.title}</h3>
+              <p>{feature.copy}</p>
+              <ul>
+                {feature.points.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </div>
+            <img src={feature.image} alt={feature.title} />
+          </article>
+        ))}
+      </section>
+
+      <section className="azra-section" id="stories">
+        <h2>Made for real restaurant floors</h2>
+        <p className="lead">Counter, waiter, kitchen, and owner each get the screen they need.</p>
+        <div className="azra-quote-grid">
+          <blockquote className="azra-card azra-quote">
+            “POS, kitchen tickets, and table QR finally sit in one place. The counter is faster and
+            the kitchen sees every order.”
+            <footer>Restaurant owner · dine-in + takeaway</footer>
+          </blockquote>
+          <blockquote className="azra-card azra-quote">
+            “Waiter floor and guest QR calls cut the running around. Reservations and delivery stay
+            on the same system.”
+            <footer>Floor manager · multi-hall restaurant</footer>
+          </blockquote>
+          <blockquote className="azra-card azra-quote">
+            “Stock deducts from recipes, accounts pick up the bills, and AZRA AI answers the daily
+            sales questions.”
+            <footer>Operations lead · growing group</footer>
+          </blockquote>
+        </div>
+      </section>
+
+      <section className="azra-section" id="products">
+        <h2>Our Products</h2>
+        <p className="lead">Everything a restaurant needs, already connected inside Azra OS.</p>
+        <div className="azra-prod-grid">
+          {PRODUCTS.map((product) => (
+            <article className="azra-card" key={product.title}>
+              <h3>{product.title}</h3>
+              <p>{product.copy}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="azra-section">
+        <h2>Perfect ecosystem for restaurants</h2>
+        <p className="lead">Cafes, BBQ, fine dine, food courts, and chains can start from the same demo.</p>
+        <div className="azra-eco-grid">
+          {[
+            ["Restaurants", "Full POS, tables, kitchen, QR, and accounts."],
+            ["Cafes", "Fast counter sales, takeaway, and simple stock."],
+            ["BBQ & fast food", "Kitchen routing, delivery, and rider status."],
+            ["Chains", "Multi-branch transfers, pricing, and consolidated sales."],
+          ].map(([title, copy]) => (
+            <article className="azra-card" key={title}>
+              <h3>{title}</h3>
+              <p>{copy}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="azra-cta-band">
+        <h2>Book a demo. Get Azra OS access now.</h2>
+        <p>Share your restaurant details. We create the account, show the temporary password, and open the system.</p>
+        <button type="button" className="azra-btn azra-btn-orange azra-btn-lg" onClick={openDemo}>
+          Book a Demo
+        </button>
+      </section>
+
+      <footer className="azra-footer">
+        <div>
+          <div className="azra-logo">Azra</div>
+          <p>Restaurant operating system for POS, kitchen, inventory, accounts, and AI.</p>
+        </div>
+        <div>
+          <h4>Product</h4>
+          <a href="#features">Features</a>
+          <a href="#products">Products</a>
+          <Link to="/login?system=restaurant&role=admin">Login</Link>
+        </div>
+        <div>
+          <h4>Start</h4>
+          <button type="button" className="azra-btn azra-btn-orange" onClick={openDemo}>
+            Book a Demo
+          </button>
+        </div>
+        <div>
+          <h4>Contact</h4>
+          {email ? <a href={`mailto:${email}`}>{email}</a> : <p>Use Book a Demo and we will reach you.</p>}
+          {phone ? <a href={`tel:${phone}`}>{phone}</a> : null}
+        </div>
+      </footer>
+      <p className="azra-copy">Azra OS © {new Date().getFullYear()}</p>
+
+      {demoOpen ? <BookDemoModal onClose={closeDemo} /> : null}
+    </div>
+  );
+}
+
+function BookDemoModal({ onClose }: { onClose: () => void }): JSX.Element {
+  const navigate = useNavigate();
+  const setTokens = useSessionStore((s) => s.setTokens);
+  const setSystem = useSystemStore((s) => s.setSystem);
+  const setDisplayRole = usePopsStore((s) => s.setDisplayRole);
+  const [fullName, setFullName] = useState("");
+  const [restaurantName, setRestaurantName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [city, setCity] = useState("");
+  const [branchCount, setBranchCount] = useState("1");
+  const [message, setMessage] = useState("");
+  const [website, setWebsite] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<PublicDemoSignupResult | null>(null);
+
+  const canSubmit = useMemo(
+    () => fullName.trim().length >= 2 && restaurantName.trim().length >= 2 && email.includes("@") && phone.trim().length >= 7,
+    [fullName, restaurantName, email, phone],
+  );
+
+  async function onSubmit(event: FormEvent): Promise<void> {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/v1/public/azra-demo`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName,
+          restaurantName,
+          email,
+          phone,
+          city,
+          branchCount: Number(branchCount) || 1,
+          message,
+          website,
+        }),
+      });
+      const json: unknown = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const messageText =
+          typeof json === "object" && json && "message" in json
+            ? String((json as { message: unknown }).message)
+            : "Could not create your demo account.";
+        throw new Error(Array.isArray(messageText) ? messageText.join(", ") : messageText);
+      }
+      setResult(publicDemoSignupResultSchema.parse(json));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create your demo account.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function enterSystem(): Promise<void> {
+    if (!result) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const auth = new AuthClient({ baseUrl: getApiBaseUrl() });
+      const login = await auth.login(result.email, result.tempPassword);
+      if (login.kind !== "tokens") throw new Error("Please log in with the temporary password.");
+      const claims = decodeAccessToken(login.tokens.accessToken);
+      setTokens(login.tokens.accessToken, login.tokens.refreshToken, claims, result.email);
+      setSystem("restaurant");
+      if (claims.role && isPopsRole(claims.role)) setDisplayRole(claims.role);
+      const home =
+        loggedInHomePath({
+          claims,
+          preferredSystemId: "restaurant",
+          hasBranch: false,
+          displayRole: claims.role,
+        }) ?? "/pops";
+      navigate(home, { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Login failed. Use the password on the login page.");
+      navigate(`/login?system=restaurant&role=admin`, { replace: false });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="azra-modal-back" role="dialog" aria-modal="true" aria-labelledby="azra-demo-title">
+      <div className="azra-modal">
+        <h2 id="azra-demo-title">{result ? "Your Azra OS account is ready" : "Book a Demo"}</h2>
+        <p className="hint">
+          {result
+            ? "Save this temporary password. Super Admin can also see this request."
+            : "Tell us about your restaurant. We create the account and give you Azra OS access immediately."}
+        </p>
+
+        {result ? (
+          <div className="azra-success">
+            <div>
+              Restaurant: <strong>{result.restaurantName}</strong>
+            </div>
+            <div>
+              Login email: <strong>{result.email}</strong>
+            </div>
+            <div>
+              Temporary password:
+              <code>{result.tempPassword}</code>
+            </div>
+            <div>Demo licence: 14 days</div>
+            {error ? <p className="azra-error">{error}</p> : null}
+            <button type="button" className="azra-btn azra-btn-orange" disabled={busy} onClick={() => void enterSystem()}>
+              {busy ? "Opening…" : "Enter Azra OS"}
+            </button>
+            <button type="button" className="azra-btn azra-btn-ghost" onClick={onClose}>
+              Close
+            </button>
+          </div>
+        ) : (
+          <form className="azra-form" onSubmit={(e) => void onSubmit(e)}>
+            <label className="azra-hp">
+              Website
+              <input value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" />
+            </label>
+            <label>
+              Your name
+              <input value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+            </label>
+            <label>
+              Restaurant name
+              <input value={restaurantName} onChange={(e) => setRestaurantName(e.target.value)} required />
+            </label>
+            <div className="azra-form-row">
+              <label>
+                Email
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              </label>
+              <label>
+                Phone / WhatsApp
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} required />
+              </label>
+            </div>
+            <div className="azra-form-row">
+              <label>
+                City
+                <input value={city} onChange={(e) => setCity(e.target.value)} />
+              </label>
+              <label>
+                Branches
+                <input value={branchCount} onChange={(e) => setBranchCount(e.target.value)} inputMode="numeric" />
+              </label>
+            </div>
+            <label>
+              Message
+              <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={3} />
+            </label>
+            {error ? <p className="azra-error">{error}</p> : null}
+            <button type="submit" className="azra-btn azra-btn-orange" disabled={!canSubmit || busy}>
+              {busy ? "Creating account…" : "Create my Azra OS account"}
+            </button>
+            <button type="button" className="azra-btn azra-btn-ghost" onClick={onClose}>
+              Cancel
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -147,6 +147,7 @@ function csvEscape(value: string): string {
 export const SUPER_ADMIN_PAGE_TITLES: Record<string, string> = {
   "/super-admin": "Overview",
   "/super-admin/businesses": "Businesses",
+  "/super-admin/demos": "Demo requests",
   "/super-admin/users": "Users",
   "/super-admin/files": "File Manager",
   "/super-admin/licences": "Licences & modules",

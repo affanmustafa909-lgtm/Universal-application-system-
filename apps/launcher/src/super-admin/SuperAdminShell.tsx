@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { fetchPlatformBusinesses, fetchPlatformSettings, fetchPlatformUsers } from "../lib/platformApi";
+import { fetchDemoSignups, fetchPlatformBusinesses, fetchPlatformSettings, fetchPlatformUsers } from "../lib/platformApi";
 import { useSessionStore } from "../stores/sessionStore";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { pageTitleForPath } from "./superAdminHelpers";
@@ -30,6 +30,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/super-admin", end: true, label: "Overview" },
       { to: "/super-admin/businesses", label: "Businesses" },
+      { to: "/super-admin/demos", label: "Demo requests" },
       { to: "/super-admin/users", label: "Users" },
       { to: "/super-admin/files", label: "Files" },
       { to: "/super-admin/security", label: "Security" },
@@ -80,6 +81,13 @@ export function SuperAdminShell(): JSX.Element {
     queryFn: fetchPlatformUsers,
     staleTime: 60_000,
   });
+  const demos = useQuery({
+    queryKey: ["platform", "demo-signups"],
+    queryFn: fetchDemoSignups,
+    staleTime: 15_000,
+    refetchInterval: 20_000,
+  });
+  const unreadDemos = demos.data?.unreadCount ?? 0;
 
   const supportEmail =
     typeof settings.data?.entries.support_email === "string"
@@ -149,7 +157,9 @@ export function SuperAdminShell(): JSX.Element {
                   className={navLinkClass}
                   onClick={() => setMobileOpen(false)}
                 >
-                  {item.label}
+                  {item.to === "/super-admin/demos" && unreadDemos > 0
+                    ? `${item.label} (${unreadDemos})`
+                    : item.label}
                 </NavLink>
               ))}
             </div>
