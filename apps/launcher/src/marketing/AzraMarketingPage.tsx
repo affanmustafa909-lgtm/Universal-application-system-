@@ -103,8 +103,15 @@ export function AzraMarketingPage(): JSX.Element {
   return (
     <div className="azra-mkt">
       <div className="azra-topbar">
-        <div>
-          {phone ? <a href={`tel:${phone}`}>{phone}</a> : <span>Azra OS Restaurant System</span>}
+        <div className="azra-mantay-chip">
+          <img src="/azra-brand/mantay-mark.png" alt="" />
+          <span>A Product by Mantay AI Consulting</span>
+          {phone ? (
+            <>
+              {" · "}
+              <a href={`tel:${phone}`}>{phone}</a>
+            </>
+          ) : null}
           {email ? (
             <>
               {" · "}
@@ -122,7 +129,7 @@ export function AzraMarketingPage(): JSX.Element {
 
       <header className="azra-header">
         <a className="azra-logo" href="#top">
-          Azra
+          <img src="/azra-brand/azra-lockup-dark.png" alt="Azra OS Restaurant Management System" />
         </a>
         <nav className="azra-nav">
           <a href="#products">Products</a>
@@ -142,7 +149,7 @@ export function AzraMarketingPage(): JSX.Element {
 
       <section className="azra-hero" id="top">
         <div>
-          <span className="azra-kicker">AI-powered restaurant OS</span>
+          <span className="azra-kicker">Serve better. Work smarter. Grow with confidence.</span>
           <h1>The AI-Powered Platform for Restaurant Growth</h1>
           <p>
             Run POS, kitchen, QR ordering, inventory, accounts, HR, and AZRA AI from one system.
@@ -286,8 +293,13 @@ export function AzraMarketingPage(): JSX.Element {
 
       <footer className="azra-footer">
         <div>
-          <div className="azra-logo">Azra</div>
+          <div className="azra-logo">
+            <img src="/azra-brand/azra-lockup-cream.png" alt="Azra OS Restaurant Management System" />
+          </div>
           <p>Restaurant operating system for POS, kitchen, inventory, accounts, and AI.</p>
+          <div className="azra-mantay-foot">
+            <img src="/azra-brand/mantay-logo.png" alt="Mantay AI Consulting" />
+          </div>
         </div>
         <div>
           <h4>Product</h4>
@@ -307,7 +319,7 @@ export function AzraMarketingPage(): JSX.Element {
           {phone ? <a href={`tel:${phone}`}>{phone}</a> : null}
         </div>
       </footer>
-      <p className="azra-copy">Azra OS © {new Date().getFullYear()}</p>
+      <p className="azra-copy">Azra OS © {new Date().getFullYear()} · A Product by Mantay AI Consulting</p>
 
       {demoOpen ? <BookDemoModal onClose={closeDemo} /> : null}
     </div>
