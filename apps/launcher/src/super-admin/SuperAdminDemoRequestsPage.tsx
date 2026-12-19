@@ -42,6 +42,18 @@ export function SuperAdminDemoRequestsPage(): JSX.Element {
     },
   });
 
+  const staffLinksMut = useMutation({
+    mutationFn: (enabled: boolean) =>
+      updatePlatformSettings({
+        entries: { [AZRA_MARKETING_SETTINGS_KEYS.staffLinks]: enabled },
+      }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["platform", "demo-signups"] });
+      await qc.invalidateQueries({ queryKey: ["platform", "settings"] });
+      await qc.invalidateQueries({ queryKey: ["platform", "public-info"] });
+    },
+  });
+
   const seenMut = useMutation({
     mutationFn: markDemoSignupsSeen,
     onSuccess: async () => {
@@ -70,6 +82,7 @@ export function SuperAdminDemoRequestsPage(): JSX.Element {
   }, [filter, list.data?.items]);
 
   const enabled = Boolean(list.data?.marketingEnabled);
+  const staffLinksEnabled = Boolean(list.data?.staffLinksEnabled);
 
   return (
     <div className="space-y-5">
@@ -88,6 +101,28 @@ export function SuperAdminDemoRequestsPage(): JSX.Element {
           onClick={() => toggleMut.mutate(!enabled)}
         >
           {toggleMut.isPending ? "Saving…" : enabled ? "Turn marketing OFF" : "Turn marketing ON"}
+        </button>
+      </div>
+
+      <div className={`${saCardClass} flex flex-wrap items-start justify-between gap-4`}>
+        <div>
+          <h2 className={saHeadingClass}>Staff systems / Super Admin links</h2>
+          <p className={saMutedClass}>
+            These links sit on the public landing top bar. Keep them off for visitors. Turn them on
+            only when staff need a shortcut from the marketing page.
+          </p>
+        </div>
+        <button
+          type="button"
+          className={staffLinksEnabled ? saBtnGhostClass : saBtnPrimaryClass}
+          disabled={staffLinksMut.isPending || list.isLoading}
+          onClick={() => staffLinksMut.mutate(!staffLinksEnabled)}
+        >
+          {staffLinksMut.isPending
+            ? "Saving…"
+            : staffLinksEnabled
+              ? "Hide staff links"
+              : "Show staff links"}
         </button>
       </div>
 

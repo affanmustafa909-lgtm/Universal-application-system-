@@ -79,6 +79,7 @@ export function AzraMarketingPage(): JSX.Element {
   });
   const phone = publicInfo.data?.marketingPhone;
   const email = publicInfo.data?.marketingEmail ?? publicInfo.data?.supportEmail;
+  const showStaffLinks = Boolean(publicInfo.data?.marketingStaffLinks);
 
   function openDemo(): void {
     const next = new URLSearchParams(params);
@@ -111,10 +112,12 @@ export function AzraMarketingPage(): JSX.Element {
             </>
           ) : null}
         </div>
-        <div className="azra-topbar-right">
-          <Link to="/?staff=1">Staff systems</Link>
-          <Link to="/login?role=super_admin">Super Admin</Link>
-        </div>
+        {showStaffLinks ? (
+          <div className="azra-topbar-right">
+            <Link to="/?staff=1">Staff systems</Link>
+            <Link to="/login?role=super_admin">Super Admin</Link>
+          </div>
+        ) : null}
       </div>
 
       <header className="azra-header">
