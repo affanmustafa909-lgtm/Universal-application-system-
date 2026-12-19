@@ -74,7 +74,19 @@ export function SuperAdminDemoRequestsPage(): JSX.Element {
     const items = list.data?.items ?? [];
     if (!q) return items;
     return items.filter((row) =>
-      [row.fullName, row.restaurantName, row.email, row.phone, row.city ?? ""]
+      [
+        row.fullName,
+        row.restaurantName,
+        row.email,
+        row.phone,
+        row.city ?? "",
+        row.country ?? "",
+        row.address ?? "",
+        row.roleTitle ?? "",
+        row.restaurantType ?? "",
+        row.currentSystem ?? "",
+        row.interests ?? "",
+      ]
         .join(" ")
         .toLowerCase()
         .includes(q),
@@ -200,13 +212,33 @@ function DemoRow({
       </td>
       <td className="px-3 py-3 align-top">
         <div className="font-semibold text-slate-900 dark:text-white">{row.restaurantName}</div>
-        <div className="text-slate-500">{row.fullName}</div>
-        {row.city ? <div className="text-xs text-slate-400">{row.city}</div> : null}
+        <div className="text-slate-500">
+          {row.fullName}
+          {row.roleTitle ? ` · ${row.roleTitle}` : ""}
+        </div>
+        <div className="text-xs text-slate-400">
+          {[row.restaurantType, row.city, row.country].filter(Boolean).join(" · ")}
+        </div>
+        {row.address ? <div className="text-xs text-slate-400">{row.address}</div> : null}
+        <div className="mt-1 text-xs text-slate-500">
+          {[
+            row.branchCount != null ? `${row.branchCount} branch${row.branchCount === 1 ? "" : "es"}` : null,
+            row.tableCount != null ? `${row.tableCount} tables` : null,
+            row.staffCount != null ? `${row.staffCount} staff` : null,
+            row.currentSystem,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </div>
+        {row.interests ? <div className="mt-1 text-xs text-slate-500">Wants: {row.interests}</div> : null}
         {row.message ? <div className="mt-1 text-xs text-slate-500">{row.message}</div> : null}
       </td>
       <td className="px-3 py-3 align-top">
         <div>{row.email}</div>
         <div className="text-slate-500">{row.phone}</div>
+        {row.preferredContact ? (
+          <div className="text-xs text-slate-400">Prefers {row.preferredContact}</div>
+        ) : null}
       </td>
       <td className="px-3 py-3 align-top">
         <code className="rounded bg-slate-100 px-2 py-1 text-xs dark:bg-white/10">

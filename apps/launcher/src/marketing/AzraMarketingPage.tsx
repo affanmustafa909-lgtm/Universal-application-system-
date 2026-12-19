@@ -314,22 +314,60 @@ export function AzraMarketingPage(): JSX.Element {
   );
 }
 
+const ROLE_OPTIONS = ["Owner", "Partner", "Manager", "Accountant", "Other"];
+const RESTAURANT_TYPES = ["Restaurant", "Cafe", "BBQ / Fast food", "Cloud kitchen", "Chain", "Other"];
+const CURRENT_SYSTEMS = ["None / new restaurant", "Paper / Excel", "Other POS", "Already using Azra OS"];
+const CONTACT_OPTIONS = ["WhatsApp", "Call", "Email"];
+const INTEREST_OPTIONS = [
+  "POS",
+  "Kitchen",
+  "QR menu",
+  "Inventory",
+  "Accounts",
+  "HR",
+  "FBR / PRA",
+  "AZRA AI",
+  "AI Camera",
+];
+
+function optionalCount(value: string): number | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const n = Number(trimmed);
+  return Number.isFinite(n) ? n : undefined;
+}
+
 function BookDemoModal({ onClose }: { onClose: () => void }): JSX.Element {
   const navigate = useNavigate();
   const setTokens = useSessionStore((s) => s.setTokens);
   const setSystem = useSystemStore((s) => s.setSystem);
   const setDisplayRole = usePopsStore((s) => s.setDisplayRole);
   const [fullName, setFullName] = useState("");
+  const [roleTitle, setRoleTitle] = useState("Owner");
   const [restaurantName, setRestaurantName] = useState("");
+  const [restaurantType, setRestaurantType] = useState("Restaurant");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [preferredContact, setPreferredContact] = useState("WhatsApp");
   const [city, setCity] = useState("");
+  const [country, setCountry] = useState("Pakistan");
+  const [address, setAddress] = useState("");
   const [branchCount, setBranchCount] = useState("1");
+  const [tableCount, setTableCount] = useState("");
+  const [staffCount, setStaffCount] = useState("");
+  const [currentSystem, setCurrentSystem] = useState("None / new restaurant");
+  const [interests, setInterests] = useState<string[]>(["POS", "Kitchen"]);
   const [message, setMessage] = useState("");
   const [website, setWebsite] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PublicDemoSignupResult | null>(null);
+
+  function toggleInterest(value: string): void {
+    setInterests((current) =>
+      current.includes(value) ? current.filter((item) => item !== value) : [...current, value],
+    );
+  }
 
   const canSubmit = useMemo(
     () => fullName.trim().length >= 2 && restaurantName.trim().length >= 2 && email.includes("@") && phone.trim().length >= 7,
@@ -346,11 +384,20 @@ function BookDemoModal({ onClose }: { onClose: () => void }): JSX.Element {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           fullName,
+          roleTitle,
           restaurantName,
+          restaurantType,
           email,
           phone,
+          preferredContact,
           city,
+          country,
+          address,
           branchCount: Number(branchCount) || 1,
+          tableCount: optionalCount(tableCount),
+          staffCount: optionalCount(staffCount),
+          currentSystem,
+          interests,
           message,
           website,
         }),
@@ -436,14 +483,38 @@ function BookDemoModal({ onClose }: { onClose: () => void }): JSX.Element {
               Website
               <input value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" />
             </label>
-            <label>
-              Your name
-              <input value={fullName} onChange={(e) => setFullName(e.target.value)} required />
-            </label>
-            <label>
-              Restaurant name
-              <input value={restaurantName} onChange={(e) => setRestaurantName(e.target.value)} required />
-            </label>
+            <div className="azra-form-row">
+              <label>
+                Your name
+                <input value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+              </label>
+              <label>
+                Your role
+                <select value={roleTitle} onChange={(e) => setRoleTitle(e.target.value)}>
+                  {ROLE_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="azra-form-row">
+              <label>
+                Restaurant name
+                <input value={restaurantName} onChange={(e) => setRestaurantName(e.target.value)} required />
+              </label>
+              <label>
+                Restaurant type
+                <select value={restaurantType} onChange={(e) => setRestaurantType(e.target.value)}>
+                  {RESTAURANT_TYPES.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
             <div className="azra-form-row">
               <label>
                 Email
@@ -454,15 +525,68 @@ function BookDemoModal({ onClose }: { onClose: () => void }): JSX.Element {
                 <input value={phone} onChange={(e) => setPhone(e.target.value)} required />
               </label>
             </div>
+            <label>
+              Preferred contact
+              <select value={preferredContact} onChange={(e) => setPreferredContact(e.target.value)}>
+                {CONTACT_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className="azra-form-row">
               <label>
                 City
                 <input value={city} onChange={(e) => setCity(e.target.value)} />
               </label>
               <label>
+                Country
+                <input value={country} onChange={(e) => setCountry(e.target.value)} />
+              </label>
+            </div>
+            <label>
+              Address
+              <input value={address} onChange={(e) => setAddress(e.target.value)} />
+            </label>
+            <div className="azra-form-row-3">
+              <label>
                 Branches
                 <input value={branchCount} onChange={(e) => setBranchCount(e.target.value)} inputMode="numeric" />
               </label>
+              <label>
+                Tables
+                <input value={tableCount} onChange={(e) => setTableCount(e.target.value)} inputMode="numeric" />
+              </label>
+              <label>
+                Staff
+                <input value={staffCount} onChange={(e) => setStaffCount(e.target.value)} inputMode="numeric" />
+              </label>
+            </div>
+            <label>
+              Current system
+              <select value={currentSystem} onChange={(e) => setCurrentSystem(e.target.value)}>
+                {CURRENT_SYSTEMS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div>
+              <div className="azra-interest-label">What do you want to use?</div>
+              <div className="azra-interest-grid">
+                {INTEREST_OPTIONS.map((option) => (
+                  <label key={option}>
+                    <input
+                      type="checkbox"
+                      checked={interests.includes(option)}
+                      onChange={() => toggleInterest(option)}
+                    />
+                    {option}
+                  </label>
+                ))}
+              </div>
             </div>
             <label>
               Message
