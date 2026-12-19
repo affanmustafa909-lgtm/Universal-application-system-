@@ -92,17 +92,17 @@ html[data-theme="dark"] .dist-drawer-backdrop {
 
 /* Ensure restaurant/default light tokens stay dark-on-light (CSS vars, not only Tailwind). */
 html[data-theme="light"]:not([data-erp="ice-cream-bar"]) {
-  --ink: #172033;
-  --muted: #475569;
-  --bg: #f8fafc;
+  --ink: #202824;
+  --muted: #5c675f;
+  --bg: #f7f5ef;
   --card: #ffffff;
-  --line: #d9e1ea;
+  --line: #e4dcc8;
   --sidebar: #ffffff;
-  --sidebar-fg: #172033;
-  --sidebar-muted: #64748b;
-  --sidebar-line: #d9e1ea;
-  --brand-cream: #fff7e6;
-  --brand-peach: #fbbf24;
+  --sidebar-fg: #202824;
+  --sidebar-muted: #5c675f;
+  --sidebar-line: #e4dcc8;
+  --brand-cream: #f7f5ef;
+  --brand-peach: #d4b07f;
 }
 
 /* Main panes always inherit readable ink when children omit a color class */
@@ -476,7 +476,7 @@ html[data-theme="light"] textarea[class*="bg-slate"] {
 html[data-theme="light"] .bg-amber-500\/10,
 html[data-theme="light"] .bg-amber-500\/15,
 html[data-theme="light"] .bg-amber-500\/20 {
-  background-color: #fcd34d !important;
+  background-color: rgb(200 164 93 / 0.22) !important;
 }
 
 /* Amber pills with light text — force readable contrast */
@@ -492,9 +492,9 @@ html[data-theme="light"] .bg-amber-500\/20.text-white {
 
 /* Status badges */
 html[data-theme="light"] [data-badge-tone="warning"] {
-  background-color: #fcd34d !important;
-  color: #451a03 !important;
-  --tw-ring-color: rgb(146 64 14 / 0.45) !important;
+  background-color: #c8a45d !important;
+  color: #153024 !important;
+  --tw-ring-color: rgb(21 48 36 / 0.35) !important;
 }
 
 html[data-theme="light"] [data-badge-tone="success"] {
@@ -523,7 +523,7 @@ html[data-theme="light"] [data-badge-tone="neutral"] {
 
 html[data-theme="light"] .bg-amber-100,
 html[data-theme="light"] .bg-amber-200 {
-  background-color: #fcd34d !important;
+  background-color: #e6d2a3 !important;
 }
 
 html[data-theme="light"] .bg-amber-100.text-amber-900,
@@ -532,8 +532,8 @@ html[data-theme="light"] .bg-amber-200.text-amber-950 {
 }
 
 html[data-theme="light"] .bg-amber-500 {
-  background-color: #f59e0b !important;
-  color: #172033 !important;
+  background-color: #c8a45d !important;
+  color: #153024 !important;
 }
 
 html[data-theme="light"] .bg-emerald-100 {
@@ -578,14 +578,14 @@ html[data-theme="light"] .bg-emerald-500\/15 [class*="text-emerald-"] {
 html[data-theme="light"] .bg-amber-500\/10,
 html[data-theme="light"] .bg-amber-500\/15,
 html[data-theme="light"] .bg-amber-500\/20 {
-  color: #78350f !important;
+  color: #153024 !important;
 }
 
 html[data-theme="light"] .bg-amber-500\/10 .text-white,
 html[data-theme="light"] .bg-amber-500\/15 .text-white,
 html[data-theme="light"] .bg-amber-500\/10 [class*="text-amber-"],
 html[data-theme="light"] .bg-amber-500\/15 [class*="text-amber-"] {
-  color: #78350f !important;
+  color: #153024 !important;
 }
 
 html[data-theme="light"] .bg-red-500\/10,

@@ -18,8 +18,8 @@ export function VendorBrandMark({ className = "", compact = false }: Props): JSX
       <p
         className={
           compact
-            ? "text-[11px] font-extrabold uppercase tracking-[0.14em] text-amber-800 dark:text-amber-300 [.pops-force-dark_&]:text-amber-300"
-            : "text-[13px] font-extrabold uppercase tracking-[0.16em] text-amber-800 dark:text-amber-300 [.pops-force-dark_&]:text-amber-300"
+            ? "text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#153024] dark:text-[#C8A45D] [.pops-force-dark_&]:text-[#C8A45D]"
+            : "text-[13px] font-extrabold uppercase tracking-[0.16em] text-[#153024] dark:text-[#C8A45D] [.pops-force-dark_&]:text-[#C8A45D]"
         }
       >
         {SOFTWARE_VENDOR_NAME}

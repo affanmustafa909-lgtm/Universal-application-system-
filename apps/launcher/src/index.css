@@ -4,27 +4,27 @@
 
 @layer base {
   :root {
-    --brand: #f59e0b;
-    --brand-dark: #d97706;
-    --brand-fg: #172033;
-    --brand-yellow: #fbbf24;
-    --brand-peach: #fbbf24;
-    --brand-cream: #fff7e6;
-    --brand-mint: #059669;
-    --brand-sage: #64748b;
-    --bg: #f8fafc;
+    --brand: #153024;
+    --brand-dark: #0b2921;
+    --brand-fg: #f5f0e1;
+    --brand-yellow: #c8a45d;
+    --brand-peach: #d4b07f;
+    --brand-cream: #f7f5ef;
+    --brand-mint: #1f4a38;
+    --brand-sage: #5c675f;
+    --bg: #f7f5ef;
     --card: #ffffff;
-    --ink: #172033;
-    --muted: #64748b;
-    --line: #d9e1ea;
+    --ink: #202824;
+    --muted: #5c675f;
+    --line: #e4dcc8;
     --sidebar: #ffffff;
-    --sidebar-fg: #172033;
-    --sidebar-muted: #64748b;
-    --sidebar-line: #d9e1ea;
+    --sidebar-fg: #202824;
+    --sidebar-muted: #5c675f;
+    --sidebar-line: #e4dcc8;
     --nav-active: var(--brand);
     --nav-active-fg: var(--brand-fg);
-    --pos-accent: var(--brand);
-    --pos-accent-fg: var(--brand-fg);
+    --pos-accent: var(--brand-yellow);
+    --pos-accent-fg: #153024;
     --success: #059669;
     --success-fg: #ffffff;
     --danger: #dc2626;
@@ -262,14 +262,14 @@
   /* Default dark tokens for all ERPs except ice-cream (which has its own scoop palettes). */
   html[data-theme="dark"]:not([data-erp="ice-cream-bar"]),
   html.dark:not([data-erp="ice-cream-bar"]) {
-    --brand: #fbbf24;
-    --brand-dark: #fcd34d;
-    --brand-fg: #0f172a;
-    --brand-yellow: #fbbf24;
-    --brand-peach: #334155;
-    --brand-cream: #1e293b;
-    --brand-mint: #34d399;
-    --brand-sage: #94a3b8;
+    --brand: #c8a45d;
+    --brand-dark: #d4b07f;
+    --brand-fg: #0b2921;
+    --brand-yellow: #c8a45d;
+    --brand-peach: #1f4a38;
+    --brand-cream: #153024;
+    --brand-mint: #8fbf9f;
+    --brand-sage: #c9d4cc;
     --bg: #0b1220;
     --card: #111827;
     --ink: #e5eefb;
@@ -279,10 +279,10 @@
     --sidebar-fg: #e5eefb;
     --sidebar-muted: #94a3b8;
     --sidebar-line: #1e293b;
-    --nav-active: #f59e0b;
-    --nav-active-fg: #0f172a;
-    --pos-accent: #fbbf24;
-    --pos-accent-fg: #0f172a;
+    --nav-active: #c8a45d;
+    --nav-active-fg: #0b2921;
+    --pos-accent: #c8a45d;
+    --pos-accent-fg: #0b2921;
     --success: #34d399;
     --success-fg: #0b1220;
     --danger: #f87171;
@@ -311,15 +311,15 @@
   }
 
   html[data-theme="light"]:not([data-erp="ice-cream-bar"]) {
-    --ink: #172033;
-    --muted: #475569;
-    --bg: #f8fafc;
+    --ink: #202824;
+    --muted: #5c675f;
+    --bg: #f7f5ef;
     --card: #ffffff;
-    --line: #d9e1ea;
+    --line: #e4dcc8;
     --sidebar: #ffffff;
-    --sidebar-fg: #172033;
-    --sidebar-muted: #64748b;
-    --sidebar-line: #d9e1ea;
+    --sidebar-fg: #202824;
+    --sidebar-muted: #5c675f;
+    --sidebar-line: #e4dcc8;
   }
 
   html[data-theme="light"] body,

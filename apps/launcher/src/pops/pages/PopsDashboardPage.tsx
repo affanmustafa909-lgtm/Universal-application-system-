@@ -348,7 +348,7 @@ export function PopsDashboardPage(): JSX.Element {
             type="button"
             className={`shrink-0 rounded-md border px-2.5 py-1 text-[10px] font-semibold ${
               fromDate === todayKey && toDate === todayKey && !fromTime && !toTime
-                ? "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200"
+                ? "border-[color:var(--brand)]/40 bg-[color:var(--brand)]/10 text-[color:var(--brand)] dark:text-[color:var(--brand-yellow)]"
                 : "border-[var(--line)] text-[color:var(--muted)] hover:bg-[var(--brand-cream)] dark:border-slate-600 dark:text-slate-300"
             }`}
             onClick={() => {

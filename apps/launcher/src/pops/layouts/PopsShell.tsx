@@ -211,11 +211,15 @@ export function PopsShell(): JSX.Element {
   const brandBlock = (
     <div className="flex min-w-0 items-center gap-3">
       <div
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${system.gradientClass} text-base font-extrabold text-slate-950 shadow-md`}
+        className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br ${system.gradientClass} text-base font-extrabold text-[#F5F0E1] shadow-md`}
         title={brandTitle}
         aria-hidden
       >
-        {brandLetter}
+        {system.id === "restaurant" ? (
+          <img src="/azra-brand/azra-icon.png" alt="" className="h-full w-full object-cover" />
+        ) : (
+          brandLetter
+        )}
       </div>
       <div className="min-w-0">
         <div
@@ -227,7 +231,7 @@ export function PopsShell(): JSX.Element {
         <div className={`mt-0.5 truncate text-[10px] font-semibold uppercase tracking-[0.14em] ${system.accentClass}`}>
           {system.name}
         </div>
-        <div className="mt-0.5 truncate text-[10px] font-bold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-300">
+        <div className="mt-0.5 truncate text-[10px] font-bold uppercase tracking-[0.18em] text-[#8E6F43] dark:text-[#C8A45D]">
           {SOFTWARE_VENDOR_NAME}
         </div>
       </div>
