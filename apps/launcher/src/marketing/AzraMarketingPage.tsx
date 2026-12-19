@@ -14,6 +14,7 @@ import { isPopsRole } from "../pops/lib/roleAccess";
 import { usePopsStore } from "../stores/popsStore";
 import { useSessionStore } from "../stores/sessionStore";
 import { useSystemStore } from "../stores/systemStore";
+import { AzraHeroHub } from "./AzraHeroHub";
 import "./azraMarketing.css";
 
 const FEATURES = [
@@ -162,17 +163,8 @@ export function AzraMarketingPage(): JSX.Element {
               Open Azra OS
             </Link>
           </div>
-          <div className="azra-pills">
-            {["POS", "Kitchen", "QR menu", "Inventory", "Accounts", "HR", "AZRA AI", "AI Camera"].map(
-              (item) => (
-                <span key={item}>{item}</span>
-              ),
-            )}
-          </div>
         </div>
-        <div className="azra-hero-shot">
-          <img src="/azra-landing/01-dashboard.png" alt="Azra OS restaurant dashboard" />
-        </div>
+        <AzraHeroHub />
       </section>
 
       <p className="azra-trust">BUILT FOR RESTAURANTS, CAFES, BBQ, AND MULTI-BRANCH GROUPS</p>
