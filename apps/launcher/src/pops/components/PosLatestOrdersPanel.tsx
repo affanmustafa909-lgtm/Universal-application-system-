@@ -727,7 +727,7 @@ export function PosLatestOrdersPanel({
               )}
               <div className={`${embedded ? "" : "mt-0.5 "}text-[10px] text-[var(--muted)]`}>
                 Select bill → <kbd className="rounded bg-[var(--brand-cream)] px-1 text-[var(--brand-dark)] dark:bg-slate-800 dark:text-amber-300">P</kbd> quick
-                print · Close = PRA
+                print{praFakeEnabled || praRealEnabled ? " · Close = PRA" : ""}
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">

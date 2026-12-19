@@ -12,6 +12,10 @@ import { AccountingError, AccountingLoading, StatCard } from "./AccountingUi";
 import { AccountingFlowBanner } from "./AccountingFlowBanner";
 import { mutedClass, panelClass, panelTitleClass } from "../../../lib/themeClasses";
 import { IconSparkles } from "../../../components/restaurantAiIcons";
+import {
+  isTaxAuthorityEnabled,
+  useTaxAuthorityFeatures,
+} from "../../../hooks/useTaxAuthorityFeatures";
 
 type ModuleLink = {
   to: string;
@@ -93,6 +97,8 @@ export function AccountingDashboardPage(): JSX.Element {
   const { format: formatMoney } = useCurrency();
   const systemId = useActiveSystemId();
   const isRestaurantFamily = systemId === "restaurant" || systemId === "ice-cream-bar";
+  const taxFeatures = useTaxAuthorityFeatures();
+  const taxEnabled = isTaxAuthorityEnabled(taxFeatures.data);
 
   const dashboardQuery = useQuery({
     queryKey: ["accounting", "dashboard", branch?.code],
@@ -138,10 +144,11 @@ export function AccountingDashboardPage(): JSX.Element {
 
   const moduleGroups = MODULE_GROUPS.map((group) => ({
     ...group,
-    items:
-      group.title === "Tax, payroll & reports" && !isRestaurantFamily
-        ? group.items.filter((i) => i.to !== "/pops/accounting/payroll")
-        : group.items,
+    items: group.items.filter((item) => {
+      if (item.to === "/pops/tax" && !taxEnabled) return false;
+      if (item.to === "/pops/accounting/payroll" && !isRestaurantFamily) return false;
+      return true;
+    }),
   }));
 
   const financeInsights = (aiInsightsQuery.data?.cards ?? [])

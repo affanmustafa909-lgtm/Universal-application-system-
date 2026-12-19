@@ -332,9 +332,16 @@ export function SettingsPage(): JSX.Element {
   const systemId = useActiveSystemId();
   const restaurantUi = isRestaurantFamilySystem(systemId);
   const systemName = getBusinessSystem(systemId).shortName;
+  const taxFeatures = useTaxAuthorityFeatures();
+  const taxUnlockedBySuperAdmin = isTaxAuthorityEnabled(taxFeatures.data);
   const visibleTabs = useMemo(
-    () => SETTINGS_TABS.filter((t) => !t.restaurantOnly || restaurantUi),
-    [restaurantUi],
+    () =>
+      SETTINGS_TABS.filter(
+        (t) =>
+          (!t.restaurantOnly || restaurantUi) &&
+          (t.id !== "tax-authority" || taxUnlockedBySuperAdmin),
+      ),
+    [restaurantUi, taxUnlockedBySuperAdmin],
   );
   const tabFromUrl = searchParams.get("tab") as SettingsTabId | null;
   const activeTab: SettingsTabId = visibleTabs.some((t) => t.id === tabFromUrl)
@@ -377,8 +384,6 @@ export function SettingsPage(): JSX.Element {
     window.addEventListener(UI_SPACING_CHANGED_EVENT, onSpacingChanged);
     return () => window.removeEventListener(UI_SPACING_CHANGED_EVENT, onSpacingChanged);
   }, []);
-  const taxFeatures = useTaxAuthorityFeatures();
-  const taxUnlockedBySuperAdmin = isTaxAuthorityEnabled(taxFeatures.data);
   const aiCameraFeatures = useAiCameraFeatures();
   const aiCameraUnlockedBySuperAdmin = isAiCameraMonitoringAllowed(aiCameraFeatures.data);
 
@@ -549,7 +554,7 @@ export function SettingsPage(): JSX.Element {
       <div className="space-y-6">
         <PageHeader
           title="Settings"
-          subtitle="Select a branch for POS charges, or manage FBR / PRA for the business below."
+          subtitle="Select a branch for POS charges."
         />
         {notice ? (
           <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-200">
@@ -572,16 +577,7 @@ export function SettingsPage(): JSX.Element {
               setTaxError(m);
             }}
           />
-        ) : canManageTaxFeatures ? (
-          <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">
-            FBR / PRA Settings appear here only after the platform Super Admin enables FBR, FPRA, or Real PRA for this business.
-          </p>
-        ) : (
-          <p className="text-sm text-slate-500">
-            Ask an Admin to manage FBR / FPRA / Real PRA in Settings (after Super Admin unlocks
-            tax for this business).
-          </p>
-        )}
+        ) : null}
 
         {restaurantUi && showAiCameraToggles ? (
           <AiCameraMonitoringSettingsPanel

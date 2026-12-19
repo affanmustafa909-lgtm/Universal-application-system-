@@ -2085,7 +2085,9 @@ export function PosPage(): JSX.Element {
         setCloseAfterPayBillId(bill.id);
         setPrintNotice({
           tone: "success",
-          message: `${modeLabel} paid — ${bill.billRef}.${kotHint} Closing with PRA invoice…`,
+          message: `${modeLabel} paid — ${bill.billRef}.${kotHint}${
+            praFeatureActive ? " Closing with PRA invoice…" : " Closing order…"
+          }`,
         });
         const phone = phoneFromBillNotes(bill.notes);
         if (phone || mode === "delivery") {

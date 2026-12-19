@@ -61,7 +61,6 @@ const PRODUCTS = [
   { title: "Delivery + riders", copy: "Assign riders, track status, and keep delivery charges in POS." },
   { title: "Reservations", copy: "Pending to seated pipeline, plus a public reservation QR." },
   { title: "Accounting + HR", copy: "Sales journals, expenses, payroll, attendance, and ledgers." },
-  { title: "FBR / PRA", copy: "Fiscal invoicing modes for Pakistan tax compliance." },
   { title: "Multi-branch", copy: "Transfers, branch pricing, and consolidated sales." },
   { title: "AI Camera", copy: "Live occupancy, queue, and floor events on the same platform." },
   { title: "Reports", copy: "30+ operational and finance reports with Excel export." },
@@ -164,7 +163,7 @@ export function AzraMarketingPage(): JSX.Element {
             </Link>
           </div>
           <div className="azra-pills">
-            {["POS", "Kitchen", "QR menu", "Inventory", "Accounts", "HR", "FBR/PRA", "AZRA AI", "AI Camera"].map(
+            {["POS", "Kitchen", "QR menu", "Inventory", "Accounts", "HR", "AZRA AI", "AI Camera"].map(
               (item) => (
                 <span key={item}>{item}</span>
               ),
@@ -178,7 +177,7 @@ export function AzraMarketingPage(): JSX.Element {
 
       <p className="azra-trust">BUILT FOR RESTAURANTS, CAFES, BBQ, AND MULTI-BRANCH GROUPS</p>
       <div className="azra-logo-row">
-        {["POS", "KOT", "QR", "Stock", "HR", "Tax"].map((label) => (
+        {["POS", "KOT", "QR", "Stock", "HR", "AI"].map((label) => (
           <div className="azra-logo-chip" key={label}>
             {label}
           </div>
@@ -337,7 +336,6 @@ const INTEREST_OPTIONS = [
   "Inventory",
   "Accounts",
   "HR",
-  "FBR / PRA",
   "AZRA AI",
   "AI Camera",
 ];
