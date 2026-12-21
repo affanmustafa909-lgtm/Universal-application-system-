@@ -19,6 +19,12 @@ import "./azraMarketing.css";
 
 const FEATURES = [
   {
+    title: "Operations dashboard",
+    copy: "Live sales, open tickets, kitchen queue, stock alerts, and finance in one owner view.",
+    points: ["Today and 7-day sales", "Active kitchen orders", "Cash, profit, and AI insights"],
+    image: "/azra-landing/01-dashboard.png",
+  },
+  {
     title: "Restaurant POS",
     copy: "Dine-in, takeaway, delivery, split bills, discounts, and cash drawer — built for a busy counter.",
     points: ["Fast item search and barcode", "Hold, split, and multi-pay", "Receipt and KOT printing"],
@@ -28,7 +34,7 @@ const FEATURES = [
     title: "Floor, waiter and tables",
     copy: "See every table live, send orders from the floor, and keep guest QR calls in one waiter view.",
     points: ["Halls and table map", "Waiter drafts and transfers", "Guest QR table calls"],
-    image: "/azra-landing/03-tables.png",
+    image: "/azra-landing/10-waiter.png",
   },
   {
     title: "Kitchen Kanban",
@@ -43,10 +49,46 @@ const FEATURES = [
     image: "/azra-landing/06-menu.png",
   },
   {
+    title: "Orders and bills",
+    copy: "Every paid bill, open kitchen ticket, and delivery order stays searchable for the shift.",
+    points: ["Paid and open tickets", "Service and payment totals", "Reprint or change table"],
+    image: "/azra-landing/15-orders.png",
+  },
+  {
     title: "Inventory that follows the recipe",
     copy: "Ingredients, purchase, stock, recipes, waste, and production — POS sales deduct stock automatically.",
     points: ["Supplier to GRN", "Recipe deduction", "Low-stock alerts"],
     image: "/azra-landing/07-inventory.png",
+  },
+  {
+    title: "Delivery and riders",
+    copy: "Assign riders, track delivery charges, and keep rider records on the same branch.",
+    points: ["Rider directory", "Delivery charges in POS", "Order status by rider"],
+    image: "/azra-landing/16-delivery.png",
+  },
+  {
+    title: "Reservations",
+    copy: "Pending to seated pipeline, table assignment, and a public reservation QR.",
+    points: ["Confirm, check in, seat", "Party size and notes", "Public booking QR"],
+    image: "/azra-landing/17-reservations.png",
+  },
+  {
+    title: "Accounting",
+    copy: "Sales journals, expenses, ledgers, cash, and day close from the same POS bills.",
+    points: ["Weekly and monthly sales", "Cash and bank", "Finance modules in one place"],
+    image: "/azra-landing/12-accounting.png",
+  },
+  {
+    title: "HR and payroll",
+    copy: "Employees, attendance, payroll, duties, and salary slips for the restaurant team.",
+    points: ["Staff directory", "Daily attendance", "Payroll and slips"],
+    image: "/azra-landing/13-hr.png",
+  },
+  {
+    title: "Reports",
+    copy: "30+ operational and finance reports with Excel export for sales, kitchen, stock, and cash.",
+    points: ["Period sales and profit", "Expense and cash pulse", "Kitchen and inventory reports"],
+    image: "/azra-landing/14-reports.png",
   },
   {
     title: "AZRA AI manager",
@@ -57,17 +99,17 @@ const FEATURES = [
 ];
 
 const PRODUCTS = [
-  { title: "POS + cash drawer", copy: "Counter sales, payments, tax by method, and shift cash in/out." },
-  { title: "Kitchen + printers", copy: "KOT Kanban with routed thermal printing by section." },
-  { title: "Delivery + riders", copy: "Assign riders, track status, and keep delivery charges in POS." },
-  { title: "Reservations", copy: "Pending to seated pipeline, plus a public reservation QR." },
-  { title: "Accounting", copy: "Sales journals, expenses, ledgers, cash, and day close." },
-  { title: "HR", copy: "Employees, attendance, payroll, duties, and salary slips." },
-  { title: "Multi-branch", copy: "Transfers, branch pricing, and consolidated sales." },
-  { title: "AI Camera", copy: "Live occupancy, queue, and floor events on the same platform." },
-  { title: "Reports", copy: "30+ operational and finance reports with Excel export." },
-  { title: "AZRA AI", copy: "Ask sales, stock, kitchen, and profit questions from live restaurant data." },
-  { title: "AI assistance", copy: "Chat or voice help on any page, with permission-gated answers for each role." },
+  { title: "POS + cash drawer", copy: "Counter sales, payments, tax by method, and shift cash in/out.", image: "/azra-landing/02-pos.png" },
+  { title: "Kitchen + printers", copy: "KOT Kanban with routed thermal printing by section.", image: "/azra-landing/04-kitchen.png" },
+  { title: "Delivery + riders", copy: "Assign riders, track status, and keep delivery charges in POS.", image: "/azra-landing/16-delivery.png" },
+  { title: "Reservations", copy: "Pending to seated pipeline, plus a public reservation QR.", image: "/azra-landing/17-reservations.png" },
+  { title: "Accounting", copy: "Sales journals, expenses, ledgers, cash, and day close.", image: "/azra-landing/12-accounting.png" },
+  { title: "HR", copy: "Employees, attendance, payroll, duties, and salary slips.", image: "/azra-landing/13-hr.png" },
+  { title: "Multi-branch", copy: "Transfers, branch pricing, and consolidated sales.", image: "/azra-landing/20-multi-branch.png" },
+  { title: "AI Camera", copy: "Live occupancy, queue, and floor events on the same platform.", image: "/azra-landing/08-ai-camera-dashboard.png" },
+  { title: "Reports", copy: "30+ operational and finance reports with Excel export.", image: "/azra-landing/14-reports.png" },
+  { title: "AZRA AI", copy: "Ask sales, stock, kitchen, and profit questions from live restaurant data.", image: "/azra-landing/05-azra-ai.png" },
+  { title: "AI assistance", copy: "Chat or voice help on any page, with permission-gated answers for each role.", image: "/azra-landing/01-dashboard.png" },
 ];
 
 export function AzraMarketingPage(): JSX.Element {
@@ -194,6 +236,13 @@ export function AzraMarketingPage(): JSX.Element {
         </div>
       </section>
 
+      <figure className="azra-shot-wide" data-reveal>
+        <img src="/azra-landing/01-dashboard.png" alt="Azra OS operations dashboard with live sales and kitchen orders" />
+      </figure>
+      <figure className="azra-shot-wide" data-reveal>
+        <img src="/azra-landing/02-pos.png" alt="Azra OS restaurant POS with a live dine-in order" />
+      </figure>
+
       <p className="azra-trust" data-reveal>BUILT FOR RESTAURANTS, CAFES, BBQ, AND MULTI-BRANCH GROUPS</p>
       <div className="azra-logo-row">
         {["POS", "KOT", "QR", "Stock", "Accounts", "HR", "AI"].map((label, index) => (
@@ -253,16 +302,19 @@ export function AzraMarketingPage(): JSX.Element {
         <p className="lead" data-reveal>Counter, waiter, kitchen, and owner each get the screen they need.</p>
         <div className="azra-quote-grid">
           <blockquote className="azra-card azra-quote" data-reveal>
+            <img src="/azra-landing/04-kitchen.png" alt="Kitchen Kanban with live tickets" />
             “POS, kitchen tickets, and table QR finally sit in one place. The counter is faster and
             the kitchen sees every order.”
             <footer>Restaurant owner · dine-in + takeaway</footer>
           </blockquote>
           <blockquote className="azra-card azra-quote" data-reveal>
+            <img src="/azra-landing/10-waiter.png" alt="Waiter floor with tables and ready tickets" />
             “Waiter floor and guest QR calls cut the running around. Reservations and delivery stay
             on the same system.”
             <footer>Floor manager · multi-hall restaurant</footer>
           </blockquote>
           <blockquote className="azra-card azra-quote" data-reveal>
+            <img src="/azra-landing/05-azra-ai.png" alt="AZRA AI answering today's sales" />
             “Stock deducts from recipes, accounts pick up the bills, and AZRA AI answers the daily
             sales questions.”
             <footer>Operations lead · growing group</footer>
@@ -276,6 +328,7 @@ export function AzraMarketingPage(): JSX.Element {
         <div className="azra-prod-grid">
           {PRODUCTS.map((product, index) => (
             <article className="azra-card" data-reveal key={product.title} style={{ transitionDelay: `${(index % 3) * 70}ms` }}>
+              <img src={product.image} alt={product.title} />
               <h3>{product.title}</h3>
               <p>{product.copy}</p>
             </article>
@@ -288,12 +341,13 @@ export function AzraMarketingPage(): JSX.Element {
         <p className="lead" data-reveal>Cafes, BBQ, fine dine, food courts, and chains can start from the same demo.</p>
         <div className="azra-eco-grid">
           {[
-            ["Restaurants", "Full POS, tables, kitchen, QR, and accounts."],
-            ["Cafes", "Fast counter sales, takeaway, and simple stock."],
-            ["BBQ & fast food", "Kitchen routing, delivery, and rider status."],
-            ["Chains", "Multi-branch transfers, pricing, and consolidated sales."],
-          ].map(([title, copy], index) => (
+            ["Restaurants", "Full POS, tables, kitchen, QR, and accounts.", "/azra-landing/02-pos.png"],
+            ["Cafes", "Fast counter sales, takeaway, and simple stock.", "/azra-landing/18-menu.png"],
+            ["BBQ & fast food", "Kitchen routing, delivery, and rider status.", "/azra-landing/04-kitchen.png"],
+            ["Chains", "Multi-branch transfers, pricing, and consolidated sales.", "/azra-landing/20-multi-branch.png"],
+          ].map(([title, copy, image], index) => (
             <article className="azra-card" data-reveal key={title} style={{ transitionDelay: `${index * 70}ms` }}>
+              <img src={image} alt={title} />
               <h3>{title}</h3>
               <p>{copy}</p>
             </article>
